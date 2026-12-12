@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -483,7 +483,7 @@
   <button class="palette-dot" data-palette="coral" style="background:#ff7f7f;" title="Coral"></button>
 </div>
 <button class="theme-btn" id="themeToggle" aria-label="Toggle theme">
-  <span class="material-symbols-outlined" id="themeIcon">dark_mode</span>
+  <span class="material-symbols-outlined" id="themeIcon">light_mode</span>
 </button>
 <button class="tour-btn-fixed" id="tourStartBtn" aria-label="Start guided tour">
   <span class="material-symbols-outlined">auto_stories</span>
@@ -573,7 +573,7 @@ var state = {
   showHeatmap: true, showOverlay: true, showMigration: false, showSofar: false, tourRecords: null,
   migrationTime: 0, isNight: false,
   flowPulse: 0, overlayPhase: 0,
-  isDark: true,
+  isDark: false,
   palette: 'abyss',
   hoveredPhase: 0,
   highlightedLayer: null,
@@ -601,7 +601,7 @@ var PALETTES = {
       },
       light: {
         bg: '#f0f6fa', surface: '#e4eef5', 'surface-hover': '#d8e4ee',
-        text: '#0c1a2a', 'text-secondary': '#3a5a78', 'text-muted': '#5a7a98',
+        text: '#0c1a2a', 'text-secondary': '#34506b', 'text-muted': '#4d6a86',
         border: 'rgba(26,58,92,0.15)', 'border-hover': 'rgba(26,58,92,0.28)',
         primary: '#1A6B8A', secondary: '#2A9D8F', 'secondary-muted': 'rgba(42,157,143,0.08)',
         tertiary: '#264653', 'tertiary-muted': 'rgba(38,70,83,0.08)',
@@ -1139,7 +1139,7 @@ var modeConfigs = {
 // ============================================================
 // URL STATE ENCODING
 // ============================================================
-var urlDefaults = { level: 1, mode: 'tropical', heatmap: 1, overlay: 1, theme: 'dark', palette: 'abyss' };
+var urlDefaults = { level: 1, mode: 'tropical', heatmap: 1, overlay: 1, theme: 'light', palette: 'abyss' };
 
 function loadStateFromURL() {
   var p = new URLSearchParams(window.location.search);
@@ -1590,8 +1590,8 @@ function draw() {
     ctx.setLineDash([]); ctx.stroke();
 
     // Depth label on right side
-    ctx.fillStyle = tc('primary', a);
-    ctx.font = "500 9px " + font; ctx.textAlign = 'left';
+    ctx.fillStyle = tc('primary', Math.max(0.75, a));
+    ctx.font = "500 9.5px " + font; ctx.textAlign = 'left';
     ctx.fillText(depthLabels[idx], colL + colW + 10, zy + 3);
   });
 
@@ -1607,17 +1607,17 @@ function draw() {
     var zNum = i + 1;
     var isHovered = hp === zNum;
     var isDimmed = hp > 0 && hp !== zNum;
-    ctx.fillStyle = isHovered ? tc('primary', 0.90) : isDimmed ? tc('neutral', 0.20) : tc('neutral', 0.70);
+    ctx.fillStyle = isHovered ? tc('primary', 0.90) : isDimmed ? tc('neutral', 0.35) : tc('neutral', 0.85);
     ctx.font = '600 10px ' + font; ctx.textAlign = 'right';
-    ctx.fillText(zoneLabelsShort[i], colL - 90, my - 2);
-    ctx.fillStyle = isHovered ? tc('primary', 0.55) : isDimmed ? tc('neutral', 0.08) : tc('neutral', 0.45);
+    ctx.fillText(zoneLabelsShort[i], colL - 104, my - 2);
+    ctx.fillStyle = isHovered ? tc('primary', 0.55) : isDimmed ? tc('neutral', 0.2) : tc('neutral', 0.65);
     ctx.font = '400 9px ' + font;
-    ctx.fillText(zoneNames[i], colL - 90, my + 11);
+    ctx.fillText(zoneNames[i], colL - 104, my + 11);
   });
 
   // "SEA LEVEL" label at top
-  ctx.fillStyle = tc('primary', 0.40);
-  ctx.font = "500 8px " + font; ctx.textAlign = 'center';
+  ctx.fillStyle = tc('neutral', 0.75);
+  ctx.font = "500 9px " + font; ctx.textAlign = 'center';
   ctx.fillText('SEA LEVEL', colL + colW / 2, colT - 6);
   ctx.beginPath();
   ctx.moveTo(colL, colT); ctx.lineTo(colL + colW, colT);
@@ -1625,7 +1625,7 @@ function draw() {
   ctx.setLineDash([]); ctx.stroke();
 
   // "SEAFLOOR" label at bottom
-  ctx.fillStyle = tc('primary', 0.30);
+  ctx.fillStyle = tc('neutral', 0.65);
   ctx.font = "500 8px " + font; ctx.textAlign = 'center';
   ctx.fillText('SEAFLOOR', colL + colW / 2, colT + colH + 14);
   ctx.beginPath();
@@ -1661,8 +1661,8 @@ function draw() {
       ctx.moveTo(colL + 4, cy); ctx.lineTo(colL + colW - 4, cy);
       ctx.strokeStyle = tc('heat', 0.20); ctx.lineWidth = 1;
       ctx.setLineDash([4, 6]); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = tc('heat', 0.35);
-      ctx.font = "400 8px " + font; ctx.textAlign = 'right';
+      ctx.fillStyle = state.isDark ? tc('heat', 0.75) : 'rgba(120,90,0,0.85)';
+      ctx.font = "500 9px " + font; ctx.textAlign = 'right';
       ctx.fillText(ct.label, colL + colW - 6, cy - 3);
     });
   }
@@ -1693,8 +1693,8 @@ function draw() {
     ctx.fillStyle = tg;
     ctx.fillRect(colL, thermoTop, colW, thermoH);
 
-    ctx.fillStyle = tc('pathway', 0.35);
-    ctx.font = "400 8px " + font; ctx.textAlign = 'left';
+    ctx.fillStyle = tc('pathway', 0.85);
+    ctx.font = "500 9px " + font; ctx.textAlign = 'left';
     ctx.fillText('THERMOCLINE', colL + 6, thermoTop + thermoH / 2 + 3);
   }
   ctx.globalAlpha = 1;
@@ -1805,7 +1805,7 @@ function draw() {
 
     // Day/night label
     ctx.font = "500 8px " + font; ctx.textAlign = 'right';
-    ctx.fillStyle = state.isNight ? 'rgba(140,140,220,0.40)' : 'rgba(255,210,100,0.30)';
+    ctx.fillStyle = state.isNight ? (state.isDark ? 'rgba(160,160,235,0.8)' : 'rgba(70,70,160,0.85)') : (state.isDark ? 'rgba(255,210,100,0.75)' : 'rgba(130,95,0,0.85)');
     ctx.fillText(state.isNight ? 'NIGHT' : 'DAY', colL + colW - 6, colT + 12);
 
     migrationOrgs.forEach(function(org) {
@@ -1890,14 +1890,14 @@ function draw() {
 
     // Labels
     ctx.font = "500 8px " + font; ctx.textAlign = 'left';
-    ctx.fillStyle = 'rgba(255,200,100,0.45)';
+    ctx.fillStyle = state.isDark ? 'rgba(255,200,100,0.8)' : 'rgba(140,90,0,0.85)';
     ctx.fillText('FAST  ~1520 m/s', colL + 6, colT + 10);
-    ctx.fillStyle = 'rgba(255,200,100,0.50)';
+    ctx.fillStyle = state.isDark ? 'rgba(255,200,100,0.8)' : 'rgba(140,90,0,0.85)';
     ctx.fillText('SLOW  ~1480 m/s', colL + 6, axisY - bandH - 3);
-    ctx.fillStyle = 'rgba(255,200,100,0.35)';
+    ctx.fillStyle = state.isDark ? 'rgba(255,200,100,0.8)' : 'rgba(140,90,0,0.85)';
     ctx.font = "400 7.5px " + font;
     ctx.fillText('SOFAR CHANNEL', colL + 6, axisY + 3);
-    ctx.fillStyle = 'rgba(255,200,100,0.40)';
+    ctx.fillStyle = state.isDark ? 'rgba(255,200,100,0.8)' : 'rgba(140,90,0,0.85)';
     ctx.font = "500 8px " + font;
     ctx.fillText('FAST  (pressure)', colL + 6, colT + colH - 6);
   }
@@ -1930,8 +1930,8 @@ function draw() {
   // ============================================================
   var rulerX = colL + colW + 68;
   var tickCount = 6;
-  ctx.fillStyle = tc('neutral', 0.30);
-  ctx.font = "400 8px " + font; ctx.textAlign = 'left';
+  ctx.fillStyle = tc('neutral', 0.70);
+  ctx.font = "400 9px " + font; ctx.textAlign = 'left';
   for (var ti = 0; ti <= tickCount; ti++) {
     var frac = ti / tickCount;
     var ty = colT + colH * frac;
@@ -1965,6 +1965,7 @@ function draw() {
   ];
   var recX = colL - 4;
   ctx.textAlign = 'right';
+  var lastLabelY = -Infinity;
   depthRecords.forEach(function(rec) {
     if (rec.depth > maxDepth * 0.95) return;
     // During tour, only show records listed in tourRecords
@@ -1974,21 +1975,28 @@ function draw() {
     // Small tick mark on left edge of column
     ctx.beginPath();
     ctx.moveTo(colL, recY); ctx.lineTo(colL - 6, recY);
-    ctx.strokeStyle = tc('pathway', 0.25); ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = tc('pathway', 0.5); ctx.lineWidth = 1; ctx.stroke();
     // Small diamond marker
-    ctx.fillStyle = tc('pathway', 0.35);
+    ctx.fillStyle = tc('pathway', 0.8);
     ctx.beginPath();
     ctx.moveTo(colL - 6, recY - 2.5); ctx.lineTo(colL - 3.5, recY);
     ctx.lineTo(colL - 6, recY + 2.5); ctx.lineTo(colL - 8.5, recY);
     ctx.closePath(); ctx.fill();
     // Label
-    ctx.fillStyle = tc('pathway', 0.30);
-    ctx.font = "400 8px " + font;
-    ctx.fillText(rec.label, colL - 12, recY + 2.5);
+    // Nudge labels down so close records (40m, 332m, 500m) never overprint
+    var labelY = Math.max(recY + 2.5, lastLabelY + 21);
+    lastLabelY = labelY;
+    if (labelY - recY > 4) {
+      ctx.beginPath(); ctx.moveTo(colL - 9, recY); ctx.lineTo(colL - 11, labelY - 3);
+      ctx.strokeStyle = tc('neutral', 0.3); ctx.lineWidth = 0.75; ctx.stroke();
+    }
+    ctx.fillStyle = tc('neutral', 0.85);
+    ctx.font = "500 9.5px Geist, system-ui, sans-serif";
+    ctx.fillText(rec.label, colL - 14, labelY);
     // Depth value
-    ctx.fillStyle = tc('pathway', 0.20);
-    ctx.font = "400 7.5px " + font;
-    ctx.fillText(formatDepth(rec.depth), colL - 12, recY + 10);
+    ctx.fillStyle = tc('neutral', 0.6);
+    ctx.font = "400 8.5px " + font;
+    ctx.fillText(formatDepth(rec.depth), colL - 14, labelY + 10.5);
   });
   } // end showRecords
 
