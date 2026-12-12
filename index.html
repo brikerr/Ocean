@@ -476,10 +476,10 @@
 </head>
 <body>
 <div class="palette-picker" id="palettePicker">
-  <button class="palette-dot active" data-palette="abyss" style="background:#1a3a5c;" title="Abyss"></button>
+  <button class="palette-dot" data-palette="abyss" style="background:#1a3a5c;" title="Abyss"></button>
   <button class="palette-dot" data-palette="bioluminescent" style="background:#00e5a0;" title="Bioluminescent"></button>
   <button class="palette-dot" data-palette="thermal" style="background:#ff6633;" title="Thermal"></button>
-  <button class="palette-dot" data-palette="arctic" style="background:#a0d8ef;" title="Arctic"></button>
+  <button class="palette-dot active" data-palette="arctic" style="background:#a0d8ef;" title="Arctic"></button>
   <button class="palette-dot" data-palette="coral" style="background:#ff7f7f;" title="Coral"></button>
 </div>
 <button class="theme-btn" id="themeToggle" aria-label="Toggle theme">
@@ -574,7 +574,7 @@ var state = {
   migrationTime: 0, isNight: false,
   flowPulse: 0, overlayPhase: 0,
   isDark: false,
-  palette: 'abyss',
+  palette: 'arctic',
   hoveredPhase: 0,
   highlightedLayer: null,
   mouseX: 0, mouseY: 0,
@@ -730,7 +730,7 @@ var PALETTES = {
       },
       light: {
         bg: '#f4f8fc', surface: '#e8f0f6', 'surface-hover': '#dce8f0',
-        text: '#0a1a2a', 'text-secondary': '#3a6080', 'text-muted': '#5888a8',
+        text: '#0a1a2a', 'text-secondary': '#2e5574', 'text-muted': '#47708f',
         border: 'rgba(90,160,192,0.15)', 'border-hover': 'rgba(90,160,192,0.28)',
         primary: '#4088A8', secondary: '#3080A0', 'secondary-muted': 'rgba(48,128,160,0.08)',
         tertiary: '#286888', 'tertiary-muted': 'rgba(40,104,136,0.08)',
@@ -1139,7 +1139,7 @@ var modeConfigs = {
 // ============================================================
 // URL STATE ENCODING
 // ============================================================
-var urlDefaults = { level: 1, mode: 'tropical', heatmap: 1, overlay: 1, theme: 'light', palette: 'abyss' };
+var urlDefaults = { level: 1, mode: 'tropical', heatmap: 1, overlay: 1, theme: 'light', palette: 'arctic' };
 
 function loadStateFromURL() {
   var p = new URLSearchParams(window.location.search);
