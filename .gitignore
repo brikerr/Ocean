@@ -9,3 +9,10 @@
 # Local scratch
 _to_delete/
 scratch/
+
+# Gemini TTS cache (scripts/generate-audio-gemini.js)
+audio/tts-cache/
+
+# Secrets
+.env
+.env.local
