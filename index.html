@@ -763,6 +763,33 @@
   .lab > .info-blurb { position: static; opacity: 1; animation: none; max-width: 680px; margin: 0 0 56px; pointer-events: auto; }
   .lab > .info-blurb h3 { font-size: 24px; }
   .lab > .info-blurb p { font-size: 15px; line-height: 1.65; }
+
+  /* CHROME MARK: a small animated emblem centred in the scroll strip; click returns to top */
+  .chrome-mark {
+    position: fixed; top: 20px; left: 50%; z-index: 50; transform: translate(-50%, -6px);
+    width: 40px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer;
+    opacity: 0; pointer-events: none; transition: opacity 260ms var(--ease-out), transform 260ms var(--ease-out);
+  }
+  .chrome-mark svg { display: block; overflow: visible; }
+  .chrome-mark svg * { transform-box: fill-box; }
+  body.scrolled .chrome-mark { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  body.tour-active .chrome-mark { opacity: 0; pointer-events: none; }
+  .chrome-mark:focus-visible { outline: 1.5px solid var(--primary); outline-offset: 4px; border-radius: 6px; }
+
+  .chrome-mark .mk-ring { fill: none; stroke: var(--border-hover); stroke-width: 1; }
+  .chrome-mark .mk-sea { transform: translateY(calc((0.5 - var(--depth, 0)) * 12px)); transition: transform 300ms var(--ease-out); }
+  .chrome-mark .mk-wave { fill: var(--primary); }
+  .chrome-mark .mk-w1 { opacity: 0.35; animation: mkSlide 5s linear infinite; }
+  .chrome-mark .mk-w2 { opacity: 0.85; animation: mkSlide 3.4s linear infinite reverse; }
+  .chrome-mark .mk-bub { fill: var(--bg); opacity: 0; animation: mkRise 3.2s ease-in infinite; }
+  .chrome-mark .mk-b2 { animation-delay: 1.6s; }
+  @keyframes mkSlide { from { transform: translateX(0); } to { transform: translateX(20px); } }
+  @keyframes mkRise { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: .9; } 100% { transform: translateY(-12px); opacity: 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chrome-mark, .chrome-mark * { animation: none !important; transition: none !important; }
+    .chrome-mark .mk-steam, .chrome-mark .mk-bub { opacity: .6; }
+  }
 </style>
 </head>
 <body>
@@ -3748,6 +3775,17 @@ tourChapters.forEach(function(ch) {
   var t; function soon() { clearTimeout(t); t = setTimeout(fit, 60); }
   window.addEventListener('resize', soon); setTimeout(fit, 300); setTimeout(fit, 1200);
   new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+})();
+</script>
+<script>
+(function () {
+  var b = document.createElement('button'); b.className = 'chrome-mark'; b.type = 'button';
+  b.setAttribute('aria-label', 'Back to top'); b.title = 'Back to top';
+  b.innerHTML = '<svg viewBox="0 0 40 28" width="40" height="28" aria-hidden="true">      <defs><clipPath id="markClip"><circle cx="20" cy="14" r="12.5"/></clipPath></defs>      <circle cx="20" cy="14" r="12.5" class="mk-ring"/>      <g clip-path="url(#markClip)"><g class="mk-sea">        <path class="mk-wave mk-w1" d="M-20 15 q5 -4 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 V40 H-20Z"/>        <path class="mk-wave mk-w2" d="M-20 18 q5 -3 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 V40 H-20Z"/>        <circle class="mk-bub mk-b1" cx="16" cy="24" r="1.2"/>        <circle class="mk-bub mk-b2" cx="24" cy="26" r="0.9"/>      </g></g>    </svg>';
+  b.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
+  document.body.appendChild(b);
+  function lvl() { var m = document.documentElement.scrollHeight - innerHeight; b.style.setProperty('--depth', m > 0 ? Math.min(1, scrollY / m) : 0); }
+  addEventListener('scroll', lvl, { passive: true }); lvl();
 })();
 </script>
 </body>
