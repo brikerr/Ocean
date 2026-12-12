@@ -166,7 +166,8 @@
   // ============================================================
   // PROFILE STRIP
   // ============================================================
-  var prof = { svg: null, readout: null, geom: null, data: null, cross: null };
+  var prof = { pinned: null };
+  var ts = { place: null };
 
   function drawProfiles() {
     var host = document.getElementById('labProfiles');
@@ -174,8 +175,8 @@
     var W = host.clientWidth || 900;
     var narrow = W < 640;
     var cols = narrow ? 3 : 6, rows = narrow ? 2 : 1;
-    var padL = narrow ? 8 : 92, padR = 8, gap = narrow ? 14 : 18;
-    var headH = 38, footH = 24, plotH = narrow ? 300 : 420;
+    var padL = narrow ? 8 : 118, padR = 8, gap = narrow ? 14 : 30;
+    var headH = 44, footH = 26, plotH = narrow ? 320 : 500;
     var cellW = (W - padL - padR - gap * (cols - 1)) / cols;
     var cellH = headH + plotH + footH;
     var H = rows * cellH + (rows - 1) * 22;
@@ -186,7 +187,7 @@
     var feats = features(mode, cur);
 
     host.innerHTML = '';
-    var svg = el('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'lab-svg', role: 'img',
+    var svg = el('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'lab-svg wipe-down' + FRESH, role: 'img',
       'aria-label': 'Vertical profiles of temperature, salinity, oxygen, light, sound speed and density for ' + MODE_NAMES[mode] + ' conditions' }, host);
     var geom = [];
 
@@ -230,12 +231,12 @@
 
       // ghost profiles
       ghosts.forEach(function (gh) {
-        el('path', { d: pathFor(gh.s, p.key, xs, ys), class: 'lab-ghost' }, gp);
+        el('path', { d: pathFor(gh.s, p.key, xs, ys), class: 'lab-ghost', 'data-g': gh.mode }, gp);
       });
       // area + current profile
       var line = pathFor(cur, p.key, xs, ys);
       el('path', { d: line + 'L' + x0 + ',' + ys(cur[cur.length - 1].z) + 'L' + x0 + ',' + ys(0) + 'Z', class: 'lab-area' }, gp);
-      el('path', { d: line, class: 'lab-line' }, gp);
+      el('path', { d: line, class: 'lab-line draw', pathLength: 1 }, gp);
 
       // feature annotations for this panel
       feats.filter(function (f) { return f.key === p.key; }).forEach(function (f) {
@@ -277,10 +278,37 @@
     var hline = el('line', { class: 'lab-hline' }, cross);
     var dots = geom.map(function () { return el('circle', { r: 4, class: 'lab-dot' }, cross); });
     var vals = geom.map(function () { return el('text', { class: 'lab-val' }, cross); });
-    var hit = el('rect', { x: 0, y: 0, width: W, height: H, fill: 'transparent' }, svg);
+    var hit = el('rect', { x: 0, y: 0, width: W, height: H, fill: 'transparent', style: 'cursor:crosshair' }, svg);
 
-    function show(z) {
+    // Ghost lines: hover to identify, click to switch conditions
+    var ghostLabel = el('text', { class: 'lab-ghostlabel', style: 'display:none' }, svg);
+    geom.forEach(function (gm) {
+      ghosts.forEach(function (gh) {
+        var hp = el('path', { d: pathFor(gh.s, gm.p.key, gm.xs, gm.ys), class: 'lab-ghost hit', 'data-mode': gh.mode }, svg);
+        hp.addEventListener('mouseenter', function () {
+          svg.querySelectorAll('.lab-ghost[data-g="' + gh.mode + '"]').forEach(function (n) { n.classList.add('hot'); });
+          ghostLabel.style.display = '';
+        });
+        hp.addEventListener('mousemove', function (e) {
+          var r = svg.getBoundingClientRect();
+          ghostLabel.setAttribute('x', e.clientX - r.left + 10); ghostLabel.setAttribute('y', e.clientY - r.top - 10);
+          ghostLabel.textContent = MODE_NAMES[gh.mode] + ' · click to switch';
+          onMove(e);
+        });
+        hp.addEventListener('mouseleave', function () {
+          svg.querySelectorAll('.lab-ghost.hot').forEach(function (n) { n.classList.remove('hot'); });
+          ghostLabel.style.display = 'none';
+        });
+        hp.addEventListener('click', function () {
+          var b = document.querySelector('#modeToggle .gbtn[data-mode="' + gh.mode + '"]'); if (b) b.click();
+        });
+      });
+    });
+
+    function show(z, fromTS) {
+      if (prof.pinned != null && fromTS !== 'pin') return;
       var s = sample(mode, z);
+      if (fromTS !== true && ts.place) ts.place(z);
       cross.style.display = '';
       geom.forEach(function (gm, i) {
         var y = gm.ys(z);
@@ -297,9 +325,15 @@
         hline.setAttribute('x1', geom[0].x0); hline.setAttribute('x2', W - padR);
         hline.setAttribute('y1', y0); hline.setAttribute('y2', y0);
       } else hline.setAttribute('x2', hline.getAttribute('x1'));
-      setReadout(s);
+      setReadout(s, prof.pinned != null);
+      lastZ = z;
     }
-    function hide() { cross.style.display = 'none'; setReadout(null); }
+    var lastZ = null;
+    function hide() {
+      if (prof.pinned != null) return;
+      cross.style.display = 'none'; setReadout(null);
+      if (ts.place) ts.place(null);
+    }
     function onMove(e) {
       var r = svg.getBoundingClientRect();
       var px = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
@@ -316,8 +350,15 @@
     hit.addEventListener('mousemove', onMove);
     hit.addEventListener('touchmove', function (e) { onMove(e); e.preventDefault(); }, { passive: false });
     hit.addEventListener('mouseleave', hide);
+    // Click to pin the crosshair at a depth; click again to release
+    hit.addEventListener('click', function () {
+      if (prof.pinned != null) { prof.pinned = null; svg.classList.remove('lab-pinned'); if (lastZ != null) show(lastZ); return; }
+      if (lastZ == null) return;
+      prof.pinned = lastZ; svg.classList.add('lab-pinned'); show(lastZ, 'pin');
+    });
     prof.show = show; prof.hide = hide;
-    setReadout(null);
+    if (prof.pinned != null) { svg.classList.add('lab-pinned'); show(Math.min(prof.pinned, zd[5]), 'pin'); }
+    else setReadout(null);
   }
 
   function pathFor(samples, key, xs, ys) {
@@ -329,14 +370,14 @@
     return d;
   }
 
-  function setReadout(s) {
+  function setReadout(s, pinned) {
     var r = document.getElementById('labReadout');
     if (!r) return;
     if (!s) {
-      r.innerHTML = '<span class="lab-hint">Hover the profiles to read any depth</span>';
+      r.innerHTML = '<span class="lab-hint">Hover to read any depth &middot; click to pin &middot; click a faint line to switch conditions</span>';
       return;
     }
-    r.innerHTML = '<span><b>' + fmtDepth(s.z) + '</b></span>' +
+    r.innerHTML = (pinned ? '<span class="lab-pin">Pinned</span>' : '') + '<span><b>' + fmtDepth(s.z) + '</b></span>' +
       '<span>Pressure <b>' + Math.round(s.P).toLocaleString() + ' atm</b></span>' +
       PANELS.map(function (p) { return '<span>' + p.title + ' <b>' + p.fmt(s[p.key]) + '</b></span>'; }).join('');
   }
@@ -368,12 +409,12 @@
   function drawMigration() {
     var host = document.getElementById('labMigration');
     if (!host) return;
-    var W = host.clientWidth || 420, H = 300;
+    var W = host.clientWidth || 420, H = 340;
     var padL = 46, padR = 10, padT = 22, padB = 26;
     var pw = W - padL - padR, ph = H - padT - padB;
     var mode = state.activeMode, zMax = 1000;
     host.innerHTML = '';
-    var svg = el('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'lab-svg', role: 'img',
+    var svg = el('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'lab-svg' + FRESH, role: 'img',
       'aria-label': 'Heatmap of where migrating animals sit across a 24-hour day' }, host);
     var nx = 192, ny = 160;
     var cv = document.createElement('canvas'); cv.width = nx; cv.height = ny;
@@ -425,17 +466,48 @@
     };
     // hover
     var tip = document.getElementById('labMigTip');
-    var hit = el('rect', { x: padL, y: padT, width: pw, height: ph, fill: 'transparent' }, svg);
+    // Scrubber: hover previews a moment, click or drag pins it
+    var scrub = el('g', { style: 'display:none' }, svg);
+    var sLine = el('line', { y1: padT, y2: padT + ph, class: 'lab-scrub' }, scrub);
+    var sKnob = el('circle', { r: 5, class: 'lab-scrubknob' }, scrub);
+    var sLab = el('text', { class: 'lab-val', 'text-anchor': 'middle' }, scrub);
+    var hit = el('rect', { x: padL, y: padT, width: pw, height: ph, fill: 'transparent', style: 'cursor:ew-resize' }, svg);
+    function hhmm(h) { var hh = Math.floor(h), mm = Math.floor((h - hh) * 60); return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm; }
+    function place(h, z) {
+      var x = padL + h / 24 * pw, cz = migDepth(mode, h), y = padT + cz / zMax * ph;
+      scrub.style.display = '';
+      sLine.setAttribute('x1', x); sLine.setAttribute('x2', x);
+      sKnob.setAttribute('cx', x); sKnob.setAttribute('cy', y);
+      sLab.setAttribute('x', Math.max(padL + 20, Math.min(padL + pw - 20, x))); sLab.setAttribute('y', padT + ph - 8);
+      sLab.textContent = hhmm(h);
+      var zz = z == null ? cz : z;
+      tip.innerHTML = '<span>' + (MIG_PIN.h != null ? '<span class="lab-pin">Pinned</span> ' : '') + '<b>' + hhmm(h) + '</b> &middot; layer centre <b>' + fmtDepth(cz) + '</b>' +
+        (z != null ? ' &middot; at ' + fmtDepth(zz) + ' density <b>' + Math.round(backscatter(mode, h, zz) * 100) + '</b>' : '') +
+        ' &middot; ' + (h > 6.2 && h < 18.2 ? 'hiding in the dark from visual predators' : 'risen to feed near the surface') + '</span>';
+    }
+    function idle() {
+      if (MIG_PIN.h != null) { place(MIG_PIN.h, null); return; }
+      scrub.style.display = 'none';
+      tip.innerHTML = '<span class="lab-hint">Hover to scrub through the day &middot; click or drag to pin a time</span>';
+    }
+    var dragging = false;
+    function at(e) {
+      var r = svg.getBoundingClientRect(), cx = (e.touches ? e.touches[0].clientX : e.clientX), cy = (e.touches ? e.touches[0].clientY : e.clientY);
+      return { h: Math.max(0, Math.min(24, (cx - r.left - padL) / pw * 24)), z: Math.max(0, Math.min(zMax, (cy - r.top - padT) / ph * zMax)) };
+    }
+    hit.addEventListener('mousedown', function (e) { dragging = true; var a = at(e); MIG_PIN.h = a.h; place(a.h, a.z); });
+    window.addEventListener('mouseup', function () { dragging = false; });
     hit.addEventListener('mousemove', function (e) {
-      var r = svg.getBoundingClientRect();
-      var h = (e.clientX - r.left - padL) / pw * 24, z = (e.clientY - r.top - padT) / ph * zMax;
-      var hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
-      tip.innerHTML = '<span><b>' + (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm + '</b> at <b>' + fmtDepth(z) + '</b>' +
-        ' &middot; relative density <b>' + Math.round(backscatter(mode, h, z) * 100) + '</b> &middot; layer centre ' + fmtDepth(migDepth(mode, h)) + '</span>';
+      var a = at(e);
+      if (dragging) MIG_PIN.h = a.h;
+      place(MIG_PIN.h != null && !dragging ? MIG_PIN.h : a.h, a.z);
     });
-    hit.addEventListener('mouseleave', function () { tip.innerHTML = '<span class="lab-hint">Hover to read time, depth and density</span>'; });
-    tip.innerHTML = '<span class="lab-hint">Hover to read time, depth and density</span>';
+    hit.addEventListener('dblclick', function () { MIG_PIN.h = null; idle(); });
+    hit.addEventListener('touchmove', function (e) { var a = at(e); MIG_PIN.h = a.h; place(a.h, a.z); e.preventDefault(); }, { passive: false });
+    hit.addEventListener('mouseleave', idle);
+    idle();
   }
+  var MIG_PIN = { h: null };
   var MIGNOW = function () {};
 
   // ============================================================
@@ -451,7 +523,7 @@
   function drawTS() {
     var host = document.getElementById('labTS');
     if (!host) return;
-    var W = host.clientWidth || 420, H = 300;
+    var W = host.clientWidth || 420, H = 340;
     var padL = 40, padR = 12, padT = 14, padB = 30;
     var pw = W - padL - padR, ph = H - padT - padB;
     var sLo = 33.0, sHi = 35.8, tLo = -2.5, tHi = 29;
@@ -459,7 +531,7 @@
     var ys = function (t) { return padT + (tHi - t) / (tHi - tLo) * ph; };
     var mode = state.activeMode, zd = zoneDepths(mode);
     host.innerHTML = '';
-    var svg = el('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'lab-svg', role: 'img',
+    var svg = el('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'lab-svg' + FRESH, role: 'img',
       'aria-label': 'Temperature–salinity diagram with density contours and named water masses' }, host);
     // isopycnals: solve S for each T at fixed sigma
     [22, 24, 26, 27, 28].forEach(function (sg) {
@@ -496,7 +568,30 @@
       el('path', { d: s.map(function (p, i) { return (i ? 'L' : 'M') + xs(p.S).toFixed(1) + ',' + ys(p.T).toFixed(1); }).join(''), class: 'lab-ghost' }, svg);
     });
     var cur = profileSamples(mode, zd);
-    el('path', { d: cur.map(function (p, i) { return (i ? 'L' : 'M') + xs(p.S).toFixed(1) + ',' + ys(p.T).toFixed(1); }).join(''), class: 'lab-line' }, svg);
+    var curD = cur.map(function (p, i) { return (i ? 'L' : 'M') + xs(p.S).toFixed(1) + ',' + ys(p.T).toFixed(1); }).join('');
+    el('path', { d: curD, class: 'lab-line draw', pathLength: 1 }, svg);
+    // linked marker: follows the profile crosshair, and hovering the curve drives it
+    var mk = el('circle', { r: 5.5, class: 'lab-tsmark', style: 'display:none' }, svg);
+    var mkLabel = el('text', { class: 'lab-val', style: 'display:none' }, svg);
+    ts.place = function (z) {
+      if (z == null) { mk.style.display = 'none'; mkLabel.style.display = 'none'; return; }
+      var p = sample(mode, z), x = xs(p.S), y = ys(p.T);
+      mk.style.display = ''; mk.setAttribute('cx', x); mk.setAttribute('cy', y);
+      mkLabel.style.display = ''; mkLabel.setAttribute('x', x + 9); mkLabel.setAttribute('y', y - 8);
+      mkLabel.textContent = fmtDepth(z);
+    };
+    var curHit = el('path', { d: curD, class: 'lab-curvehit' }, svg);
+    curHit.addEventListener('mousemove', function (e) {
+      var r = svg.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, best = null, bd = 1e9;
+      cur.forEach(function (p) { var d = Math.pow(xs(p.S) - px, 2) + Math.pow(ys(p.T) - py, 2); if (d < bd) { bd = d; best = p; } });
+      if (!best) return;
+      ts.place(best.z);
+      if (prof.show && prof.pinned == null) prof.show(best.z, true);
+    });
+    curHit.addEventListener('mouseleave', function () { if (prof.pinned == null) { ts.place(null); if (prof.hide) prof.hide(); } });
+    curHit.addEventListener('click', function () {
+      var a = document.getElementById('labProfiles'); if (a) a.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
     // depth markers along the curve at zone boundaries
     zd.forEach(function (z, i) {
       if (i === 5) return;
@@ -570,7 +665,9 @@
   // ============================================================
   // WIRING
   // ============================================================
-  function drawAll() {
+  var FRESH = '';
+  function drawAll(fresh) {
+    FRESH = fresh ? ' fresh' : '';
     var mode = state.activeMode;
     var name = document.getElementById('labModeName');
     if (name) name.textContent = MODE_NAMES[mode];
@@ -580,7 +677,7 @@
   var lastKey = '';
   function watch() {
     var key = state.activeMode + '|' + state.palette + '|' + state.isDark;
-    if (key !== lastKey) { lastKey = key; drawAll(); }
+    if (key !== lastKey) { var first = !lastKey; lastKey = key; drawAll(!first); }
     MIGNOW();
     requestAnimationFrame(watch);
   }
@@ -594,9 +691,19 @@
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeInspector(); });
     var rt;
-    window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(drawAll, 120); });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawAll);
+    window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { drawAll(false); }, 120); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { drawAll(false); });
+    setupReveal();
     watch();
+  }
+  function setupReveal() {
+    var lab = document.getElementById('lab');
+    if (!lab || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    lab.classList.add('lab-reveal');
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { threshold: 0.15, rootMargin: '0px 0px -6% 0px' });
+    lab.querySelectorAll('.lab-head, .lab-card').forEach(function (n) { io.observe(n); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
