@@ -472,6 +472,132 @@
   .palette-picker { gap: 8px; }
   .palette-dot { width: 12px; height: 12px; border: none; box-shadow: 0 0 0 1px rgba(255,255,255,0.18); }
   .palette-dot.active { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--text-secondary); }
+  /* ============================================================
+     THE LAB — scroll-down deep dive + side inspector
+     ============================================================ */
+  html { scroll-behavior: smooth; }
+  body { display: block; }
+  .page { margin: 0 auto; }
+  body.tour-active { overflow: hidden; }
+
+  .lab-link {
+    position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+    display: inline-flex; align-items: center; gap: 4px;
+    font-family: var(--font-body); font-size: 11.5px; font-weight: 500;
+    color: var(--text-secondary); text-decoration: none; padding: 4px 8px; border-radius: var(--radius);
+  }
+  .lab-link:hover { color: var(--text); background: var(--surface); }
+  .lab-link .material-symbols-outlined { font-size: 15px; animation: labNudge 2.4s ease-in-out 3s 3; }
+  @keyframes labNudge { 0%,100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+
+  .lab {
+    max-width: 1240px; margin: 0 auto; padding: 72px 28px 96px;
+    border-top: 1px solid var(--border);
+  }
+  .lab-head { max-width: 640px; margin-bottom: 36px; }
+  .lab-head h2 {
+    font-family: var(--font-display); font-weight: 300; font-style: italic;
+    font-size: clamp(30px, 3.4vw, 42px); line-height: 1.05; letter-spacing: -0.02em; margin: 8px 0 14px;
+  }
+  .lab-lede { font-size: 15px; line-height: 1.6; color: var(--text-secondary); text-wrap: pretty; }
+
+  .lab-card { margin: 0; padding: 22px 22px 18px; border: 1px solid var(--border); border-radius: calc(var(--radius) * 2); background: var(--bg); }
+  .lab-card + .lab-card, .lab-row { margin-top: 20px; }
+  .lab-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .lab-row .lab-card { margin-top: 0; }
+  .lab-card figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; margin-bottom: 12px; }
+  .lab-card figcaption h3 { font-size: 15px; font-weight: 550; letter-spacing: -0.01em; color: var(--text); }
+  .lab-card figcaption p { flex-basis: 100%; font-size: 12.5px; line-height: 1.55; color: var(--text-secondary); max-width: 560px; }
+  .lab-key { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-secondary); }
+  .lab-key span { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--primary); margin-left: 10px; }
+  .lab-key span:first-child { margin-left: 0; }
+  .lab-key .k-ghost { border-top: 1px solid var(--text-muted); opacity: 0.6; }
+  .lab-chart { width: 100%; }
+
+  .lab-readout {
+    display: flex; flex-wrap: wrap; gap: 4px 18px; min-height: 20px; margin-bottom: 10px;
+    font-family: var(--font-mono); font-size: 11.5px; color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  .lab-readout b { color: var(--text); font-weight: 500; }
+  .lab-readout.small { margin: 8px 0 0; font-size: 11px; }
+  .lab-hint { color: var(--text-muted); }
+
+  .lab-svg { display: block; overflow: visible; font-family: var(--font-mono); }
+  .lab-band { fill: transparent; }
+  .lab-band.alt { fill: color-mix(in srgb, var(--text) 3.5%, transparent); }
+  .lab-grid { stroke: var(--border); stroke-width: 1; }
+  .lab-axis { stroke: var(--border-hover); stroke-width: 1; }
+  .lab-tick { font-size: 9.5px; fill: var(--text-muted); }
+  .lab-ptitle { font-family: var(--font-body); font-size: 12.5px; font-weight: 550; fill: var(--text); }
+  .lab-punit { font-size: 9.5px; fill: var(--text-muted); letter-spacing: 0.02em; }
+  .lab-zname { font-family: var(--font-body); font-size: 11px; font-weight: 500; fill: var(--text-secondary); }
+  .lab-zrange { font-size: 9.5px; fill: var(--text-muted); }
+  .lab-ghost { fill: none; stroke: var(--text-muted); stroke-width: 1; opacity: 0.45; }
+  .lab-line { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .lab-area { fill: var(--primary); opacity: 0.07; }
+  .lab-feat { fill: var(--bg); stroke: var(--primary); stroke-width: 2; }
+  .lab-flabel { font-family: var(--font-body); font-size: 10.5px; font-weight: 500; fill: var(--text); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+  .lab-fdepth { font-size: 9.5px; fill: var(--text-secondary); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+  .lab-marker { stroke: var(--secondary); stroke-width: 1; stroke-dasharray: 3 3; }
+  .lab-floor { stroke: var(--text-secondary); stroke-width: 1.5; }
+  .lab-hline { stroke: var(--text-secondary); stroke-width: 1; stroke-dasharray: 2 3; }
+  .lab-dot { fill: var(--primary); stroke: var(--bg); stroke-width: 2; }
+  .lab-val { font-size: 11px; font-weight: 500; fill: var(--text); paint-order: stroke; stroke: var(--bg); stroke-width: 3.5px; stroke-linejoin: round; }
+  .lab-cell { fill: var(--primary); }
+  .lab-night { fill: var(--text-secondary); opacity: 0.5; }
+  .lab-dsl { fill: none; stroke: var(--text); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.7; }
+  .lab-now { stroke: var(--secondary); stroke-width: 2; }
+  .lab-iso { fill: none; stroke: var(--border-hover); stroke-width: 1; stroke-dasharray: 4 4; }
+  .lab-wm { fill: color-mix(in srgb, var(--text) 5%, transparent); stroke: var(--border-hover); stroke-width: 1; }
+  .lab-wmlabel { font-family: var(--font-body); font-size: 10.5px; fill: var(--text-secondary); }
+
+  .lab-notes { margin-top: 28px; max-width: 760px; font-size: 12px; line-height: 1.6; color: var(--text-muted); }
+  .lab-notes b { color: var(--text-secondary); font-weight: 550; }
+
+  /* ---- Inspector ---- */
+  .inspector {
+    position: absolute; top: 8px; right: 8px; bottom: 8px; z-index: 45;
+    width: 300px; overflow-y: auto; padding: 20px 20px 18px;
+    background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: calc(var(--radius) * 2);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.12);
+    opacity: 0; transform: translateX(12px); pointer-events: none;
+    transition: opacity 260ms var(--ease), transform 260ms var(--ease);
+  }
+  .inspector.open { opacity: 1; transform: none; pointer-events: auto; }
+  body.inspector-open #puck3dContainer { opacity: 0.08 !important; pointer-events: none; transition: opacity 260ms; }
+  .inspector h3 { font-family: var(--font-display); font-weight: 400; font-style: italic; font-size: 28px; line-height: 1.05; letter-spacing: -0.01em; margin: 6px 0 4px; color: var(--text); }
+  .insp-sub { font-size: 12px; color: var(--text-secondary); margin-bottom: 16px; }
+  .insp-close {
+    position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; border: none; border-radius: var(--radius);
+    background: transparent; color: var(--text-muted); cursor: pointer; display: grid; place-items: center;
+  }
+  .insp-close:hover { background: var(--surface); color: var(--text); }
+  .insp-close .material-symbols-outlined { font-size: 18px; }
+  .insp-metrics { display: grid; gap: 0; margin: 0 0 16px; }
+  .insp-metrics > div { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); }
+  .insp-metrics dt { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+  .insp-metrics dd { margin: 3px 0 0; font-family: var(--font-mono); font-size: 13.5px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .insp-sparkwrap { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
+  .insp-spark path { fill: none; stroke: var(--primary); stroke-width: 1.5; }
+  .insp-items { list-style: none; padding: 0; margin: 0 0 16px; }
+  .insp-items li { position: relative; padding-left: 12px; font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); margin-bottom: 4px; }
+  .insp-items li::before { content: ''; position: absolute; left: 0; top: 8px; width: 4px; height: 4px; border-radius: 50%; background: var(--text-muted); }
+  .insp-link { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 500; color: var(--text); text-decoration: none; border-bottom: 1px solid var(--border-hover); padding-bottom: 1px; }
+  .insp-link .material-symbols-outlined { font-size: 15px; }
+
+  @media (max-width: 900px) {
+    .lab-row { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 700px) {
+    .lab { padding: 48px 14px 64px; }
+    .lab-card { padding: 16px 14px 14px; }
+    .lab-link { position: static; transform: none; }
+    .inspector { top: auto; left: 8px; right: 8px; width: auto; max-height: 70%; }
+  }
+  .phase-tooltip .zt-hint { margin-top: 8px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.55; }
+  body.tour-active .phase-tooltip .zt-hint { display: none; }
 </style>
 </head>
 <body>
@@ -500,7 +626,7 @@
     <div class="stat c-primary" id="statTempPill" data-tooltip="Temperature at the surface. Tropical surface waters average 25-28 C."><span class="k">Temp</span><span class="v" id="statTemp">26 C</span></div>
     <div class="stat c-primary" id="statPressurePill" data-tooltip="Hydrostatic pressure increases by ~1 atm per 10m depth."><span class="k">Pressure</span><span class="v" id="statPressure">1 atm</span></div>
     <div class="stat c-secondary" id="statLightPill" data-tooltip="Photosynthetically active radiation. Drops exponentially with depth."><span class="k">Light</span><span class="v" id="statLight">100%</span></div>
-    <div class="stat" id="statO2Pill" data-tooltip="Dissolved oxygen concentration. An oxygen minimum zone exists at 200-1000m."><span class="k">O&#8322;</span><span class="v" id="statO2">6.4 ml/L</span></div>
+    <div class="stat" id="statO2Pill" data-tooltip="Dissolved oxygen concentration. An oxygen minimum zone exists at 200-1000m."><span class="k">O&#8322;</span><span class="v" id="statO2">4.6 ml/L</span></div>
     <div class="stat" id="statSalinityPill" data-tooltip="Salinity in practical salinity units. Varies with evaporation and freshwater input."><span class="k">Salinity</span><span class="v" id="statSalinity">35.0 psu</span></div>
   </div>
 
@@ -522,6 +648,7 @@
       <button class="tour-ctrl-btn" id="tourExitBtn"><span class="material-symbols-outlined">close</span></button>
     </div>
     <div class="tour-progress" id="tourProgress"></div>
+    <aside class="inspector" id="inspector" aria-live="polite"></aside>
     <div class="rec-indicator" id="recIndicator"><div class="rec-dot"></div><span id="recCountdown">5s</span></div>
   </div>
 
@@ -563,8 +690,48 @@
     <div class="ambiance-btn">
       <button class="cap-btn" id="ambianceBtn"><span class="material-symbols-outlined">music_note</span>Ambient Sound</button>
     </div>
+    <a class="lab-link" href="#lab">The lab<span class="material-symbols-outlined">south</span></a>
   </div>
 </div>
+
+<section class="lab" id="lab">
+  <header class="lab-head">
+    <div class="eyebrow">The lab &middot; <span id="labModeName">Tropical</span> conditions</div>
+    <h2>Inside the water column</h2>
+    <p class="lab-lede">The same five zones, measured six ways. Each curve is a representative profile for the conditions you pick above; the faint lines show the other three conditions for comparison. Dots mark the features oceanographers look for first.</p>
+  </header>
+
+  <figure class="lab-card lab-wide">
+    <figcaption>
+      <h3>Vertical profiles</h3>
+      <div class="lab-key"><span class="k-cur"></span>Selected conditions<span class="k-ghost"></span>Other conditions</div>
+    </figcaption>
+    <div class="lab-readout" id="labReadout"></div>
+    <div id="labProfiles" class="lab-chart"></div>
+  </figure>
+
+  <div class="lab-row">
+    <figure class="lab-card">
+      <figcaption>
+        <h3>The nightly migration</h3>
+        <p>Where the deep scattering layer of fish, krill and squid sits across a 24-hour day, upper 1,000 m. Darker means denser.</p>
+      </figcaption>
+      <div id="labMigration" class="lab-chart"></div>
+      <div class="lab-readout small" id="labMigTip"></div>
+    </figure>
+    <figure class="lab-card">
+      <figcaption>
+        <h3>Temperature&ndash;salinity</h3>
+        <p>Every water mass has a fingerprint. The curve traces the column from surface to floor across lines of equal density.</p>
+      </figcaption>
+      <div id="labTS" class="lab-chart"></div>
+    </figure>
+  </div>
+
+  <footer class="lab-notes">
+    <p><b>About these numbers.</b> Profiles are modelled: smooth fits shaped to typical World Ocean Atlas climatology for each setting, not single casts. Sound speed is computed with Mackenzie (1981); density is potential density from a simplified equation of state; light assumes clear-water exponential attenuation. Migration is a modelled pattern of acoustic backscatter, not survey data.</p>
+  </footer>
+</section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -823,7 +990,7 @@ var currentLines = [
 
 var modeConfigs = {
   tropical: {
-    temp: '26\u00b0C', pressure: '1 atm', light: '100%', o2: '6.4 ml/L', salinity: '35.0 psu',
+    temp: '26\u00b0C', pressure: '1 atm', light: '100%', o2: '4.6 ml/L', salinity: '35.0 psu',
     tempNum: 26, pressureNum: 1,
     depth1: 200, depth2: 1000, depth3: 4000, depth4: 6000, depth5: 11000,
     zoneNames: ['Epipelagic', 'Mesopelagic', 'Bathypelagic', 'Abyssopelagic', 'Hadopelagic'],
@@ -893,7 +1060,7 @@ var modeConfigs = {
       temp: 'Tropical surface temperature averages 26\u201328\u00b0C. Drops to ~1.5\u00b0C below the thermocline.',
       pressure: 'Surface pressure is 1 atm. Increases by ~1 atm per 10m depth.',
       light: 'Full sunlight at surface. 1% remains at 200m. Total darkness below 1,000m.',
-      o2: 'Dissolved oxygen at 6.4 ml/L. An oxygen minimum zone exists at 200\u20131,000m.',
+      o2: 'Dissolved oxygen near 4.6 ml/L, close to saturation for warm water. An oxygen minimum zone exists at 200\u20131,000m.',
       salinity: 'Average tropical salinity of 35.0 psu. Higher due to evaporation.'
     },
     legendGradientTooltip: 'Sunlight penetration in warm tropical waters. Clear water allows deeper light penetration.',
@@ -1378,6 +1545,7 @@ canvas.addEventListener('mousemove', function(e) {
       html += '<div class="zt-range">' + info.range + '</div>';
       info.items.forEach(function(item) { html += '<div class="zt-item">' + item + '</div>'; });
       html += '<div class="zt-res">' + info.note + '</div>';
+      html += '<div class="zt-hint">Click for the full zone readout</div>';
       phaseTooltipEl.innerHTML = html;
       var contRect = container.getBoundingClientRect();
       var tipX = e.clientX - contRect.left + 16;
@@ -3365,6 +3533,7 @@ tourChapters.forEach(function(ch) {
 });
 </script>
 
+<script src="lab.js"></script>
 <script>
 (function () {
   var mq = window.matchMedia('(max-width: 700px)');
