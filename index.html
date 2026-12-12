@@ -1978,13 +1978,26 @@ var idleResumeTimer = 0, lastDragTime = 0, clock3D = 0;
 var puckLayerData = { yOffsets: [], heights: [], totalH: 4.0, radius: 0.8 };
 
 function init3D() {
-  if (typeof THREE === 'undefined') return;
+  // If Three.js failed to load or the browser has WebGL disabled (e.g. hardware
+  // acceleration off), fall back to a 2D column. Previously the WebGLRenderer
+  // constructor threw here, which aborted the whole script and took the
+  // narrated tour and ambient sound down with it.
+  if (typeof THREE === 'undefined' || !webglAvailable()) { initColumnFallback2D(); return; }
+
+  try {
+    renderer3d = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+  } catch (e) {
+    console.warn('WebGL renderer unavailable, using 2D column:', e && e.message);
+    renderer3d = null;
+    initColumnFallback2D();
+    return;
+  }
+
   scene3d = new THREE.Scene();
   camera3d = new THREE.PerspectiveCamera(45, 440/540, 0.1, 100);
   camera3d.position.set(3, 3, 8);
   camera3d.lookAt(0, 1.5, 0);
 
-  renderer3d = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   renderer3d.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer3d.setClearColor(0x000000, 0);
   var rect3d = puck3dContainer.getBoundingClientRect();
@@ -2448,6 +2461,232 @@ function animate3D() {
   updateSaturationAnimation(); updateWaterParticles3D(); updateCrema3D();
   updateChannelingVisibility(); updateTemperatureGlow(); updateHighlight3D(); updateMigration3D(); updateSofar3D();
   renderer3d.render(scene3d, camera3d);
+}
+
+// ============================================================
+// 2D COLUMN FALLBACK — used when WebGL is unavailable.
+// Draws the same five-zone water column as an oblique cylinder
+// with marine snow, currents, bioluminescence, migration and the
+// SOFAR channel, driven by the same state (level, mode, palette,
+// theme, toggles, legend highlight).
+// ============================================================
+var columnFallback = null;
+
+function webglAvailable() {
+  try {
+    var c = document.createElement('canvas');
+    return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl')));
+  } catch (e) { return false; }
+}
+
+function initColumnFallback2D() {
+  var cv = document.createElement('canvas');
+  cv.className = 'column-fallback';
+  cv.style.cursor = 'default';
+  columnFallback = { canvas: cv, ctx: cv.getContext('2d'), snow: [], migrators: [], t: 0, level: state.currentLevel };
+  puck3dContainer.insertBefore(cv, puck3dContainer.firstChild);
+  puck3dContainer.classList.add('no-webgl');
+  var hint = puck3dContainer.querySelector('.rotate-hint');
+  if (hint) hint.innerHTML = '<span class="material-symbols-outlined">layers</span>Water column';
+  for (var i = 0; i < 50; i++) columnFallback.snow.push({ x: Math.random(), y: Math.random(), v: 0.0012 + Math.random() * 0.0018 });
+  for (var j = 0; j < 30; j++) {
+    var dayY = 0.25 + Math.random() * 0.45, nightY = 0.80 + Math.random() * 0.15;
+    columnFallback.migrators.push({ x: Math.random(), dayY: dayY, nightY: nightY, y: 0.5, phase: Math.random() * Math.PI * 2 });
+  }
+  resizeColumnFallback();
+  window.addEventListener('resize', resizeColumnFallback);
+  requestAnimationFrame(drawColumnFallback);
+}
+
+function resizeColumnFallback() {
+  if (!columnFallback) return;
+  var r = puck3dContainer.getBoundingClientRect();
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  columnFallback.canvas.width = Math.max(1, r.width * dpr);
+  columnFallback.canvas.height = Math.max(1, r.height * dpr);
+  columnFallback.canvas.style.width = r.width + 'px';
+  columnFallback.canvas.style.height = r.height + 'px';
+  columnFallback.dpr = dpr;
+}
+
+function hexA(hex, a) {
+  return 'rgba(' + ((hex >> 16) & 255) + ',' + ((hex >> 8) & 255) + ',' + (hex & 255) + ',' + Math.max(0, Math.min(1, a)) + ')';
+}
+
+function drawColumnFallback() {
+  requestAnimationFrame(drawColumnFallback);
+  var f = columnFallback; if (!f) return;
+  var ctx = f.ctx, dpr = f.dpr || 1;
+  var W = f.canvas.width / dpr, H = f.canvas.height / dpr;
+  if (W < 2 || H < 2) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  f.t += 1 / 60;
+  f.level += (state.currentLevel - f.level) * 0.08;
+
+  var cfg = modeConfigs[state.activeMode];
+  var p3d = cfg.puck3d;
+  var gv = getLevelValues(f.level);
+  var dark = state.isDark;
+  var hl = state.highlightedLayer;
+  function mul(name) { return !hl ? 1 : (hl === name ? 1.4 : 0.2); }
+  var colors = t3('baseColors');
+  var sat = t3('saturatedColors');
+  var names = cfg.zoneNames || ['Epipelagic', 'Mesopelagic', 'Bathypelagic', 'Abyssopelagic', 'Hadopelagic'];
+  var textCol = dark ? '220,232,245' : '20,40,60';
+
+  // Geometry: tall oblique cylinder, ellipse ratio 0.3, height scales with mode
+  var rx = Math.min(W * 0.22, 110);
+  var ry = rx * 0.3;
+  var totalH = H * 0.70 * (p3d.height / 4.0);
+  var cx = W * 0.42, baseY = H * 0.88;
+  var topY = baseY - totalH;
+  function yAt(frac) { return topY + frac * totalH; } // 0 = surface, 1 = floor
+
+  // Ground grid rings
+  ctx.strokeStyle = hexA(t3('grid'), hl ? 0.04 : 0.12);
+  ctx.lineWidth = 1;
+  for (var g = 1; g <= 3; g++) {
+    ctx.beginPath(); ctx.ellipse(cx, baseY + 4, rx * (1 + g * 0.35), ry * (1 + g * 0.35), 0, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // Zone bands (deepest first so upper bands overlap)
+  var ends = [gv.zone1End, gv.zone2End, gv.zone3End, gv.zone4End, gv.zone5End];
+  var zm = Math.max(mul('zones'), mul('pressure'));
+  var fillOps = [0.34, 0.30, 0.26, 0.22, 0.18];
+  var bands = [];
+  var prev = 0;
+  for (var i = 0; i < 5; i++) { bands.push({ i: i, y0: yAt(prev), y1: yAt(ends[i]) }); prev = ends[i]; }
+  for (var b = 4; b >= 0; b--) {
+    var band = bands[b];
+    if (band.y1 - band.y0 < 0.5) continue;
+    var pulse = 0.9 + 0.1 * Math.sin(f.t * 1.2 + band.i);
+    var grad = ctx.createLinearGradient(cx - rx, 0, cx + rx, 0);
+    grad.addColorStop(0, hexA(colors[band.i], fillOps[band.i] * 0.7 * zm * pulse));
+    grad.addColorStop(0.45, hexA(sat[band.i], fillOps[band.i] * 1.2 * zm * pulse));
+    grad.addColorStop(1, hexA(colors[band.i], fillOps[band.i] * 0.6 * zm * pulse));
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(cx, band.y1, rx, ry, 0, 0, Math.PI);
+    ctx.lineTo(cx - rx, band.y0);
+    ctx.ellipse(cx, band.y0, rx, ry, 0, Math.PI, 0, true);
+    ctx.closePath();
+    ctx.fill();
+    var edge = dark ? sat[band.i] : colors[band.i];
+    ctx.strokeStyle = hexA(edge, 0.7 * Math.min(1, zm));
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(cx, band.y1, rx, ry, 0, 0, Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - rx, band.y0); ctx.lineTo(cx - rx, band.y1); ctx.moveTo(cx + rx, band.y0); ctx.lineTo(cx + rx, band.y1); ctx.stroke();
+    // Label to the right
+    var midY = (band.y0 + band.y1) / 2;
+    if (band.y1 - band.y0 > 11) {
+      ctx.fillStyle = 'rgba(' + textCol + ',' + (0.75 * Math.min(1, zm)) + ')';
+      ctx.font = '500 10px Karla, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(names[band.i], cx + rx + 12, midY + 3);
+      ctx.strokeStyle = hexA(edge, 0.45 * Math.min(1, zm));
+      ctx.beginPath(); ctx.moveTo(cx + rx + 2, midY); ctx.lineTo(cx + rx + 9, midY); ctx.stroke();
+    }
+  }
+
+  // Water surface disc
+  ctx.fillStyle = hexA(p3d.screenColor, p3d.screenOpacity * Math.min(1, zm));
+  ctx.strokeStyle = hexA(p3d.screenColor, Math.min(1, p3d.screenOpacity + 0.35));
+  ctx.beginPath(); ctx.ellipse(cx, topY, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  var wave = Math.sin(f.t * 1.6) * 0.06;
+  ctx.strokeStyle = hexA(p3d.screenColor, 0.35);
+  ctx.beginPath(); ctx.ellipse(cx, topY, rx * (0.6 + wave), ry * (0.6 + wave), 0, 0, Math.PI * 2); ctx.stroke();
+
+  // Clip remaining effects to the column body
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(cx, baseY, rx, ry, 0, 0, Math.PI);
+  ctx.lineTo(cx - rx, topY);
+  ctx.ellipse(cx, topY, rx, ry, 0, Math.PI, 0, false);
+  ctx.closePath();
+  ctx.clip();
+
+  // Light penetration from the surface
+  if (state.showHeatmap) {
+    var lm = mul('light');
+    var lg = ctx.createLinearGradient(0, topY, 0, yAt(Math.min(1, ends[0] * 1.6)));
+    lg.addColorStop(0, 'rgba(255,215,0,' + (0.30 * lm) + ')');
+    lg.addColorStop(1, 'rgba(255,215,0,0)');
+    ctx.fillStyle = lg;
+    ctx.fillRect(cx - rx, topY - ry, rx * 2, yAt(Math.min(1, ends[0] * 1.6)) - topY + ry);
+  }
+
+  // Horizontal currents (count and strength from level)
+  var cm = mul('currents');
+  var strength = gv.currentStrength;
+  if (strength >= 0.1) {
+    var nCur = Math.floor(2 + strength * 3);
+    ctx.strokeStyle = hexA(t3('tube'), (0.25 + strength * 0.35) * cm * (0.85 + 0.15 * Math.sin(f.t * 2)));
+    ctx.lineWidth = 1 + strength;
+    for (var c = 0; c < nCur; c++) {
+      var cy = yAt(0.05 + (c / nCur) * 0.8);
+      ctx.beginPath();
+      for (var s = 0; s <= 24; s++) {
+        var fx = s / 24;
+        var px = cx - rx + fx * rx * 2;
+        var py = cy + Math.sin(fx * 6 + c * 2 + f.t * 1.5) * ry * 0.18;
+        if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+  }
+
+  // Bioluminescence glow in the mesopelagic
+  if (state.showOverlay) {
+    var bm = mul('biolum');
+    var ph = state.overlayPhase, eased = ph * ph * (3 - 2 * ph);
+    var my = (yAt(ends[0]) + yAt(ends[1])) / 2;
+    var br = rx * (0.4 + eased * 0.8);
+    var bg = ctx.createRadialGradient(cx, my, 0, cx, my, br);
+    bg.addColorStop(0, hexA(t3('crema'), (0.35 + 0.15 * Math.sin(f.t * 2)) * (0.4 + (1 - ph) * 0.6) * bm));
+    bg.addColorStop(1, hexA(t3('crema'), 0));
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.arc(cx, my, br, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // SOFAR channel: pulsing band near 18% depth
+  if (state.showSofar) {
+    var sm = mul('sofar');
+    for (var r = 0; r < 10; r++) {
+      var frac = (r + 0.5) / 10;
+      var speedNorm = 0.25 + Math.min(Math.abs(frac - 0.18) * 2.2, 0.75);
+      var sp = Math.sin(f.t * speedNorm * 3 + r) * 0.5 + 0.5;
+      ctx.strokeStyle = 'rgba(255,200,100,' + ((0.12 + (1 - speedNorm) * 0.45) * (0.6 + sp * 0.4) * sm) + ')';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(cx, yAt(frac), rx * (0.98 + sp * speedNorm * 0.04), ry, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  // Marine snow drifting down, darkening with depth
+  var snm = mul('snow');
+  var snowSpeed = 1 + f.level * 0.4;
+  f.snow.forEach(function(p) {
+    p.y += p.v * snowSpeed;
+    if (p.y > 1) { p.y = 0; p.x = Math.random(); }
+    var a = (p.y < 0.1 ? p.y * 10 : p.y > 0.85 ? (1 - p.y) / 0.15 : 1) * 0.6 * snm;
+    ctx.fillStyle = dark ? 'rgba(200,220,255,' + a + ')' : 'rgba(60,90,130,' + a + ')';
+    ctx.beginPath(); ctx.arc(cx + (p.x * 2 - 1) * rx * 0.85, yAt(p.y), 1.2, 0, Math.PI * 2); ctx.fill();
+  });
+
+  // Diel vertical migration
+  if (state.showMigration) {
+    var mm = mul('migration');
+    ctx.fillStyle = 'rgba(176,144,255,' + (0.7 * mm) + ')';
+    f.migrators.forEach(function(m) {
+      // dayY/nightY are heights above the floor (as in the 3D view)
+      var target = state.isNight ? m.nightY : m.dayY;
+      m.y += (target - m.y) * 0.006;
+      var mx = cx + (m.x * 2 - 1) * rx * 0.75 + Math.sin(f.t * 0.5 + m.phase) * 3;
+      ctx.beginPath(); ctx.arc(mx, yAt(1 - m.y), 1.8, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  ctx.restore();
 }
 
 init3D();

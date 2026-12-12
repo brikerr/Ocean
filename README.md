@@ -75,7 +75,7 @@ Five ocean-themed palettes, each with dark and light variants:
 
 ## Guided Tour
 
-A five-chapter narrated tour walks through the visualization with synchronized animations. The narration is generated via ElevenLabs TTS and the tour engine coordinates:
+A five-chapter narrated tour walks through the visualization with synchronized animations. The narration is pre-generated with text-to-speech (Gemini or ElevenLabs) and the tour engine coordinates:
 
 - Text caption reveal (character-by-character synchronized to audio)
 - Layer highlights and zone hover states timed to narration content
@@ -103,9 +103,9 @@ Single-file HTML application (`index.html`, ~2,800 lines) with inline CSS and Ja
 | Component | Technology |
 |-----------|-----------|
 | 2D Visualization | HTML5 Canvas 2D API |
-| 3D Cross-section | Three.js r128 (CDN) |
+| 3D Cross-section | Three.js r128 (CDN), with a 2D canvas fallback when WebGL is unavailable |
 | Ambient Sound | Web Audio API (3 layered WAV sources with crossfades) |
-| Tour Narration | ElevenLabs TTS (pre-generated MP3 files) |
+| Tour Narration | Gemini or ElevenLabs TTS (pre-generated MP3 files) |
 | State Management | Plain JS object with lerp-based animation |
 | Theming | CSS custom properties (5 palettes x 2 themes) |
 | URL State | `history.pushState` for shareable configurations |
@@ -121,6 +121,8 @@ Deep-Ocean/
   README.md               — This file
   PROGRESS.md             — Internal development notes
   scripts/
+    narration.js          — Narration text for every chapter (shared by both generators)
+    generate-audio-gemini.js — Gemini TTS generation script (Node.js)
     generate-audio.js     — ElevenLabs TTS generation script (Node.js)
   audio/
     01-overview.mp3       — Chapter 1 narration (851 KB)
@@ -155,13 +157,25 @@ Deep-Ocean/
 
 ### Regenerating Narration Audio
 
-Requires an ElevenLabs API key and voice ID:
+Narration text lives in `scripts/narration.js`. To regenerate the audio with Gemini TTS (recommended):
+
+```bash
+export GEMINI_API_KEY=your_key_here   # from https://aistudio.google.com/apikey — never commit it
+node scripts/generate-audio-gemini.js              # all chapters
+node scripts/generate-audio-gemini.js 03-sound     # just one
+```
+
+Requests are paced for the free tier (about 3 per minute) and retried on rate limits. Raw output is cached as `audio/tts-cache/*.wav` (gitignored), so re-running only generates chapters that are missing; pass `--force` to redo everything. On macOS, `brew install ffmpeg` first so the WAVs get converted to the `.mp3` files the page loads.
+
+Optional: `GEMINI_TTS_DELAY_MS` (default 21000), `GEMINI_TTS_VOICE` (default `Charon`), `GEMINI_TTS_MODEL` (default `gemini-3.8-flash-tts`), `GEMINI_TTS_STYLE`.
+
+Tour actions are timed in seconds against each chapter's audio, so if new narration runs noticeably faster or slower than the original, the highlights may land early or late.
+
+The original ElevenLabs generator still works:
 
 ```bash
 ELEVENLABS_API_KEY=<key> ELEVENLABS_VOICE_ID=<voice_id> node scripts/generate-audio.js
 ```
-
-The script reads chapter texts from its internal array, calls the ElevenLabs v1 TTS endpoint with `eleven_multilingual_v2` model, and saves MP3 files to the `audio/` directory.
 
 ### Key Design Decisions
 
