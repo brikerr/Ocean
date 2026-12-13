@@ -239,6 +239,7 @@
     animation: hintFade 6s ease-in-out 1.5s both; pointer-events: none;
   }
   .rotate-hint .material-symbols-outlined { font-size: 12px; }
+  @media (prefers-reduced-motion: reduce) { .rotate-hint { animation: none; opacity: 0.85; } }
   /* 3D slice overlay: labels projected from the scene, kept as HTML for crisp type */
   .slice-overlay { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
   .slice-overlay > div { position: absolute; left: 0; top: 0; white-space: nowrap; transition: opacity 220ms var(--ease); will-change: transform; }
@@ -2988,14 +2989,14 @@ function fracFromZoneT(zt, zoneT) {
 }
 
 function updateParticles3D(dt) {
-  var zt = S3.zt, i, d, f, zi, a;
+  var zt = S3.zt, i, d, f, zi, a, mv = reduceMotion3D.matches ? 0 : 1;
   var off = new THREE.Vector3();
   // Snow
   var sm = layerMul3D('snow'), dens = getLevelValues(state.currentLevel).snowDensity;
   var nVis = Math.floor(S3.snow.n * (0.35 + 0.65 * dens));
   for (i = 0; i < S3.snow.n; i++) {
     d = S3.snow.data[i];
-    d.f += d.v; if (d.f > 1) { d.f -= 1; }
+    d.f += d.v * mv; if (d.f > 1) { d.f -= 1; }
     zi = zoneIndexOfFrac(d.f, zt); peelOffset(zi, off);
     S3.snow.pos.setXYZ(i, d.x + Math.sin(clock3D * 0.4 + i) * 0.01 + off.x, yAtFrac(d.f, zi), d.z + off.z);
     a = i < nVis ? 0.55 : 0;
@@ -3011,7 +3012,7 @@ function updateParticles3D(dt) {
   if (state.showOverlay) {
     for (i = 0; i < S3.bio.n; i++) {
       d = S3.bio.data[i];
-      d.x += d.dx; if (Math.abs(d.x) > SLICE_W * 0.47) d.dx = -d.dx;
+      d.x += d.dx * mv; if (Math.abs(d.x) > SLICE_W * 0.47) d.dx = -d.dx;
       f = fracFromZoneT(zt, d.zoneT); zi = zoneIndexOfFrac(f, zt); peelOffset(zi, off);
       S3.bio.pos.setXYZ(i, d.x + off.x, yAtFrac(f, zi) + Math.sin(clock3D * 0.5 + i) * 0.02, d.z + off.z);
       S3.bio.alpha.array[i] = 1;
@@ -3026,7 +3027,7 @@ function updateParticles3D(dt) {
     for (i = 0; i < S3.mig.n; i++) {
       d = S3.mig.data[i];
       var target = state.isNight ? fracFromZoneT(zt, d.night) : fracFromZoneT(zt, 1 + d.day);
-      d.cur += (target - d.cur) * 0.006 * d.lag;
+      d.cur += (target - d.cur) * (mv ? 0.006 * d.lag : 1);
       zi = zoneIndexOfFrac(d.cur, zt); peelOffset(zi, off);
       S3.mig.pos.setXYZ(i, d.x + Math.sin(clock3D * 0.7 + i) * 0.03 + off.x, yAtFrac(d.cur, zi), d.z + off.z);
       S3.mig.alpha.array[i] = 0.85;
@@ -3041,7 +3042,7 @@ function updateParticles3D(dt) {
   for (i = 0; i < S3.cur.data.length; i++) {
     d = S3.cur.data[i];
     var cl = currentLines[d.line];
-    d.x += cl.speed * gv.currentStrength * 0.0016; if (d.x > 1) d.x -= 1;
+    d.x += cl.speed * gv.currentStrength * 0.0016 * mv; if (d.x > 1) d.x -= 1;
     f = Math.min(0.995, cl.depthFrac + d.jitter); zi = zoneIndexOfFrac(f, zt); peelOffset(zi, off);
     var y = yAtFrac(f, zi);
     for (var k = 0; k < 3; k++) {
@@ -3063,7 +3064,7 @@ function updateParticles3D(dt) {
     var fTop = depthToColFrac(2200, zt), fBase = S3.ridgeTopFrac;
     for (i = 0; i < S3.plume.n; i++) {
       d = S3.plume.data[i];
-      d.t += d.v; if (d.t > 1) d.t -= 1;
+      d.t += d.v * mv; if (d.t > 1) d.t -= 1;
       f = fBase + (fTop - fBase) * Math.pow(d.t, 0.7);
       zi = zoneIndexOfFrac(f, zt); peelOffset(zi, off);
       var r = 0.03 + d.t * d.t * 0.55 * d.spread;
@@ -3398,7 +3399,7 @@ function updateCreatures3D(dt) {
     cr.glows.forEach(function (gs) { gs.visible = sp.visible; });
     if (!sp.visible) return;
     var targetDepth = creatureDepth(c) * (1 + cr.dOff);
-    cr.curDepth += (targetDepth - cr.curDepth) * (c.nightDepth ? 0.012 : 0.1);
+    cr.curDepth += (targetDepth - cr.curDepth) * (reduceMotion3D.matches ? 1 : c.nightDepth ? 0.012 : 0.1);
     var f = depthToColFrac(cr.curDepth, zt), zi = zoneIndexOfFrac(f, zt);
     if (c.fixed && S3.ridgeTopFrac != null) { f = S3.ridgeTopFrac; zi = zoneIndexOfFrac(f, zt); }
     peelOffset(zi, off);
@@ -3727,6 +3728,7 @@ function updateCamera3D() {
 }
 
 function updateIdleRotation() {
+  if (reduceMotion3D.matches) return; // no self-starting motion with prefers-reduced-motion
   if (isDragging3D || pointerIn3D) { lastDragTime = clock3D; return; }
   var since = clock3D - lastDragTime;
   if (since < 2.5) return;
@@ -3738,6 +3740,9 @@ function resize3D() {
   if (!renderer3d) return;
   var rect3d = puck3dContainer.getBoundingClientRect();
   if (rect3d.width === 0 || rect3d.height === 0) return;
+  // Browser zoom or a move to another monitor changes the pixel ratio
+  var pr = Math.min(window.devicePixelRatio || 1, 1.75);
+  if (renderer3d.getPixelRatio() !== pr) renderer3d.setPixelRatio(pr);
   renderer3d.setSize(rect3d.width, rect3d.height);
   camera3d.aspect = rect3d.width / rect3d.height;
   camera3d.updateProjectionMatrix();
@@ -3843,12 +3848,14 @@ function setupDragControls() {
 // Only draw the slice while it can be seen (or the tour needs it): keeps the GPU idle
 // during the atlas descent, which is also what keeps Chrome from dropping the context.
 var slice3DVisible = true;
+// With prefers-reduced-motion the column holds still: no idle orbit, no drifting snow, animals or waves.
+var reduceMotion3D = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { slice3DVisible = es[0].isIntersecting; }, { rootMargin: '200px 0px' }).observe(document.getElementById('canvasContainer'));
 function animate3D() {
   requestAnimationFrame(animate3D);
   if (!renderer3d) return;
   if (!slice3DVisible && !document.body.classList.contains('tour-active')) return;
-  clock3D += 1 / 60;
+  if (!reduceMotion3D.matches) clock3D += 1 / 60;
   updateIdleRotation();
   updateCamera3D();
   updateSliceLayout();
@@ -3943,6 +3950,8 @@ function initColumnFallback2D(why) {
   buildFallbackOverlay(cv);
   resizeColumnFallback();
   window.addEventListener('resize', resizeColumnFallback);
+  // Container-only size changes (fonts, the blurb moving, the inspector) too
+  if ('ResizeObserver' in window) new ResizeObserver(resizeColumnFallback).observe(puck3dContainer);
   requestAnimationFrame(drawColumnFallback);
 }
 
@@ -4065,12 +4074,15 @@ function hexA(hex, a) {
 function drawColumnFallback() {
   requestAnimationFrame(drawColumnFallback);
   var f = columnFallback; if (!f) return;
+  // Same gate as the 3D slice: no painting while the column is off-screen (unless the tour needs it)
+  if (!slice3DVisible && !document.body.classList.contains('tour-active')) return;
+  var still = reduceMotion3D.matches;
   var ctx = f.ctx, dpr = f.dpr || 1;
   var W = f.canvas.width / dpr, H = f.canvas.height / dpr;
   if (W < 2 || H < 2) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
-  f.t += 1 / 60;
+  if (!still) f.t += 1 / 60;
   f.level += (state.currentLevel - f.level) * 0.08;
 
   var cfg = modeConfigs[state.activeMode];
@@ -4181,7 +4193,7 @@ function drawColumnFallback() {
   // Bioluminescence glow in the mesopelagic
   if (state.showOverlay) {
     var bm = mul('biolum');
-    var ph = state.overlayPhase, eased = ph * ph * (3 - 2 * ph);
+    var ph = still ? 0.35 : state.overlayPhase, eased = ph * ph * (3 - 2 * ph);
     var my = (yAt(ends[0]) + yAt(ends[1])) / 2;
     var br = rx * (0.4 + eased * 0.8);
     var bg = ctx.createRadialGradient(cx, my, 0, cx, my, br);
@@ -4206,7 +4218,7 @@ function drawColumnFallback() {
 
   // Marine snow drifting down, darkening with depth
   var snm = mul('snow');
-  var snowSpeed = 1 + f.level * 0.4;
+  var snowSpeed = still ? 0 : 1 + f.level * 0.4;
   f.snow.forEach(function(p) {
     p.y += p.v * snowSpeed;
     if (p.y > 1) { p.y = 0; p.x = Math.random(); }
@@ -4222,7 +4234,7 @@ function drawColumnFallback() {
     f.migrators.forEach(function(m) {
       // dayY/nightY are heights above the floor (as in the 3D view)
       var target = state.isNight ? m.nightY : m.dayY;
-      m.y += (target - m.y) * 0.006;
+      m.y += (target - m.y) * (still ? 1 : 0.006);
       var mx = cx + (m.x * 2 - 1) * rx * 0.75 + Math.sin(f.t * 0.5 + m.phase) * 3;
       ctx.beginPath(); ctx.arc(mx, yAt(1 - m.y), 1.8, 0, Math.PI * 2); ctx.fill();
     });
