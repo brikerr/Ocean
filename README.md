@@ -1,187 +1,99 @@
 # Ocean Depths
 
-An interactive visualization of the ocean's vertical structure, mapping five pelagic zones from the sunlit surface to the deepest trenches on Earth. The project combines a 2D canvas column visualization, a 3D cross-section, guided narration, and ambient soundscape into a single-page educational experience.
+A single scrolling page that takes you from the sunlit surface to the bottom of the Mariana Trench. Animals, record dives and shipwrecks sit at their true depths along the way. Below the descent, an instrumented 3D water column and a lab of measured profiles explain why the ocean changes as it gets deeper.
 
-## What It Explores
+Live at https://www.depth.surf
 
-### The Five Pelagic Zones
+## What's on the page
 
-The ocean is divided into five depth-based zones, each with distinct ecosystems shaped by light, temperature, and pressure:
+The page reads top to bottom, in the order you descend.
 
-| Zone | Name | Depth Range | Key Characteristics |
-|------|------|-------------|-------------------|
-| 1 | Epipelagic (Sunlight) | 0–200m | Photosynthesis, highest biodiversity, coral reefs, phytoplankton producing 50% of Earth's oxygen |
-| 2 | Mesopelagic (Twilight) | 200–1,000m | No photosynthesis, oxygen minimum zone, 90%+ organisms bioluminescent, massive daily vertical migration |
-| 3 | Bathypelagic (Midnight) | 1,000–4,000m | Total darkness, life depends on marine snow, Titanic wreck depth (3,800m) |
-| 4 | Abyssopelagic (Abyssal) | 4,000–6,000m | 400+ atmospheres pressure, sparse life, deepest fish recorded at 8,336m |
-| 5 | Hadopelagic (Hadal) | 6,000–11,000m | Ocean trenches only, extremophiles, Mariana Trench (10,916m) |
+1. **Hero (the surface).** Title, a short lede and two ways in: **Dive** (a slow automatic descent) or straight to the 3D column. `?title=wave` switches the title to an alternative variable-font wave treatment. Both variants are kept while that choice is open.
+2. **The atlas.** One long descent from 0 to 10,935 m on a piecewise depth scale, so the busy upper ocean gets room and the trench still feels far away.
+   - 34 entries: 23 line-art plates (animals, the Bathysphere, RMS Titanic, USS Samuel B. Roberts, DSV Alvin, Trieste) and 11 notes (the recreational scuba limit, free-dive and scuba records, a WWII U-boat's limit, 1% light, the last of the sunlight, the deepest dive by a mammal, the abyssal plain, Cameron, Vescovo, Challenger Deep). Each entry is drawn at its depth, inside its own zone, and record dives hang off their animals as dotted bars.
+   - A sticky label for each of the five zones, and a readout card at each boundary. The cards show temperature, oxygen, pressure, light and sound speed for the selected conditions, computed from the lab's models.
+   - **Depth gauge.** A pinned instrument that rolls to the depth under the middle of the screen, with zone, pressure, temperature, light and a mini 3D column. It has three buttons: **Dive / Pause**, **Landmarks** (the Eiffel Tower, Burj Khalifa, Grand Canyon and Mount Everest drawn to scale), and **3D view**.
+   - Below 200 m, moving the pointer (or dragging) stirs up bioluminescent sparks. Marine snow drifts through the dark water.
+3. **Instruments: the water column.** A 3D block of the whole water column (Three.js), with zone labels, depth ticks, record markers that link back to the atlas, animals for the selected conditions, and water features such as the thermocline, SOFAR axis and oxygen minimum. It has these controls:
+   - **Profile:** Shelf, Slope, Abyss and Hadal set how deep the column runs.
+   - **Layers:** light, bioluminescence, migration and the SOFAR channel. "Separate layers" pulls the zones apart.
+   - **Conditions:** Tropical, Polar, Upwelling and Vent field. Each one changes the profiles, the stat strip, the zone notes and the animals shown.
+   - Hover a zone for its readings. Click one to open the **inspector**, a side panel with modelled ranges, sparklines, notes and links to the lab and the atlas.
+   - Without WebGL, the same view is drawn as a 2D column with the same overlay, hover and inspector.
+4. **The lab.** The same five zones measured six ways. It shows vertical profiles of temperature, salinity, oxygen, light, sound speed and density, with the other three conditions as faint comparison lines and computed features (thermocline, oxygen minimum, 1% light, SOFAR axis, pycnocline). It also has a 24-hour diel-migration heatmap and a temperature–salinity diagram with named water masses. A hover crosshair links the charts.
+5. **Footer.**
 
-### Exploration Depth Records
+### Colour comes from depth
 
-Historical depth markers appear on the column, placing human and biological achievements in context:
+There is no theme or palette switch. The water colour is a fixed gradient: pale at the surface, near-black in the trench. Every piece of text, every plate line and the gauge are re-inked for the water behind them, solved for WCAG AA contrast (`inksFor` / `applyInks` in `atlas.js`). The page chrome and the browser's `theme-color` follow the depth you are at.
 
-- **Scuba limit** — 40m (recreational diving maximum)
-- **Saturation dive** — 332m (deepest commercial saturation dive)
-- **Submarine (WWII)** — 500m (typical military submarine depth)
-- **Sperm whale** — 2,250m (deepest recorded dive, hunting giant squid)
-- **Titanic** — 3,800m (wreck discovered by Alvin in 1985)
-- **Alvin (DSV)** — 6,500m (deep submergence vehicle, 5,000+ dives since 1964)
-- **Deepest fish** — 8,336m (snailfish filmed in Izu-Ogasawara Trench, 2022)
-- **Trieste** — 10,916m (Piccard and Walsh reached the Challenger Deep, 1960)
+### The science, briefly
 
-### Environmental Gradients
+- Zones: epipelagic 0–200 m, mesopelagic 200–1,000 m, bathypelagic 1,000–4,000 m, abyssopelagic 4,000–6,000 m, hadal 6,000–10,935 m (Challenger Deep, Greenaway et al. 2021). Zone names follow absolute depth in every condition.
+- Profiles are representative analytic fits, not observations (`lab.js`). Sound speed uses Mackenzie (1981). Density is a linear σθ approximation. Pressure is `1 + z/10.06 + 2.2e-7·z²` atm, which gives about 1,114 atm at the floor. Light falls to 1% at the euphotic depth of each condition.
+- Key sources for the records: WHOI (Titanic, Alvin), the Natural History Museum (deepest fish), Guinness World Records (deepest wreck, scuba), the Australian Antarctic Division (emperor penguin). Examples: the Titanic was found in 1985 by the towed sled Argo, and Alvin first took people down to it in 1986. The deepest fish ever filmed was a snailfish at 8,336 m (Izu-Ogasawara Trench, 2022). The deepest known wreck is USS Samuel B. Roberts at 6,865 m.
 
-Several overlays visualize the forces that shape ocean life:
+## Guided tour
 
-- **Light penetration** — Exponential decay of sunlight with depth. Contour lines at 1% light, 0.1%, and the aphotic boundary.
-- **Thermocline** — The steep temperature gradient separating the warm mixed layer from the cold deep ocean.
-- **Pressure** — Darkening overlay showing hydrostatic pressure increasing linearly with depth (1 atm per 10m).
-- **Marine snow** — Particle animation representing the biological pump — organic matter sinking from the surface that feeds deep-sea ecosystems.
-- **Currents** — Animated horizontal flow lines showing wind-driven and thermohaline circulation at various depths.
+A five-chapter narrated tour (the book icon, top left). Captions reveal word by word on their own clock. Timed actions glide the atlas, highlight layers, hover zones and switch conditions, and an ambient soundscape ducks under the narration. Chapters, in order:
 
-### Toggle Layers
+1. **Descent through the zones** (about 115 s): glides through the atlas, past the scuba limit, sperm whales, the Titanic, the deepest fish and the Trieste.
+2. **The water column** (about 65 s): the five zones and what shapes them (light, the thermocline, pressure, marine snow).
+3. **The SOFAR channel** (about 100 s): sound-speed physics and the channel as a waveguide.
+4. **The great migration** (about 85 s): diel vertical migration and the carbon pump.
+5. **Ocean conditions** (about 90 s): tropical, polar, upwelling and vent field.
 
-- **Bioluminescence** — Glowing particles in the mesopelagic and bathypelagic zones where 90%+ of organisms produce their own light.
-- **Diel Vertical Migration** — The largest animal migration on Earth. Billions of organisms rise to the surface at night to feed, descend at dawn. Animated with a ~40-second day/night cycle showing organisms moving between daytime depths (~600m) and nighttime surface positions. Critical for the ocean's carbon pump.
-- **SOFAR Sound Channel** — Animated wave lines showing how sound speed varies with depth. Fast at the warm surface (~1,520 m/s), slowest at ~1,000m where the SOFAR channel axis traps sound, fast again at depth due to pressure. Discovered during WWII — small explosions at the right depth could be detected across entire ocean basins. Today carries whale songs thousands of kilometers.
+### Narration audio (Gemini TTS)
 
-### Ocean Modes
-
-Four configurations model different ocean conditions around the globe:
-
-- **Tropical** — Warm surface (26°C), strong stratification, sharp thermocline, high biodiversity
-- **Polar** — Near-freezing throughout, weak thermocline, high dissolved oxygen, supports seasonal blooms
-- **Upwelling** — Cold nutrient-rich water rises to the surface. Less than 1% of ocean area but supports over 50% of global fish catch
-- **Vent Field** — Hydrothermal ecosystems powered by chemical energy from Earth's interior, independent of sunlight
-
-### Depth Profiles
-
-Four profiles adjust the zone distribution to model different seafloor topographies:
-
-- **Shelf** — Shallow coastal waters over a wide continental shelf
-- **Slope** — Continental slope where the seafloor drops off
-- **Abyss** — Open-ocean abyssal plain with deep zones dominating
-- **Hadal** — Ocean trench reaching extreme depth (11,000m)
-
-### Color Palettes
-
-Five ocean-themed palettes, each with dark and light variants:
-
-- **Abyss** — Deep blue-cyan (default)
-- **Bioluminescent** — Green-teal inspired by deep-sea organisms
-- **Thermal** — Warm amber-orange for hydrothermal themes
-- **Arctic** — Cool blue-white polar tones
-- **Coral** — Warm pink-coral reef colors
-
-## Guided Tour
-
-A five-chapter narrated tour walks through the visualization with synchronized animations. The narration is pre-generated with text-to-speech (Gemini or ElevenLabs) and the tour engine coordinates:
-
-- Text caption reveal (character-by-character synchronized to audio)
-- Layer highlights and zone hover states timed to narration content
-- Depth record markers appearing only when the narration mentions them
-- Toggle states (bioluminescence, migration, SOFAR) activated for relevant chapters
-- 3D orbit camera movement throughout
-- Ambient ocean soundscape that swells between chapters and ducks under narration
-
-### Tour Chapters
-
-1. **The Ocean Column** (54s) — Introduction to the five zones and the forces that shape them: light, thermocline, pressure, marine snow
-2. **Descent Through the Zones** (105s) — Zone-by-zone descent weaving in exploration records: scuba limit, sperm whales, Titanic/Alvin, deepest fish, Trieste
-3. **The SOFAR Channel** (88s) — Sound speed physics, the channel as a natural waveguide, WWII military discovery, whale song propagation
-4. **The Great Migration** (69s) — Diel vertical migration, the carbon cycle implications, CO2 regulation
-5. **Ocean Conditions** (71s) — Tropical, polar, upwelling, and vent field modes with vivid descriptions
-
-## How It's Built
-
-### Architecture
-
-Single-file HTML application (`index.html`, ~2,800 lines) with inline CSS and JavaScript. No build step, no frameworks, no dependencies beyond Three.js loaded from CDN.
-
-### Technology
-
-| Component | Technology |
-|-----------|-----------|
-| 2D Visualization | HTML5 Canvas 2D API |
-| 3D Cross-section | Three.js r128 (CDN), with a 2D canvas fallback when WebGL is unavailable |
-| Ambient Sound | Web Audio API (3 layered WAV sources with crossfades) |
-| Tour Narration | Gemini or ElevenLabs TTS (pre-generated MP3 files) |
-| State Management | Plain JS object with lerp-based animation |
-| Theming | CSS custom properties (5 palettes x 2 themes) |
-| URL State | `history.pushState` for shareable configurations |
-| Responsive | ResizeObserver on canvas and 3D containers |
-| Fonts | Google Fonts (Cormorant Garamond + Karla) |
-| Icons | Google Material Symbols Outlined |
-
-### File Structure
-
-```
-Deep-Ocean/
-  index.html              — Complete application (HTML + CSS + JS)
-  README.md               — This file
-  PROGRESS.md             — Internal development notes
-  scripts/
-    narration.js          — Narration text for every chapter (shared by both generators)
-    generate-audio-gemini.js — Gemini TTS generation script (Node.js)
-    generate-audio.js     — ElevenLabs TTS generation script (Node.js)
-  audio/
-    01-overview.mp3       — Chapter 1 narration (851 KB)
-    02-zones.mp3          — Chapter 2 narration (1.6 MB)
-    03-sound.mp3          — Chapter 3 narration (1.4 MB)
-    04-migration.mp3      — Chapter 4 narration (1.1 MB)
-    05-modes.mp3          — Chapter 5 narration (1.1 MB)
-    gentle-waves.wav      — Ambient layer 1 (30s loop)
-    immersive-sea.wav     — Ambient layer 2 (20s loop)
-    ocean-waves.wav       — Ambient layer 3 (30s loop)
-```
-
-### Code Structure (index.html)
-
-| Section | Description |
-|---------|-------------|
-| Head / Meta / Fonts | Title, favicon, Google Fonts + Material Symbols |
-| CSS (~300 lines) | Variables, layout, components, animations, responsive, tour styles |
-| HTML Body | Header, stats bar, tooltip, canvas container, 3D container, tour controls, control buttons, legend bar |
-| JS: State + Palettes | State object, 5 palette definitions (CSS + canvas + Three.js colors) |
-| JS: Configs | Level configs (4 depth profiles), mode configs (4 ocean types with zone data), current lines |
-| JS: URL State | Default values, load from URL, push to URL |
-| JS: Event Handlers | Theme, palette, level, mode, tooltip hover/positioning, legend highlights |
-| JS: Mouse Interaction | Canvas hover detection (Y-position maps to zone) |
-| JS: Canvas Utilities | Resize, lerp, color token function, formatDepth |
-| JS: Particles | Marine snow, bioluminescence, migration organisms (initialization) |
-| JS: draw() Loop | Zone fills, boundaries, labels, light gradient, thermocline, currents, marine snow, bioluminescence, migration, SOFAR channel, pressure overlay, column border, sea level/seafloor labels, depth ruler, exploration records, flow pulse, highlight overlays |
-| JS: Three.js 3D | Scene init, cylinder segments, water particles, bioluminescence glow, channeling lines, temperature glow, migration organisms, SOFAR rings, orbit controls, camera, animate loop |
-| JS: Ambient Sound | Web Audio API layered soundscape (3 sources, staggered starts, loop with crossfade margins) |
-| JS: Tour System | 5 chapters with timed actions, audio playback, caption reveal, tour engine (tick, pause, skip, end), ambient duck/unduck |
-| JS: Audio Preload | Pre-cache all chapter audio files |
-
-### Regenerating Narration Audio
-
-Narration text lives in `scripts/narration.js`. To regenerate the audio with Gemini TTS (recommended):
+Narration text lives in `scripts/narration.js`, one entry per `audio/<id>.mp3`. Generate it with Gemini text-to-speech:
 
 ```bash
 export GEMINI_API_KEY=your_key_here   # from https://aistudio.google.com/apikey — never commit it
 node scripts/generate-audio-gemini.js              # all chapters
-node scripts/generate-audio-gemini.js 03-sound     # just one
+node scripts/generate-audio-gemini.js 02-zones     # just one
 ```
 
-Requests are paced for the free tier (about 3 per minute) and retried on rate limits. Raw output is cached as `audio/tts-cache/*.wav` (gitignored), so re-running only generates chapters that are missing; pass `--force` to redo everything. On macOS, `brew install ffmpeg` first so the WAVs get converted to the `.mp3` files the page loads.
+Requests are paced for the free tier (about 3 per minute) and retried on rate limits. Raw output is cached as `audio/tts-cache/*.wav` (gitignored), so a re-run only generates missing chapters. Pass `--force` to redo everything. Install ffmpeg (`brew install ffmpeg` on macOS) so the WAVs get converted to the `.mp3` files the page loads. Optional settings: `GEMINI_TTS_DELAY_MS` (default 21000), `GEMINI_TTS_VOICE` (default `Charon`), `GEMINI_TTS_MODEL` (default `gemini-3.8-flash-tts`) and `GEMINI_TTS_STYLE`.
 
-Optional: `GEMINI_TTS_DELAY_MS` (default 21000), `GEMINI_TTS_VOICE` (default `Charon`), `GEMINI_TTS_MODEL` (default `gemini-3.8-flash-tts`), `GEMINI_TTS_STYLE`.
+Tour actions are timed in seconds against each chapter's audio (`tourChapters` in `index.html`). After regenerating a chapter, re-check its action times.
 
-Tour actions are timed in seconds against each chapter's audio, so if new narration runs noticeably faster or slower than the original, the highlights may land early or late.
+The older ElevenLabs generator still works: `ELEVENLABS_API_KEY=<key> ELEVENLABS_VOICE_ID=<voice_id> node scripts/generate-audio.js`.
 
-The original ElevenLabs generator still works:
+## How it's built
 
-```bash
-ELEVENLABS_API_KEY=<key> ELEVENLABS_VOICE_ID=<voice_id> node scripts/generate-audio.js
+There is no build step and no framework. It is static files, with Three.js r128 loaded from a CDN. Open `index.html` through any static server.
+
+| Piece | Technology |
+|---|---|
+| Atlas, gauge, plates | DOM + inline SVG, canvas for sparks and marine snow |
+| 3D column | Three.js r128, with a 2D canvas fallback when WebGL is unavailable |
+| Lab charts | Hand-built SVG |
+| Ambient sound | Web Audio API, three layered WAV loops with crossfades |
+| Narration | Pre-generated MP3 (Gemini TTS) |
+| URL state | `?mode=`, `?level=`, `?heatmap=`, `?overlay=`, `?title=wave` |
+| Type | Instrument Serif (display), Geist (text), Geist Mono (data and labels) from Google Fonts; Material Symbols Outlined for icons |
+
+### Files
+
+```
+index.html          Page markup, base styles, state, conditions (modeConfigs), the 3D column
+                    and its 2D fallback, the stat strip, ambient sound and the guided tour
+atlas.js            The descent: entries, depth scale, layout, zone readouts, gauge, Dive,
+                    Landmarks, sparks and marine snow, depth-driven colour and contrast
+atlas-plates.js     The plate drawings (240 x 160 line art, one weight, profiles facing left)
+atlas.css           Atlas, gauge, hero and plate styles
+lab.js              Profile models (T, S, O2, light, sound speed, density, pressure), the lab
+                    charts and the zone inspector; exposes window.oceanLab
+type.css            Type scale, spacing and shared label roles, loaded last
+scripts/
+  narration.js            Narration text for each chapter
+  generate-audio-gemini.js Gemini TTS generator
+  generate-audio.js       ElevenLabs TTS generator
+audio/
+  01-overview.mp3 … 05-modes.mp3   Chapter narration
+  gentle-waves.wav, immersive-sea.wav, ocean-waves.wav   Ambient loops
 ```
 
-### Key Design Decisions
+## License
 
-- **Vertical column geometry** — The ocean is naturally vertical. A column layout maps depth to Y-position intuitively, unlike radial or horizontal layouts.
-- **Single-file architecture** — Zero build complexity. Open `index.html` in a browser and everything works. Keeps the project portable and easy to share.
-- **Layered information** — Toggle overlays let users explore one phenomenon at a time without visual overload. The guided tour sequences layers to match narration.
-- **Calm, informative aesthetic** — Subtle opacity hierarchies, restrained animations, no flashy transitions. The data and storytelling carry the experience.
-- **Depth records as context anchors** — Abstract depth numbers become meaningful when tied to human achievements and biological extremes (scuba limit, Titanic, Trieste).
-- **Tour-synchronized state** — Every layer, toggle, and highlight is controlled by timed actions that match the spoken narration, creating a documentary-like experience.
+MIT, see `LICENSE`.

@@ -1,0 +1,280 @@
+/* ============================================================
+   TYPE + GRID SYSTEM (loaded last; the single source for sizes)
+   One type scale, one content column, one left edge.
+   ============================================================ */
+:root {
+  /* Grid: one 1240px column, one gutter, so every section shares a left edge */
+  --grid-max: 1240px;
+  --gutter: clamp(20px, 3vw, 28px);
+  --edge: max(var(--gutter), calc((100vw - var(--grid-max)) / 2 + var(--gutter)));
+
+  /* Type scale */
+  --t-display-xl: clamp(60px, 9.6vw, 128px);  /* hero title */
+  --t-display-l:  clamp(38px, 4.4vw, 56px);   /* section titles */
+  --t-display-m:  clamp(24px, 2.1vw, 28px);   /* entry names, zone nicknames */
+  --t-display-s:  15px;                       /* Latin names, card names */
+  --t-body-l:     clamp(15.5px, 1.25vw, 17px);/* ledes */
+  --t-body:       14px;                       /* running text */
+  --t-body-s:     12.5px;                     /* facts, hints, legend */
+  --t-label:      10px;                       /* mono uppercase labels */
+  --t-data:       12.5px;                     /* mono figures */
+  --t-data-l:     18px;                       /* gauge + readout figures */
+
+  --lh-display: 1.02; --lh-body: 1.6; --lh-tight: 1.25;
+  --tr-display: -0.02em; --tr-label: 0.14em;
+
+  /* Vertical rhythm, 8px base */
+  --s1: 8px; --s2: 16px; --s3: 24px; --s4: 40px; --s5: 64px; --s6: 104px;
+}
+
+/* ---------- Shared roles ---------- */
+.eyebrow, .at-zone, .at-meta, .at-zn, .at-zrhead, .at-zread dt, .at-hd .k, .stat .k,
+.ctrl-label, .ctrl-group > .ctrl-label, .lab .eyebrow, .s3-zone, .rotate-hint {
+  font-family: var(--font-mono); font-size: var(--t-label); font-weight: 400;
+  letter-spacing: var(--tr-label); text-transform: uppercase; line-height: var(--lh-tight);
+}
+/* Units keep their case inside uppercase labels: 200 m, not 200 M (M is mega) */
+.u { text-transform: none !important; }
+.hero-title, .header-text h2, .lab-head h2, .at-item h3, .at-znick, .s3-card-name {
+  font-family: var(--font-display); font-weight: 400; letter-spacing: var(--tr-display); line-height: var(--lh-display);
+}
+.hero-lede, .section-lede, .lab-lede { font-size: var(--t-body-l); line-height: var(--lh-body); font-weight: 300; text-wrap: pretty; }
+.at-fact, .lab-card figcaption p, .hero-how, .legend-item, .at-lmlabel i { font-size: var(--t-body-s); line-height: 1.55; }
+.at-zread dd, .at-depth, .at-tick span, .at-rec, .s3-tick, .stat .v, .at-hd .v { font-variant-numeric: tabular-nums slashed-zero; }
+
+/* ---------- Hero ---------- */
+.hero .eyebrow { color: #47708f; }
+.hero-title { font-style: italic; font-weight: 300; font-size: var(--t-display-xl); letter-spacing: -0.03em; line-height: 0.95; margin: var(--s2) 0 var(--s3); color: #0a1a2a; }
+.hero-lede { max-width: 600px; color: #2e5574; }
+.hero-cta { margin-top: var(--s4); }
+.hero-how { margin-top: var(--s4); gap: var(--s1) var(--s3); }
+
+/* The title sits just under a moving surface: each letter rides a slow swell
+   (vector transforms, so edges stay crisp), and a band of caustic light drifts
+   through the ink. On the pale sky, the screen-blended light only shows on the letters. */
+.hero-title { position: relative; }
+.ht-words { display: inline-block; position: relative; padding: 0 0.06em 0.1em; }
+.ht-ch { display: inline-block; white-space: pre; animation: swell 6.5s ease-in-out infinite; animation-delay: calc(var(--i) * -0.42s); will-change: transform; }
+@keyframes swell { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-0.035em) rotate(-0.6deg); } 75% { transform: translateY(0.03em) rotate(0.5deg); } }
+/* The light band is painted inside each glyph only (background-clip: text), from one
+   shared gradient the width of the whole title, so it reads as a single drifting band. */
+@property --band { syntax: '<length>'; inherits: true; initial-value: -200px; }
+.ht-words { --tw: 600px; --band: -200px; }
+.ht-ch {
+  padding: 0 0.16em 0.18em; margin: 0 -0.16em; color: #0a1a2a;
+  background-image: linear-gradient(100deg, #0a1a2a 0, #0a1a2a calc(var(--band) - 90px), #3f86ab calc(var(--band) - 20px), #7fc0dd var(--band), #3f86ab calc(var(--band) + 20px), #0a1a2a calc(var(--band) + 90px), #0a1a2a 100%);
+  background-size: var(--tw) 100%; background-repeat: no-repeat; background-position: calc(-1 * var(--x, 0px)) 0;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+@media (prefers-reduced-motion: reduce) { .ht-ch, .ht-words { animation: none; } .ht-ch { background: none; -webkit-text-fill-color: #0a1a2a; } }
+
+/* ---------- Header controls: tour on the left, sound on the right ---------- */
+.sound-btn {
+  position: fixed; top: 16px; right: 16px; z-index: 50; width: 36px; height: 36px;
+  display: grid; place-items: center; border-radius: var(--radius); cursor: pointer;
+  border: 1px solid var(--border); background: transparent; color: var(--text-secondary);
+  transition: color 300ms, border-color 300ms, background-color 300ms;
+}
+.sound-btn .material-symbols-outlined { font-size: 18px; }
+.sound-btn:hover { color: var(--text); border-color: var(--border-hover); }
+.sound-btn.ambiance-on { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 55%, transparent); }
+.sound-btn.ambiance-on::after { content: ''; position: absolute; top: 6px; right: 6px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+body.tour-active .sound-btn { opacity: 0.35; }
+/* In the water, both header buttons take the ink the descent has solved for that depth */
+html.chrome-water .tour-btn-fixed, html.chrome-water .sound-btn {
+  color: var(--chrome-ink) !important; border-color: color-mix(in srgb, var(--chrome-ink) 32%, transparent) !important; background: transparent !important;
+}
+html.chrome-water .sound-btn.ambiance-on { border-color: var(--chrome-ink) !important; }
+
+/* ---------- Instruments: on the grid, title left, readouts right ---------- */
+.instruments .page {
+  max-width: var(--grid-max); margin: 0 auto; padding: 88px var(--gutter) var(--s4);
+  height: auto; max-height: none; min-height: 0; overflow: visible; display: block;
+}
+.instruments .header {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--s3) var(--s4);
+  text-align: left; margin: 0 0 var(--s2);
+}
+.instruments .header-text { display: flex; flex-direction: column; gap: 0; }
+.instruments .header-text h2 { font-style: italic; font-weight: 300; font-size: var(--t-display-l); margin: 12px 0 var(--s2); }
+.section-lede { max-width: 560px; color: var(--text-secondary); }
+.instruments .stats { justify-content: flex-end; margin: 0; flex-wrap: nowrap; }
+.instruments .stat { padding: 0 var(--s3); gap: 6px; }
+.instruments .stat:last-child { padding-right: 0; }
+.stat .k { letter-spacing: var(--tr-label); }
+.stat .v { font-family: var(--font-mono); font-size: var(--t-data-l); font-weight: 400; letter-spacing: -0.02em; }
+.instruments .viz { flex: none; height: clamp(480px, calc(100svh - 330px), 900px); min-height: 0; margin: 0 calc(-1 * var(--gutter)); }
+body.slice-only .instruments .viz { min-height: 0; }
+body:not(.tour-active) .info-blurb { display: none !important; }
+.gl-notice { max-width: none; margin: 0 0 var(--s3); }
+
+/* Controls and legend: full width of the column, one left edge, one baseline */
+.instruments .controls {
+  display: flex; justify-content: flex-start; align-items: flex-end; flex-wrap: wrap;
+  gap: var(--s2) var(--s4); margin: var(--s4) 0 0; padding: var(--s3) 0 0;
+  border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; backdrop-filter: none;
+}
+.instruments .controls::before { display: none; }
+.instruments .controls { border-top-color: var(--border) !important; }
+.instruments .ctrl-sep { display: none; }
+.instruments .ctrl-group { gap: 10px; }
+.instruments .legend {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start;
+  gap: 4px var(--s3); margin: var(--s3) 0 0; padding: var(--s2) 0 0; border-top: 1px solid var(--border);
+}
+.instruments .legend-item { padding: 4px 0; gap: 8px; }
+.instruments .legend-item[data-legend="zones"] { margin-left: 0 !important; padding-left: 0 !important; border-left: 0 !important; }
+.instruments .deep-links { position: static; transform: none; margin-left: auto; }
+.instruments .lab-link { padding: 4px 0 4px 12px; }
+
+/* ---------- Atlas ---------- */
+.at-hudwrap { max-width: var(--grid-max); padding: 0 var(--gutter); }
+.at-zoneblock { left: var(--gutter); }
+.at-zn { color: var(--l-muted); }
+.at-znick { font-style: italic; font-size: var(--t-display-m); }
+.at-zr { font-family: var(--font-mono); font-size: var(--t-label); letter-spacing: 0.04em; }
+.at-item h3 { font-size: var(--t-display-m); margin: 10px 0 2px; }
+.at-sub { font-size: var(--t-display-s); }
+.at-fact { margin: var(--s1) 0 12px; font-weight: 300; }
+.at-depth { font-size: 11px; font-weight: 500; align-items: baseline; }
+.at-meta { padding-top: var(--s1); }
+.at-zread { max-width: min(640px, calc(100% - 2 * var(--gutter))); }
+.at-zrhead { margin-bottom: 12px; }
+.at-zread dl { gap: var(--s1) var(--s3); }
+.at-zread dd { font-family: var(--font-mono); font-size: var(--t-data); margin-top: 4px; }
+.at-hd .v { font-family: var(--font-mono); }
+
+/* ---------- Lab: same column and left edge as everything else ---------- */
+.lab { max-width: var(--grid-max); padding: var(--s6) var(--gutter) 140px; }
+.lab-head { max-width: 640px; margin-bottom: var(--s5); }
+.lab-head h2 { font-style: italic; font-weight: 300; font-size: var(--t-display-l); margin: 12px 0 var(--s2); }
+.lab-card figcaption h3 { font-size: 16px; font-weight: 500; letter-spacing: -0.01em; }
+
+@media (max-width: 900px) {
+  .instruments .header { grid-template-columns: 1fr; }
+  .instruments .stats { justify-content: flex-start; flex-wrap: wrap; row-gap: var(--s2); }
+  .instruments .stat:first-child { padding-left: 0; }
+  .instruments .page { padding-top: var(--s5); }
+}
+@media (max-width: 700px) {
+  .instruments .viz { height: min(78vh, 680px); margin: 0 calc(-1 * var(--gutter)); }
+  .instruments .stat { padding: 0 var(--s2); }
+  .instruments .controls { gap: var(--s2) var(--s3); }
+  .instruments .btn-group { max-width: 100%; overflow-x: auto; }
+  .sound-btn { top: 12px; right: 12px; }
+}
+
+/* ---------- Sun at the top of the sky: a warm blush and two faint shafts ---------- */
+.hero { isolation: isolate; }
+.hero::before, .hero::after { content: ''; position: absolute; pointer-events: none; z-index: -1; }
+.hero::before {
+  inset: 0 0 auto 0; height: 46%;
+  background:
+    radial-gradient(70% 90% at 62% -18%, rgba(255, 236, 205, 0.55), rgba(255, 240, 220, 0.18) 45%, transparent 75%),
+    linear-gradient(to bottom, rgba(255, 246, 232, 0.45), transparent);
+}
+.hero::after {
+  top: -20%; left: 48%; width: 34%; height: 78%;
+  background:
+    linear-gradient(to bottom, rgba(255, 238, 210, 0.28), transparent 85%) 0 0 / 34% 100% no-repeat,
+    linear-gradient(to bottom, rgba(255, 242, 222, 0.2), transparent 70%) 70% 0 / 18% 100% no-repeat;
+  transform-origin: 50% 0; transform: rotate(16deg);
+  filter: blur(18px); opacity: 0.8;
+  animation: sunShaft 26s ease-in-out infinite alternate;
+}
+@keyframes sunShaft { from { transform: rotate(13deg) translateX(-2%); opacity: 0.6; } to { transform: rotate(19deg) translateX(3%); opacity: 0.9; } }
+@media (prefers-reduced-motion: reduce) { .hero::after { animation: none; } }
+.hero.paused, .hero.paused *, .hero.paused::after { animation-play-state: paused !important; }
+
+/* Only the current zone reads at full strength: the outgoing label and card fade with scroll */
+.at-zonelabel { opacity: var(--zf, 1); }
+.at-zread > * { opacity: var(--zf, 1); }
+.at-zread { border-top-color: color-mix(in srgb, var(--l-ink) calc(28% * var(--zf, 1)), transparent); }
+
+/* Entries: more air between depth line, name, Latin name, fact and meta */
+.at-cap { padding-top: 6px; }
+.at-item h3 { margin: 14px 0 4px; }
+.at-sub { line-height: 1.35; }
+.at-fact { margin: 14px 0 16px; line-height: 1.62; }
+.at-meta { padding-top: 10px; }
+.at-rec { line-height: 1.3; }
+
+/* Progressive disclosure: an entry unfolds top to bottom as it comes into view,
+   illustration first, then depth, name, Latin name, fact and size */
+.at-item { opacity: 1 !important; transition: none; }
+.at-item > *, .at-cap > * { opacity: 0; translate: 0 10px; transition: opacity 700ms ease-out, translate 800ms cubic-bezier(.2, .7, .2, 1); }
+.at-item.seen > *, .at-item.seen .at-cap > * { opacity: 1; translate: 0 0; }
+.at-item.seen > .at-cap { transition-delay: 0ms; }
+.at-item.seen .at-cap > :nth-child(1) { transition-delay: 220ms; }
+.at-item.seen .at-cap > :nth-child(2) { transition-delay: 320ms; }
+.at-item.seen .at-cap > :nth-child(3) { transition-delay: 420ms; }
+.at-item.seen .at-cap > :nth-child(4) { transition-delay: 520ms; }
+.at-item.seen .at-cap > :nth-child(5) { transition-delay: 620ms; }
+.at-item.seen .at-cap > :nth-child(n+6) { transition-delay: 700ms; }
+@media (prefers-reduced-motion: reduce) { .at-item > *, .at-cap > * { opacity: 1; translate: none; transition: none; } }
+
+/* The inspector docks over the right edge: give it the room */
+body.inspector-open .s3-rec { opacity: 0 !important; pointer-events: none !important; }
+/* Over the instruments, the header strip is solid (no blur over the WebGL canvas) */
+html.over-inst .chrome-band { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); }
+
+/* ?title=wave: a variable-font wave. Each letter breathes through weight and optical
+   size in turn, so a slow swell of ink rolls along the word, riding the same baseline swell. */
+.title-wave .hero-title { font-family: 'Newsreader', var(--font-display); font-style: italic; letter-spacing: -0.035em; }
+.title-wave .ht-ch {
+  font-variation-settings: 'wght' 300, 'opsz' 72;
+  animation: swell 6.5s ease-in-out infinite, inkwave 5.2s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.42s), calc(var(--i) * 0.16s - 5.2s);
+}
+@keyframes inkwave {
+  0%, 100% { font-variation-settings: 'wght' 280, 'opsz' 72; }
+  50% { font-variation-settings: 'wght' 520, 'opsz' 36; }
+}
+@media (prefers-reduced-motion: reduce) { .title-wave .ht-ch { animation: none; font-variation-settings: 'wght' 340, 'opsz' 72; } }
+
+/* Designer credit: a quiet mono line in the hero and a footer under the lab */
+.hero-credit { margin-top: var(--s4); font-family: var(--font-mono, 'Geist Mono', monospace); font-size: var(--t-label); letter-spacing: 0.14em; text-transform: uppercase; color: #47708f; }
+.hero-credit a, .sf-credit a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; text-decoration-color: currentColor; transition: color 160ms; }
+.hero-credit a:hover { color: #0a1a2a; }
+.site-foot { border-top: 1px solid rgba(255,255,255,0.1); padding: var(--s4) 0 var(--s5); }
+.sf-inner { max-width: var(--grid-max); margin: 0 auto; padding: 0 var(--gutter); display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); flex-wrap: wrap; }
+.sf-title { font-family: var(--font-display); font-style: italic; font-size: var(--t-body-l); color: rgba(255,255,255,0.86); }
+.sf-credit { font-family: var(--font-mono, 'Geist Mono', monospace); font-size: var(--t-label); letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.62); }
+.sf-credit a:hover { color: #fff; }
+
+/* Zone labels on the slice (3D and drawn): larger, so they read at a glance */
+.s3-zone span { font-size: 11px; }
+.s3-zone b { font-size: 30px; }
+.s3-tick { font-size: 10.5px; }
+.s3-rec b { font-size: 13px; }
+.s3-rec span { font-size: 11px; }
+.fb-overlay .s3-zone:hover b { text-decoration: underline; }
+
+/* Layer chips: on reads as lit (tinted fill, bright text, lamp dot); off reads as switched off */
+.chip-row .chip { position: relative; }
+.chip-row .chip.on { color: #fff !important; }
+.chip-row .chip.temp.on { background: color-mix(in srgb, var(--tertiary) 24%, transparent); border-color: var(--tertiary); }
+.chip-row .chip.overlay.on { background: color-mix(in srgb, var(--secondary) 24%, transparent); border-color: var(--secondary); }
+.chip-row .chip:not(.on) { background: transparent; border-color: color-mix(in srgb, var(--border) 70%, transparent); opacity: 0.75; }
+.chip-row .chip::after { content: ''; width: 6px; height: 6px; border-radius: 50%; margin-left: 3px; border: 1px solid currentColor; opacity: 0.6; }
+.chip-row .chip.on.temp::after { background: var(--tertiary); border-color: var(--tertiary); opacity: 1; box-shadow: 0 0 6px var(--tertiary); }
+.chip-row .chip.on.overlay::after { background: var(--secondary); border-color: var(--secondary); opacity: 1; box-shadow: 0 0 6px var(--secondary); }
+
+/* Guided tour: no transcript box, just narration. The header button turns into Stop tour. */
+body.tour-active .info-blurb { display: none !important; }
+body.tour-active .tour-btn-fixed { opacity: 1 !important; pointer-events: auto !important; }
+body.tour-active .tour-btn-fixed::after { content: 'Stop tour'; }
+
+/* End of the atlas: stacked and centred; the way on is a quiet cue like the hero's Descend */
+.at-floor { height: 260px; }
+.at-floorbtns { flex-direction: column; align-items: center; gap: var(--s3); }
+.at-tocol { display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; }
+.at-tocol span { font-family: var(--font-mono); font-size: var(--t-label); letter-spacing: 0.22em; text-transform: uppercase; color: var(--d-text); }
+.at-tocol i { width: 1px; height: 36px; background: linear-gradient(var(--d-text), transparent); animation: cue 2.4s ease-in-out infinite; transform-origin: top; }
+.at-tocol:hover span { text-decoration: underline; text-underline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { .at-tocol i { animation: none; } }
+/* One continuous flow from the trench floor into the instruments: no rule between them, the cue's line runs on down */
+.instruments { border-top: 0 !important; }
+.at-tocol i { height: 120px; animation-duration: 3s; }
+.instruments { background-image: linear-gradient(#040a11, rgba(4, 10, 17, 0) 260px); }
+.at-tocol i { width: 1px; background: linear-gradient(rgba(220, 235, 245, 0.9), rgba(220, 235, 245, 0)); }
