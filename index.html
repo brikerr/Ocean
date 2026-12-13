@@ -239,6 +239,25 @@
     animation: hintFade 6s ease-in-out 1.5s both; pointer-events: none;
   }
   .rotate-hint .material-symbols-outlined { font-size: 12px; }
+  /* 3D slice overlay: labels projected from the scene, kept as HTML for crisp type */
+  .slice-overlay { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+  .slice-overlay > div { position: absolute; left: 0; top: 0; white-space: nowrap; transition: opacity 220ms var(--ease); will-change: transform; }
+  .s3-tick { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.04em; color: var(--text-secondary); }
+  .s3-zone { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); opacity: 0; }
+  .s3-zone b { font-weight: 500; }
+  .s3-crit { font-family: var(--font-body); font-size: 10.5px; font-weight: 500; color: var(--text); opacity: 0; padding: 1px 6px; border-radius: 3px; background: color-mix(in srgb, var(--bg) 70%, transparent); }
+  .s3-tag { font-family: var(--font-mono); font-size: 10px; color: var(--text); opacity: 0; padding: 2px 6px; border: 1px solid var(--border-hover); background: color-mix(in srgb, var(--bg) 80%, transparent); }
+  .s3-card { width: 220px; white-space: normal !important; padding: 10px 12px; background: var(--tooltip-bg); color: var(--tooltip-text); border: 1px solid var(--border); opacity: 0; z-index: 2; }
+  .s3-card.visible { opacity: 1; }
+  .s3-card-name { font-family: var(--font-display); font-style: italic; font-size: 19px; line-height: 1.1; }
+  .s3-card-depth { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.04em; opacity: 0.75; margin-top: 3px; }
+  .s3-card-fact { font-size: 12px; line-height: 1.4; margin-top: 6px; opacity: 0.9; }
+  .slice-overlay.small .s3-card { display: none; }
+  .slice-bar { position: absolute; top: 0; right: 0; display: flex; gap: 6px; }
+  .slice-btn { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; font-family: var(--font-body); font-size: 11px; font-weight: 500; color: var(--text-secondary); background: color-mix(in srgb, var(--bg) 75%, transparent); border: 1px solid var(--border); border-radius: var(--radius, 4px); cursor: pointer; transition: color 160ms var(--ease), border-color 160ms var(--ease); }
+  .slice-btn:hover, .slice-btn[aria-pressed="true"] { color: var(--text); border-color: var(--border-hover); }
+  .slice-btn .material-symbols-outlined { font-size: 15px; }
+  @media (max-width: 600px) { .slice-bar .lbl { display: none; } .slice-btn { padding: 0 6px; } }
   @keyframes hintFade { 0% { opacity: 0; } 12% { opacity: 0.5; } 70% { opacity: 0.5; } 100% { opacity: 0; } }
 
   .info-blurb {
@@ -995,6 +1014,7 @@ var state = {
   isDark: false,
   palette: 'arctic',
   hoveredPhase: 0,
+  linkDepth: null, linkSource: null, linkCritter: null,
   highlightedLayer: null,
   mouseX: 0, mouseY: 0,
   colLeft: 0, colTop: 0, colW: 0, colH: 0,
@@ -1636,14 +1656,14 @@ function setTheme(t) {
   state.isDark = t === 'dark';
   document.documentElement.setAttribute('data-theme', t);
   themeIcon.textContent = state.isDark ? 'dark_mode' : 'light_mode';
-  applyPalette(); updatePuck3DTheme(true); pushStateToURL();
+  applyPalette(); pushStateToURL();
 }
 
 document.getElementById('palettePicker').addEventListener('click', function(e) {
   var dot = e.target.closest('.palette-dot');
   if (!dot) return;
   state.palette = dot.dataset.palette;
-  applyPalette(); updatePuck3DTheme(true); pushStateToURL();
+  applyPalette(); pushStateToURL();
 });
 
 document.getElementById('levelGroup').addEventListener('click', function(e) {
@@ -1789,6 +1809,16 @@ canvas.addEventListener('mousemove', function(e) {
     else phase = 5;
   }
 
+  // Link to the 3D slice: depth under the cursor, or an animal on the rail
+  if (phase > 0) {
+    state.linkSource = '2d';
+    state.linkDepth = colFracToDepth((my - colT) / colH);
+    state.linkCritter = null;
+    (state.critterMarks || []).forEach(function(m) {
+      if (Math.abs(my - m.y) < 6 && mx > colL + colW - 26) { state.linkCritter = m.id; state.linkDepth = null; }
+    });
+  } else if (state.linkSource === '2d') { state.linkDepth = null; state.linkCritter = null; state.linkSource = null; }
+
   if (phase !== state.hoveredPhase) {
     state.hoveredPhase = phase;
     if (phase > 0) {
@@ -1801,8 +1831,8 @@ canvas.addEventListener('mousemove', function(e) {
       phaseTooltipEl.innerHTML = html;
       var contRect = container.getBoundingClientRect();
       var tipX = e.clientX - contRect.left + 16;
-      var tipY = e.clientY - contRect.top - 20;
-      if (tipX + 310 > contRect.width) tipX = e.clientX - contRect.left - 320;
+      var tipY = e.clientY - contRect.top + 18; // below the cursor, clear of the depth readout
+      if (tipX + 310 > contRect.width || e.clientX - contRect.left - 320 > 0) tipX = e.clientX - contRect.left - 320; // keep the 3D slice in view
       if (tipY < 0) tipY = 10;
       if (tipY + 250 > contRect.height) tipY = contRect.height - 260;
       phaseTooltipEl.style.left = tipX + 'px'; phaseTooltipEl.style.top = tipY + 'px';
@@ -1813,8 +1843,8 @@ canvas.addEventListener('mousemove', function(e) {
   } else if (phase > 0) {
     var contRect = container.getBoundingClientRect();
     var tipX = e.clientX - contRect.left + 16;
-    var tipY = e.clientY - contRect.top - 20;
-    if (tipX + 310 > contRect.width) tipX = e.clientX - contRect.left - 320;
+    var tipY = e.clientY - contRect.top + 18; // below the cursor, clear of the depth readout
+    if (tipX + 310 > contRect.width || e.clientX - contRect.left - 320 > 0) tipX = e.clientX - contRect.left - 320; // keep the 3D slice in view
     if (tipY < 0) tipY = 10;
     if (tipY + 250 > contRect.height) tipY = contRect.height - 260;
     phaseTooltipEl.style.left = tipX + 'px'; phaseTooltipEl.style.top = tipY + 'px';
@@ -1823,6 +1853,7 @@ canvas.addEventListener('mousemove', function(e) {
 
 canvas.addEventListener('mouseleave', function() {
   state.hoveredPhase = 0; phaseTooltipEl.classList.remove('visible');
+  if (state.linkSource === '2d') { state.linkDepth = null; state.linkCritter = null; state.linkSource = null; }
 });
 
 var iconReady = false;
@@ -1874,6 +1905,36 @@ function getLevelValues(levelVal) {
     currentStrength: lerp(cL.currentStrength, cH.currentStrength, t),
     snowDensity: lerp(cL.snowDensity, cH.snowDensity, t)
   };
+}
+
+// ============================================================
+// SHARED DEPTH SCALE — the flat chart and the 3D slice place depth
+// piecewise-linearly within each zone, so a depth sits at the same
+// relative height in both views.
+// ============================================================
+function zoneTable(levelVal) {
+  var gv = getLevelValues(levelVal == null ? state.currentLevel : levelVal);
+  var c = modeConfigs[state.activeMode];
+  return { f: [0, gv.zone1End, gv.zone2End, gv.zone3End, gv.zone4End, 1], d: [0, c.depth1, c.depth2, c.depth3, c.depth4, c.depth5] };
+}
+function depthToColFrac(z, zt) {
+  zt = zt || zoneTable();
+  for (var i = 0; i < 5; i++) {
+    if (z <= zt.d[i + 1] || i === 4) return zt.f[i] + (zt.f[i + 1] - zt.f[i]) * Math.max(0, Math.min(1, (z - zt.d[i]) / (zt.d[i + 1] - zt.d[i])));
+  }
+  return 1;
+}
+function colFracToDepth(f, zt) {
+  zt = zt || zoneTable();
+  for (var i = 0; i < 5; i++) {
+    if (f <= zt.f[i + 1] || i === 4) return zt.d[i] + (zt.d[i + 1] - zt.d[i]) * Math.max(0, Math.min(1, (f - zt.f[i]) / Math.max(1e-6, zt.f[i + 1] - zt.f[i])));
+  }
+  return zt.d[5];
+}
+function zoneOfDepth(z) {
+  var c = modeConfigs[state.activeMode], d = [c.depth1, c.depth2, c.depth3, c.depth4];
+  for (var i = 0; i < 4; i++) if (z <= d[i]) return i + 1;
+  return 5;
 }
 
 function formatDepth(meters) {
@@ -2349,18 +2410,24 @@ function draw() {
   // DEPTH SCALE RULER (right side, aligned with zone labels)
   // ============================================================
   var rulerX = colL + colW + 68;
-  var tickCount = 6;
+  // Ticks at round depths, placed on the same zone-piecewise scale as the
+  // bands, so the ruler, the records and the 3D slice all agree.
   ctx.fillStyle = tc('neutral', 0.70);
   ctx.font = "400 9px " + font; ctx.textAlign = 'left';
-  for (var ti = 0; ti <= tickCount; ti++) {
-    var frac = ti / tickCount;
-    var ty = colT + colH * frac;
-    var depthVal = maxDepth * frac;
+  var rulerZt = zoneTable();
+  var rulerDepths = [0, 100, 200, 500, 1000, 2000, 3000, 4000, 5000, 6000, 8000, 10000].filter(function(dv) { return dv < maxDepth * 0.97; });
+  rulerDepths.push(maxDepth);
+  var lastTickY = -Infinity;
+  rulerDepths.forEach(function(depthVal, ti) {
+    var ty = colT + colH * depthToColFrac(depthVal, rulerZt);
+    var isLast = ti === rulerDepths.length - 1;
+    if (ty - lastTickY < 16 && !isLast) return;
+    lastTickY = ty;
     ctx.beginPath();
     ctx.moveTo(rulerX - 3, ty); ctx.lineTo(rulerX + 3, ty);
     ctx.strokeStyle = tc('neutral', 0.20); ctx.lineWidth = 1; ctx.stroke();
     ctx.fillText(formatDepth(depthVal), rulerX + 6, ty + 3);
-  }
+  });
   // Ruler line
   ctx.beginPath();
   ctx.moveTo(rulerX, colT); ctx.lineTo(rulerX, colT + colH);
@@ -2391,7 +2458,7 @@ function draw() {
     if (rec.depth > maxDepth * 0.95) return;
     // During tour, only show records listed in tourRecords
     if (isTourActive && state.tourRecords && state.tourRecords.indexOf(rec.depth) === -1) return;
-    var recFrac = rec.depth / maxDepth;
+    var recFrac = depthToColFrac(rec.depth);
     var recY = colT + colH * recFrac;
     // Small tick mark on left edge of column
     ctx.beginPath();
@@ -2539,7 +2606,57 @@ function draw() {
     ctx.setLineDash([]);
   }
 
+  // ============================================================
+  // LINKED WITH THE 3D SLICE — marine life rail + shared depth cursor.
+  // Hovering either view sets state.linkDepth / state.linkCritter.
+  // ============================================================
+  if (!isTourActive) drawLinked2D(colL, colT, colW, colH, font);
+
   requestAnimationFrame(draw);
+}
+
+function drawLinked2D(colL, colT, colW, colH, font) {
+  if (typeof CREATURES === 'undefined' || !CREATURES) return; // 3D section not parsed yet on the first frame
+  var zt = zoneTable();
+  var railX = colL + colW - 12;
+  var link = state.linkDepth, lc = state.linkCritter;
+  // Marine life rail: one mark per animal, at its depth on the shared scale
+  state.critterMarks = [];
+  creaturesForMode(state.activeMode).forEach(function(c) {
+    var y = colT + colH * depthToColFrac(creatureDepth(c), zt);
+    var near = lc ? lc === c.id : (link != null && Math.abs(y - (colT + colH * depthToColFrac(link, zt))) < colH * 0.03);
+    var named = lc === c.id;
+    state.critterMarks.push({ id: c.id, y: y });
+    ctx.beginPath(); ctx.arc(railX, y, near ? 3.2 : 2.2, 0, Math.PI * 2);
+    if (near) { ctx.fillStyle = tc('primary', 0.95); ctx.fill(); }
+    else { ctx.strokeStyle = tc('neutral', 0.45); ctx.lineWidth = 1; ctx.stroke(); }
+    if (named) {
+      ctx.font = "500 10px Geist, system-ui, sans-serif"; ctx.textAlign = 'right';
+      var label = c.name + '  ' + Math.round(creatureDepth(c)).toLocaleString('en-US') + ' m';
+      var tw = ctx.measureText(label).width;
+      ctx.fillStyle = state.isDark ? 'rgba(6,13,20,0.78)' : 'rgba(240,246,250,0.85)';
+      ctx.fillRect(railX - 10 - tw - 5, y - 8, tw + 10, 15);
+      ctx.fillStyle = tc('neutral', 0.95);
+      ctx.fillText(label, railX - 10, y + 3);
+    }
+  });
+  // Depth cursor with the precise readout
+  if (link != null) {
+    var ly = colT + colH * depthToColFrac(link, zt);
+    ctx.strokeStyle = tc('primary', 0.9); ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(colL - 4, ly); ctx.lineTo(colL + colW + 4, ly); ctx.stroke();
+    ctx.setLineDash([]);
+    var s = window.oceanLab && window.oceanLab.sample ? window.oceanLab.sample(state.activeMode, link) : null;
+    var txt = Math.round(link).toLocaleString('en-US') + ' m';
+    if (s) txt += '   ' + s.T.toFixed(1).replace('-', '\u2212') + ' \u00b0C   ' + Math.round(s.P).toLocaleString('en-US') + ' atm   O\u2082 ' + s.O.toFixed(1) + ' ml/L';
+    ctx.font = "500 9.5px " + font; ctx.textAlign = 'left';
+    var w2 = ctx.measureText(txt).width;
+    var ty2 = ly - 6 < colT + 14 ? ly + 15 : ly - 6;
+    ctx.fillStyle = state.isDark ? 'rgba(6,13,20,0.8)' : 'rgba(240,246,250,0.88)';
+    ctx.fillRect(colL + 6, ty2 - 10, w2 + 10, 14);
+    ctx.fillStyle = tc('primary', 1);
+    ctx.fillText(txt, colL + 11, ty2);
+  }
 }
 
 var ro = new ResizeObserver(function() { resize(); resize3D(); });
@@ -2548,31 +2665,30 @@ resize();
 draw();
 
 // ============================================================
-// 3D CROSS-SECTION — Tall vertical cylinder with 5 ocean zones
+// 3D WATER-COLUMN SLICE
+// An orbitable block of ocean, built from the same five zones as the
+// flat chart and on the same depth scale, so any depth sits at the same
+// relative height in both views. Layers can be separated, each zone
+// slides out when hovered, and marine life sits at the depths where it
+// actually lives. Linked to the flat chart through shared state:
+//   state.hoveredPhase  zone under the cursor in either view
+//   state.linkDepth     depth (m) under the cursor in either view
+//   state.linkSource    '2d' | '3d'
+//   state.linkCritter   creature hovered in either view
 // ============================================================
-var scene3d, camera3d, renderer3d, puckGroup, groundGrid;
-var puckMeshes = [], puckWires = [], showerScreen;
+var scene3d, camera3d, renderer3d;
 var puck3dContainer = document.getElementById('puck3dContainer');
-var lastPuckLevel = -1, lastPuckMode = null, lastPuckThemeDark = null;
-
-var orbitTheta = 0.4, orbitPhi = 1.1, orbitRadius = 12.0;
-var isDragging3D = false, dragStart3D = { x: 0, y: 0 };
-
-var waterParticles3D = [];
-var particleGroup;
-var saturationClock = 0;
-var cremaMesh3D = null, cremaExpand3D = 0;
-var channelingLines = [], channelingGroup;
-var idleResumeTimer = 0, lastDragTime = 0, clock3D = 0;
-var puckLayerData = { yOffsets: [], heights: [], totalH: 4.0, radius: 0.8 };
+var orbitTheta = 0.62, orbitPhi = 1.2, orbitRadius = 1.0; // orbitRadius = user zoom factor
+var isDragging3D = false, dragStart3D = { x: 0, y: 0 }, dragDist3D = 0;
+var lastDragTime = -10, clock3D = 0, pointerIn3D = false;
+var S3 = null;
+var SLICE_W = 3.0, SLICE_D = 1.5, SLICE_GAP = 0.36;
 
 function init3D() {
   // If Three.js failed to load or the browser has WebGL disabled (e.g. hardware
-  // acceleration off), fall back to a 2D column. Previously the WebGLRenderer
-  // constructor threw here, which aborted the whole script and took the
-  // narrated tour and ambient sound down with it.
+  // acceleration off), fall back to a 2D column so the rest of the page
+  // (tour, sound, lab) keeps working.
   if (typeof THREE === 'undefined' || !webglAvailable()) { initColumnFallback2D(); return; }
-
   try {
     renderer3d = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   } catch (e) {
@@ -2583,421 +2699,913 @@ function init3D() {
   }
 
   scene3d = new THREE.Scene();
-  camera3d = new THREE.PerspectiveCamera(45, 440/540, 0.1, 100);
-  camera3d.position.set(3, 3, 8);
-  camera3d.lookAt(0, 1.5, 0);
-
+  camera3d = new THREE.PerspectiveCamera(34, 440 / 540, 0.1, 100);
   renderer3d.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer3d.setClearColor(0x000000, 0);
-  var rect3d = puck3dContainer.getBoundingClientRect();
-  renderer3d.setSize(rect3d.width, rect3d.height);
   puck3dContainer.appendChild(renderer3d.domElement);
+  puck3dContainer.classList.add('slice3d');
 
-  scene3d.add(new THREE.AmbientLight(0xffffff, 0.5));
-  var dirLight = new THREE.DirectionalLight(0xffffff, 0.5);
-  dirLight.position.set(2, 5, 3); scene3d.add(dirLight);
+  scene3d.add(new THREE.AmbientLight(0xffffff, 0.62));
+  var key = new THREE.DirectionalLight(0xffffff, 0.75); key.position.set(3, 8, 5); scene3d.add(key);
+  var rim = new THREE.DirectionalLight(0xffffff, 0.25); rim.position.set(-4, 2, -3); scene3d.add(rim);
 
-  puckGroup = new THREE.Group(); scene3d.add(puckGroup);
-  particleGroup = new THREE.Group(); scene3d.add(particleGroup);
-  channelingGroup = new THREE.Group(); scene3d.add(channelingGroup);
+  S3 = {
+    root: new THREE.Group(), H: sliceTargetHeight(), explode: 0, explodeTarget: 0,
+    peel: [0, 0, 0, 0, 0], layers: [], themeKey: '', zt: zoneTable(),
+    mouse: new THREE.Vector2(), ray: new THREE.Raycaster(), hover: null,
+    camDir: new THREE.Vector3(0, 0, 1), focus: 0
+  };
+  scene3d.add(S3.root);
 
-  createGroundPlane();
-  createPuckLayers(state.currentLevel);
-  initWaterParticles3D();
-  initMigration3D();
-  initSofar3D();
+  buildSliceLayers();
+  buildSurface();
+  buildFloor();
+  buildLightShafts();
+  buildParticles3D();
+  buildSofar3D();
+  buildRidge3D();
+  buildIce3D();
+  buildCursor3D();
+  buildCreatures3D();
+  buildOverlay3D();
   setupDragControls();
-  updatePuck3DTheme(true);
+  resize3D();
+  applySliceTheme(true);
   animate3D();
 }
 
-function createGroundPlane() {
-  var col = t3('grid');
-  groundGrid = new THREE.GridHelper(6, 12, col, col);
-  groundGrid.material.transparent = true;
-  groundGrid.material.opacity = state.isDark ? 0.10 : 0.13;
-  groundGrid.material.depthWrite = false;
-  groundGrid.position.set(0, -0.1, 0);
-  scene3d.add(groundGrid);
+function sliceTargetHeight() { return 1.18 * modeConfigs[state.activeMode].puck3d.height; }
+
+// ---------- Depth layout ----------
+// y (world) of a depth fraction, including layer separation.
+function zoneIndexOfFrac(f, zt) {
+  for (var i = 0; i < 5; i++) if (f <= zt.f[i + 1]) return i;
+  return 4;
+}
+function layerLift(i) { return (2 - i) * SLICE_GAP * S3.explode; }
+function yAtFrac(f, zi) {
+  if (zi == null) zi = zoneIndexOfFrac(f, S3.zt);
+  return S3.H * (1 - f) + layerLift(zi);
+}
+// Horizontal slide of a peeled layer, toward the camera.
+function peelOffset(zi, out) {
+  var k = S3.peel[zi] * 0.42;
+  out.set(S3.camDir.x * k, 0, S3.camDir.z * k);
+  return out;
 }
 
-function createPuckLayers(levelVal, mode) {
-  puckMeshes.forEach(function(m) { m.geometry.dispose(); m.material.dispose(); puckGroup.remove(m); });
-  puckWires.forEach(function(m) { m.geometry.dispose(); m.material.dispose(); puckGroup.remove(m); });
-  puckMeshes = []; puckWires = [];
-  if (showerScreen) { showerScreen.geometry.dispose(); showerScreen.material.dispose(); puckGroup.remove(showerScreen); }
+// ---------- Small helpers ----------
+function hexToRGB(hex) { return [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255]; }
+function cssVar(name) { return getComputedStyle(document.body).getPropertyValue(name).trim() || '#888'; }
+function canvasRGB(key) { var c = PALETTES[state.palette].canvas[state.isDark ? 'dark' : 'light'][key]; return (c[0] << 16) | (c[1] << 8) | c[2]; }
+function layerMul3D(name) { var hl = state.highlightedLayer; return !hl ? 1 : (hl === name ? 1.35 : 0.12); }
 
-  var bcfg = modeConfigs[mode || state.activeMode];
-  var p3d = bcfg.puck3d;
-  var pR = p3d.radius, pH = p3d.height;
-  var gv = getLevelValues(levelVal);
-  var zoneEnds = [gv.zone1End, gv.zone2End, gv.zone3End, gv.zone4End, gv.zone5End];
-  var heights = [];
-  var prev = 0;
-  for (var zi = 0; zi < 5; zi++) {
-    heights.push(pH * (zoneEnds[zi] - prev));
-    prev = zoneEnds[zi];
-  }
+function makeGradientTexture(stops, w, h, vertical) {
+  var c = document.createElement('canvas'); c.width = w || 4; c.height = h || 128;
+  var g = c.getContext('2d');
+  var gr = vertical === false ? g.createLinearGradient(0, 0, c.width, 0) : g.createLinearGradient(0, 0, 0, c.height);
+  stops.forEach(function (s) { gr.addColorStop(s[0], s[1]); });
+  g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
+  var t = new THREE.CanvasTexture(c); return t;
+}
+function makeGlowTexture() {
+  var c = document.createElement('canvas'); c.width = c.height = 64;
+  var g = c.getContext('2d');
+  var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.55)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
 
-  var colors = t3('baseColors');
-  var fillOps = [0.20, 0.16, 0.12, 0.09, 0.06];
-  var wireOps = [0.30, 0.24, 0.18, 0.14, 0.10];
-  var yOff = pH; // build top-down: zone 1 at top
-
-  puckLayerData = { yOffsets: [], heights: [], totalH: pH, radius: pR };
-
+// ---------- Zone layers ----------
+function buildSliceLayers() {
+  var box = new THREE.BoxGeometry(SLICE_W, 1, SLICE_D);
+  var edges = new THREE.EdgesGeometry(box);
   for (var i = 0; i < 5; i++) {
-    var h = heights[i];
-    yOff -= h;
-    puckLayerData.yOffsets.push(yOff);
-    puckLayerData.heights.push(h);
-    if (h < 0.01) continue;
-
-    var geo = new THREE.CylinderGeometry(pR, pR, h, 24);
-    var mat = new THREE.MeshPhongMaterial({
-      color: colors[i], transparent: true, opacity: fillOps[i],
-      side: THREE.FrontSide, depthWrite: false
-    });
-    var mesh = new THREE.Mesh(geo, mat);
-    mesh.position.y = yOff + h / 2;
-    mesh.userData.baseOpacity = fillOps[i];
-    puckGroup.add(mesh); puckMeshes.push(mesh);
-
-    var wGeo = new THREE.CylinderGeometry(pR, pR, h, 24);
-    var wMat = new THREE.MeshBasicMaterial({
-      color: colors[i], wireframe: true, transparent: true, opacity: wireOps[i]
-    });
-    var wire = new THREE.Mesh(wGeo, wMat);
-    wire.position.y = yOff + h / 2;
-    wire.userData.baseOpacity = wireOps[i];
-    puckGroup.add(wire); puckWires.push(wire);
-  }
-
-  // Water surface disc on top
-  var sGeo = new THREE.CylinderGeometry(p3d.screenRadius, p3d.screenRadius, 0.04, 24);
-  var sMat = new THREE.MeshPhongMaterial({
-    color: p3d.screenColor, transparent: true, opacity: p3d.screenOpacity,
-    emissive: 0x224466, emissiveIntensity: 0.2
-  });
-  showerScreen = new THREE.Mesh(sGeo, sMat);
-  showerScreen.position.y = pH + 0.04;
-  showerScreen.userData.baseOpacity = p3d.screenOpacity;
-  puckGroup.add(showerScreen);
-
-  lastPuckLevel = levelVal;
-  lastPuckMode = mode || state.activeMode;
-  rebuildChannelingLines();
-}
-
-function initWaterParticles3D() {
-  var count = 50;
-  var geo = new THREE.SphereGeometry(0.02, 4, 4);
-  for (var i = 0; i < count; i++) {
-    var mat = new THREE.MeshBasicMaterial({ color: 0xCCDDEE, transparent: true, opacity: 0 });
-    var mesh = new THREE.Mesh(geo, mat);
-    mesh.visible = false;
-    particleGroup.add(mesh);
-    waterParticles3D.push({ mesh: mesh, x: 0, z: 0, y: 0, speed: 0, life: 0, maxLife: 0, active: false });
+    var g = new THREE.Group();
+    var mat = new THREE.MeshLambertMaterial({ color: 0x336699, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, emissive: 0x000000 });
+    var mesh = new THREE.Mesh(box, mat);
+    mesh.userData.zone = i + 1;
+    mesh.renderOrder = 1;
+    var lmat = new THREE.LineBasicMaterial({ color: 0x88bbdd, transparent: true, opacity: 0.5, depthWrite: false });
+    var line = new THREE.LineSegments(edges, lmat);
+    line.renderOrder = 3;
+    g.add(mesh); g.add(line);
+    S3.root.add(g);
+    S3.layers.push({ group: g, mesh: mesh, line: line, h: 1, top: 0 });
   }
 }
 
-function spawnParticle3D(p) {
-  var r = puckLayerData.radius;
-  var angle = Math.random() * Math.PI * 2;
-  var dist = Math.random() * r * 0.85;
-  p.x = Math.cos(angle) * dist; p.z = Math.sin(angle) * dist;
-  p.y = puckLayerData.totalH + 0.15;
-  var levelSpeed = 0.006 + state.currentLevel * 0.004;
-  p.speed = levelSpeed + Math.random() * levelSpeed * 0.5;
-  p.life = 0; p.maxLife = (puckLayerData.totalH + 0.3) / p.speed;
-  p.active = true; p.mesh.visible = true;
-  p.mesh.position.set(p.x, p.y, p.z); p.mesh.material.opacity = 0.4;
+// ---------- Sea surface ----------
+function buildSurface() {
+  var geo = new THREE.PlaneGeometry(SLICE_W, SLICE_D, 36, 18);
+  geo.rotateX(-Math.PI / 2);
+  var mat = new THREE.MeshPhongMaterial({ color: 0x5aaad8, transparent: true, opacity: 0.5, shininess: 90, specular: 0x99bbdd, flatShading: true, side: THREE.DoubleSide, depthWrite: false });
+  S3.surface = new THREE.Mesh(geo, mat);
+  S3.surface.renderOrder = 4;
+  S3.surfaceBase = geo.attributes.position.array.slice();
+  S3.root.add(S3.surface);
 }
-
-function updateWaterParticles3D() {
-  var spawnRate = 0.10 + state.currentLevel * 0.08;
-  waterParticles3D.forEach(function(p) {
-    if (!p.active) { if (Math.random() < spawnRate) spawnParticle3D(p); return; }
-    p.life++; p.y -= p.speed; p.mesh.position.y = p.y;
-    var lifeRatio = p.life / p.maxLife;
-    if (lifeRatio < 0.1) p.mesh.material.opacity = lifeRatio * 4;
-    else if (lifeRatio > 0.8) p.mesh.material.opacity = (1 - lifeRatio) * 4;
-    else p.mesh.material.opacity = 0.4;
-
-    // Color shifts from light blue to deep navy
-    if (lifeRatio < 0.2) p.mesh.material.color.setHex(0x88CCFF);
-    else if (lifeRatio < 0.5) p.mesh.material.color.setHex(0x4488CC);
-    else if (lifeRatio < 0.8) p.mesh.material.color.setHex(0x224466);
-    else p.mesh.material.color.setHex(0x112233);
-
-    if (p.y < -0.2) { p.active = false; p.mesh.visible = false; }
-  });
-}
-
-function updateSaturationAnimation() {
-  saturationClock += 0.002;
-  if (saturationClock > 1) saturationClock = 0;
-  var baseColors = t3('baseColors');
-  var saturatedColors = t3('saturatedColors');
-  var baseFillOps = [0.20, 0.16, 0.12, 0.09, 0.06];
-  var phaseTimings = [
-    { start: 0, end: 0.20 }, { start: 0.15, end: 0.40 },
-    { start: 0.30, end: 0.60 }, { start: 0.45, end: 0.80 },
-    { start: 0.60, end: 1.0 }
-  ];
-  puckMeshes.forEach(function(m, i) {
-    if (i >= phaseTimings.length) return;
-    var pt = phaseTimings[i];
-    var t = Math.max(0, Math.min(1, (saturationClock - pt.start) / (pt.end - pt.start)));
-    t = t * t * (3 - 2 * t);
-    var baseC = new THREE.Color(baseColors[i]);
-    var satC = new THREE.Color(saturatedColors[i]);
-    baseC.lerp(satC, t * 0.5);
-    m.material.color.copy(baseC);
-    m.material.opacity = (baseFillOps[i] + t * 0.06) * (state.isDark ? 0.85 : 1.0);
-  });
-}
-
-function updateCrema3D() {
-  if (!state.showOverlay) {
-    if (cremaMesh3D) cremaMesh3D.visible = false;
-    return;
+function updateSurface(t, off) {
+  var pos = S3.surface.geometry.attributes.position, a = pos.array, b = S3.surfaceBase;
+  var amp = state.activeMode === 'polar' ? 0.018 : 0.036;
+  for (var i = 0; i < a.length; i += 3) {
+    var x = b[i], z = b[i + 2];
+    a[i + 1] = amp * (Math.sin(x * 2.6 + t * 1.1) + 0.55 * Math.sin(z * 5.2 - t * 1.7 + x * 1.3) + 0.3 * Math.sin((x + z) * 7.0 + t * 2.3));
   }
-  var t = state.overlayPhase;
-  var eased = t * t * (3 - 2 * t);
-  var fade = 1 - t;
-  var pR = puckLayerData.radius;
-  var glowR = pR * (0.3 + eased * 0.7);
-  var glowH = 0.1 + eased * 0.3;
-  // Position in mesopelagic zone
-  var mesoY = puckLayerData.totalH * 0.7;
-
-  if (cremaMesh3D) { cremaMesh3D.geometry.dispose(); puckGroup.remove(cremaMesh3D); }
-  var cGeo = new THREE.CylinderGeometry(glowR, glowR, glowH, 24);
-  var cMat = new THREE.MeshPhongMaterial({
-    color: t3('crema'), transparent: true,
-    opacity: (0.15 + eased * 0.15) * (0.3 + fade * 0.7),
-    emissive: t3('cremaEmissive'),
-    emissiveIntensity: (0.3 + eased * 0.2) * (0.3 + fade * 0.7),
-    side: THREE.DoubleSide, depthWrite: false
-  });
-  cremaMesh3D = new THREE.Mesh(cGeo, cMat);
-  cremaMesh3D.position.y = mesoY;
-  cremaMesh3D.userData.baseOpacity = cMat.opacity;
-  cremaMesh3D.userData.baseEmissive = cMat.emissiveIntensity;
-  puckGroup.add(cremaMesh3D);
+  pos.needsUpdate = true;
+  S3.surface.geometry.computeVertexNormals();
+  S3.surface.position.set(off.x, yAtFrac(0, 0) + 0.002, off.z);
 }
 
-function rebuildChannelingLines() {
-  channelingLines.forEach(function(obj) { obj.geometry.dispose(); obj.material.dispose(); channelingGroup.remove(obj); });
-  channelingLines = [];
-  var gv = getLevelValues(state.currentLevel);
-  var strength = gv.currentStrength;
-  if (strength < 0.1) return;
-  var numLines = Math.floor(2 + strength * 3);
-  var pR = puckLayerData.radius, pH = puckLayerData.totalH;
+// ---------- Seafloor ----------
+function buildFloor() {
+  var geo = new THREE.PlaneGeometry(SLICE_W, SLICE_D, 40, 20);
+  geo.rotateX(-Math.PI / 2);
+  var p = geo.attributes.position.array;
+  for (var i = 0; i < p.length; i += 3) {
+    var x = p[i], z = p[i + 2];
+    var edge = Math.min(1, (SLICE_W / 2 - Math.abs(x)) * 6) * Math.min(1, (SLICE_D / 2 - Math.abs(z)) * 6);
+    p[i + 1] = edge * (0.03 + 0.025 * Math.sin(x * 3.1 + 1.3) + 0.015 * Math.sin(z * 6.7 + x * 2.1) + 0.01 * Math.sin(x * 11.0 - z * 4.0));
+  }
+  geo.computeVertexNormals();
+  var mat = new THREE.MeshPhongMaterial({ color: 0x223344, transparent: true, opacity: 0.85, flatShading: true, shininess: 4 });
+  S3.floor = new THREE.Mesh(geo, mat);
+  S3.floor.renderOrder = 0;
+  S3.root.add(S3.floor);
+}
 
-  for (var i = 0; i < numLines; i++) {
-    var depthFrac = 0.05 + (i / numLines) * 0.8;
-    var y = pH * (1 - depthFrac);
-    var points = [];
-    var segments = 10;
-    for (var s = 0; s <= segments; s++) {
-      var frac = s / segments;
-      var x = (frac - 0.5) * pR * 2;
-      var wobble = Math.sin(frac * 4 + i * 2) * pR * 0.15;
-      points.push(new THREE.Vector3(x, y, wobble));
+// ---------- Light shafts ----------
+function buildLightShafts() {
+  S3.shafts = [];
+  var tex = makeGradientTexture([[0, 'rgba(255,255,255,0.9)'], [0.35, 'rgba(255,255,255,0.35)'], [1, 'rgba(255,255,255,0)']]);
+  for (var i = 0; i < 7; i++) {
+    var mat = new THREE.MeshBasicMaterial({ map: tex, color: 0xffe08a, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+    m.userData = { x: -SLICE_W / 2 + 0.3 + (i / 6) * (SLICE_W - 0.6) + (Math.random() - 0.5) * 0.15, z: (Math.random() - 0.5) * SLICE_D * 0.7, w: 0.08 + Math.random() * 0.16, ph: Math.random() * 6.28, len: 0.7 + Math.random() * 0.3 };
+    m.renderOrder = 5;
+    S3.root.add(m); S3.shafts.push(m);
+  }
+}
+
+// ---------- Point clouds (snow, bioluminescence, migration, currents, vent plume) ----------
+var POINT_VS = [
+  'attribute float aSize; attribute float aAlpha; attribute float aPhase;',
+  'uniform float uTime; uniform float uPx; uniform float uTwinkle;',
+  'varying float vA;',
+  'void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;',
+  ' gl_PointSize = aSize * uPx * (7.0 / -mv.z);',
+  ' vA = aAlpha * (1.0 - uTwinkle + uTwinkle * pow(0.5 + 0.5 * sin(uTime * 1.7 + aPhase), 3.0)); }'
+].join('\n');
+var POINT_FS = [
+  'uniform vec3 uColor; uniform float uOpacity; varying float vA;',
+  'void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d); gl_FragColor = vec4(uColor, a * a * vA * uOpacity); }'
+].join('\n');
+
+function makePoints(n, color, twinkle, additive) {
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(n), 1));
+  geo.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(n), 1));
+  geo.setAttribute('aPhase', new THREE.BufferAttribute(new Float32Array(n), 1));
+  var mat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uPx: { value: 1 }, uTwinkle: { value: twinkle ? 1 : 0 }, uColor: { value: new THREE.Color(color) }, uOpacity: { value: 1 } },
+    vertexShader: POINT_VS, fragmentShader: POINT_FS, transparent: true, depthWrite: false,
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending
+  });
+  var pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  pts.renderOrder = 6;
+  S3.root.add(pts);
+  return { pts: pts, n: n, pos: geo.attributes.position, size: geo.attributes.aSize, alpha: geo.attributes.aAlpha, phase: geo.attributes.aPhase, data: [] };
+}
+
+function buildParticles3D() {
+  var i;
+  // Marine snow: drifts down through every zone, in depth-fraction space
+  S3.snow = makePoints(260, 0xdde8f5, false, false);
+  for (i = 0; i < S3.snow.n; i++) {
+    S3.snow.data.push({ x: (Math.random() - 0.5) * SLICE_W * 0.96, z: (Math.random() - 0.5) * SLICE_D * 0.92, f: Math.random(), v: 0.00018 + Math.random() * 0.00032 });
+    S3.snow.size.array[i] = 1.0 + Math.random() * 1.6;
+    S3.snow.phase.array[i] = Math.random() * 6.28;
+  }
+  // Bioluminescence: concentrated in the twilight and midnight zones, by real depth
+  S3.bio = makePoints(120, 0x00e5a0, true, true);
+  for (i = 0; i < S3.bio.n; i++) {
+    var r = Math.random();
+    S3.bio.data.push({ x: (Math.random() - 0.5) * SLICE_W * 0.92, z: (Math.random() - 0.5) * SLICE_D * 0.88, zoneT: r < 0.55 ? 1 + Math.random() : 2 + Math.random() * 0.8, dx: (Math.random() - 0.5) * 0.0015 });
+    S3.bio.size.array[i] = 2.2 + Math.random() * 3.2;
+    S3.bio.phase.array[i] = Math.random() * 6.28;
+  }
+  // Diel vertical migrators
+  S3.mig = makePoints(90, 0xa58cff, false, true);
+  for (i = 0; i < S3.mig.n; i++) {
+    S3.mig.data.push({ x: (Math.random() - 0.5) * SLICE_W * 0.9, z: (Math.random() - 0.5) * SLICE_D * 0.85, day: 0.3 + Math.random() * 0.6, night: Math.random() * 0.55, cur: 0.5, lag: 0.4 + Math.random() * 0.6 });
+    S3.mig.size.array[i] = 1.6 + Math.random() * 1.6;
+    S3.mig.phase.array[i] = Math.random() * 6.28;
+  }
+  // Currents: streaks (head + two trailing points) at the flat chart's current depths
+  S3.cur = makePoints(currentLines.length * 14 * 3, 0x4ecdc4, false, true);
+  currentLines.forEach(function (cl, li) {
+    for (var k = 0; k < 14; k++) {
+      S3.cur.data.push({ line: li, x: Math.random(), z: (Math.random() - 0.5) * SLICE_D * 0.85, jitter: (Math.random() - 0.5) * 0.02 });
     }
-    var curve = new THREE.CatmullRomCurve3(points);
-    var tubeGeo = new THREE.TubeGeometry(curve, 12, 0.01 + strength * 0.01, 6, false);
-    var tubeMat = new THREE.MeshBasicMaterial({
-      color: t3('tube'), transparent: true, opacity: 0.10 + strength * 0.15
-    });
-    var tube = new THREE.Mesh(tubeGeo, tubeMat);
-    tube.userData.baseOpacity = tubeMat.opacity;
-    channelingGroup.add(tube); channelingLines.push(tube);
+  });
+  // Hydrothermal plume (vent field only)
+  S3.plume = makePoints(70, 0xffb070, false, true);
+  for (i = 0; i < S3.plume.n; i++) {
+    S3.plume.data.push({ t: Math.random(), spread: Math.random(), ang: Math.random() * 6.28, v: 0.002 + Math.random() * 0.003 });
+    S3.plume.size.array[i] = 2 + Math.random() * 3;
+    S3.plume.phase.array[i] = Math.random() * 6.28;
   }
 }
 
-function updateChannelingVisibility() {
-  var pulse = 0.85 + Math.sin(clock3D * 2) * 0.15;
-  channelingLines.forEach(function(tube) { tube.material.opacity = tube.userData.baseOpacity * pulse; });
+// Depth (m) within a zone parameter: zone index + fraction, e.g. 1.5 = middle of zone 2.
+function fracFromZoneT(zt, zoneT) {
+  var i = Math.min(4, Math.floor(zoneT)), u = zoneT - i;
+  return zt.f[i] + (zt.f[i + 1] - zt.f[i]) * u;
 }
 
-function updateTemperatureGlow() {
-  if (!state.showHeatmap) {
-    puckMeshes.forEach(function(m) { m.material.emissive = m.material.emissive || new THREE.Color(0); m.material.emissive.setHex(0); m.material.emissiveIntensity = 0; });
-    return;
+function updateParticles3D(dt) {
+  var zt = S3.zt, i, d, f, zi, a;
+  var off = new THREE.Vector3();
+  // Snow
+  var sm = layerMul3D('snow'), dens = getLevelValues(state.currentLevel).snowDensity;
+  var nVis = Math.floor(S3.snow.n * (0.35 + 0.65 * dens));
+  for (i = 0; i < S3.snow.n; i++) {
+    d = S3.snow.data[i];
+    d.f += d.v; if (d.f > 1) { d.f -= 1; }
+    zi = zoneIndexOfFrac(d.f, zt); peelOffset(zi, off);
+    S3.snow.pos.setXYZ(i, d.x + Math.sin(clock3D * 0.4 + i) * 0.01 + off.x, yAtFrac(d.f, zi), d.z + off.z);
+    a = i < nVis ? 0.55 : 0;
+    // fade near top/bottom so the wrap is invisible
+    a *= Math.min(1, d.f * 25) * Math.min(1, (1 - d.f) * 25);
+    S3.snow.alpha.array[i] = a;
   }
-  var glowColors = t3('glowColors');
-  var glowIntensities = [0.50, 0.35, 0.20, 0.10, 0.05];
-  var pulse = 0.9 + Math.sin(clock3D * 1.5) * 0.1;
-  puckMeshes.forEach(function(m, i) {
-    var ci = Math.min(i, glowColors.length - 1);
-    m.material.emissive = m.material.emissive || new THREE.Color(0);
-    m.material.emissive.setHex(glowColors[ci]);
-    m.material.emissiveIntensity = glowIntensities[ci] * pulse;
+  S3.snow.pts.material.uniforms.uOpacity.value = 0.8 * sm;
+  S3.snow.pos.needsUpdate = true; S3.snow.alpha.needsUpdate = true;
+
+  // Bioluminescence
+  S3.bio.pts.visible = state.showOverlay;
+  if (state.showOverlay) {
+    for (i = 0; i < S3.bio.n; i++) {
+      d = S3.bio.data[i];
+      d.x += d.dx; if (Math.abs(d.x) > SLICE_W * 0.47) d.dx = -d.dx;
+      f = fracFromZoneT(zt, d.zoneT); zi = zoneIndexOfFrac(f, zt); peelOffset(zi, off);
+      S3.bio.pos.setXYZ(i, d.x + off.x, yAtFrac(f, zi) + Math.sin(clock3D * 0.5 + i) * 0.02, d.z + off.z);
+      S3.bio.alpha.array[i] = 1;
+    }
+    S3.bio.pos.needsUpdate = true; S3.bio.alpha.needsUpdate = true;
+    S3.bio.pts.material.uniforms.uOpacity.value = (state.isDark ? 0.95 : 0.8) * layerMul3D('biolum');
+  }
+
+  // Migration: rides on the flat chart's day/night clock (state.isNight)
+  S3.mig.pts.visible = state.showMigration;
+  if (state.showMigration) {
+    for (i = 0; i < S3.mig.n; i++) {
+      d = S3.mig.data[i];
+      var target = state.isNight ? fracFromZoneT(zt, d.night) : fracFromZoneT(zt, 1 + d.day);
+      d.cur += (target - d.cur) * 0.006 * d.lag;
+      zi = zoneIndexOfFrac(d.cur, zt); peelOffset(zi, off);
+      S3.mig.pos.setXYZ(i, d.x + Math.sin(clock3D * 0.7 + i) * 0.03 + off.x, yAtFrac(d.cur, zi), d.z + off.z);
+      S3.mig.alpha.array[i] = 0.85;
+    }
+    S3.mig.pos.needsUpdate = true; S3.mig.alpha.needsUpdate = true;
+    S3.mig.pts.material.uniforms.uOpacity.value = layerMul3D('migration');
+  }
+
+  // Currents
+  var gv = getLevelValues(state.currentLevel);
+  var cm = layerMul3D('currents');
+  for (i = 0; i < S3.cur.data.length; i++) {
+    d = S3.cur.data[i];
+    var cl = currentLines[d.line];
+    d.x += cl.speed * gv.currentStrength * 0.0016; if (d.x > 1) d.x -= 1;
+    f = Math.min(0.995, cl.depthFrac + d.jitter); zi = zoneIndexOfFrac(f, zt); peelOffset(zi, off);
+    var y = yAtFrac(f, zi);
+    for (var k = 0; k < 3; k++) {
+      var xx = d.x - k * 0.012 * (0.5 + cl.speed);
+      var idx = i * 3 + k;
+      S3.cur.pos.setXYZ(idx, (xx - 0.5) * SLICE_W * 0.96 + off.x, y + Math.sin(xx * 9 + clock3D) * 0.012, d.z + off.z);
+      var edgeFade = Math.min(1, xx * 12) * Math.min(1, (1 - xx) * 12);
+      S3.cur.alpha.array[idx] = Math.max(0, edgeFade) * (0.7 - k * 0.22) * (0.35 + gv.currentStrength);
+      S3.cur.size.array[idx] = 2.2 - k * 0.5;
+    }
+  }
+  S3.cur.pos.needsUpdate = true; S3.cur.alpha.needsUpdate = true; S3.cur.size.needsUpdate = true;
+  S3.cur.pts.material.uniforms.uOpacity.value = 0.55 * cm;
+
+  // Vent plume
+  var vent = state.activeMode === 'ventField';
+  S3.plume.pts.visible = vent;
+  if (vent && S3.ridgeTopFrac != null) {
+    var fTop = depthToColFrac(2200, zt), fBase = S3.ridgeTopFrac;
+    for (i = 0; i < S3.plume.n; i++) {
+      d = S3.plume.data[i];
+      d.t += d.v; if (d.t > 1) d.t -= 1;
+      f = fBase + (fTop - fBase) * Math.pow(d.t, 0.7);
+      zi = zoneIndexOfFrac(f, zt); peelOffset(zi, off);
+      var r = 0.03 + d.t * d.t * 0.55 * d.spread;
+      S3.plume.pos.setXYZ(i, S3.ridgeX + Math.cos(d.ang + d.t * 2) * r + off.x, yAtFrac(f, zi), S3.ridgeZ + Math.sin(d.ang + d.t * 2) * r * 0.5 + off.z);
+      S3.plume.alpha.array[i] = Math.sin(d.t * Math.PI) * 0.8;
+    }
+    S3.plume.pos.needsUpdate = true; S3.plume.alpha.needsUpdate = true;
+  }
+
+  [S3.snow, S3.bio, S3.mig, S3.cur, S3.plume].forEach(function (p) {
+    p.pts.material.uniforms.uTime.value = clock3D;
+    p.pts.material.uniforms.uPx.value = renderer3d.getPixelRatio() * (puck3dContainer.clientHeight / 540);
   });
 }
 
-// ---- MIGRATION ORGANISMS IN 3D ----
-var migrationMeshes3D = [];
-var migrationGroup;
+// ---------- SOFAR channel ----------
+var SOFAR_FS = [
+  'uniform float uTime; uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv;',
+  'void main(){ vec2 p = vUv - 0.5; p.x *= 2.0; float r = length(p);',
+  ' float rings = pow(0.5 + 0.5 * sin(r * 46.0 - uTime * 3.0), 6.0);',
+  ' float fade = smoothstep(1.0, 0.1, r);',
+  ' float edge = smoothstep(0.5, 0.46, abs(vUv.y - 0.5)) * smoothstep(0.5, 0.48, abs(vUv.x - 0.5));',
+  ' gl_FragColor = vec4(uColor, (0.10 + rings * 0.55) * fade * edge * uOpacity); }'
+].join('\n');
+function buildSofar3D() {
+  var geo = new THREE.PlaneGeometry(SLICE_W, SLICE_D); geo.rotateX(-Math.PI / 2);
+  var mat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(0xffc864) }, uOpacity: { value: 1 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: SOFAR_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+  });
+  S3.sofar = new THREE.Mesh(geo, mat);
+  S3.sofar.renderOrder = 5;
+  S3.root.add(S3.sofar);
+  S3.sofarDepth = {};
+}
+function sofarDepthFor(mode) {
+  if (S3.sofarDepth[mode] != null) return S3.sofarDepth[mode];
+  var best = 1000, bc = Infinity;
+  if (window.oceanLab && window.oceanLab.sample) {
+    for (var z = 0; z <= modeConfigs[mode].depth5; z += 25) {
+      var c = window.oceanLab.sample(mode, z).C;
+      if (c < bc) { bc = c; best = z; }
+    }
+    S3.sofarDepth[mode] = best;
+  }
+  return best;
+}
+function updateSofar3D(off) {
+  var on = state.showSofar;
+  S3.sofar.visible = on;
+  if (!on) return;
+  var z = sofarDepthFor(state.activeMode), f = depthToColFrac(z, S3.zt), zi = zoneIndexOfFrac(f, S3.zt);
+  peelOffset(zi, off);
+  S3.sofar.position.set(off.x, yAtFrac(f, zi), off.z);
+  S3.sofar.material.uniforms.uTime.value = clock3D;
+  S3.sofar.material.uniforms.uOpacity.value = (state.isDark ? 0.9 : 0.75) * layerMul3D('sofar');
+  S3.sofar.material.blending = state.isDark ? THREE.AdditiveBlending : THREE.NormalBlending;
+}
 
-function initMigration3D() {
-  migrationGroup = new THREE.Group();
-  scene3d.add(migrationGroup);
-  var geo = new THREE.SphereGeometry(0.025, 6, 6);
-  for (var i = 0; i < 30; i++) {
-    var mat = new THREE.MeshBasicMaterial({ color: 0xA080FF, transparent: true, opacity: 0 });
-    var mesh = new THREE.Mesh(geo, mat);
-    mesh.visible = false;
-    migrationGroup.add(mesh);
-    var pR = puckLayerData.radius;
-    var angle = Math.random() * Math.PI * 2;
-    var dist = Math.random() * pR * 0.75;
-    migrationMeshes3D.push({
-      mesh: mesh,
-      baseX: Math.cos(angle) * dist,
-      baseZ: Math.sin(angle) * dist,
-      dayY: puckLayerData.totalH * (0.25 + Math.random() * 0.45),
-      nightY: puckLayerData.totalH * (0.80 + Math.random() * 0.15),
-      currentY: puckLayerData.totalH * 0.5,
-      phase: Math.random() * Math.PI * 2
-    });
+// ---------- Mid-ocean ridge with vents (vent field only) ----------
+function buildRidge3D() {
+  S3.ridge = new THREE.Group();
+  S3.ridgeX = SLICE_W * 0.22; S3.ridgeZ = -SLICE_D * 0.08;
+  S3.ridgeParts = [];
+  var mat = new THREE.MeshPhongMaterial({ color: 0x3a3a40, transparent: true, opacity: 0.9, flatShading: true, shininess: 4 });
+  for (var i = 0; i < 5; i++) {
+    var m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 7, 1, false), mat);
+    m.visible = false; S3.ridge.add(m); S3.ridgeParts.push(m);
+  }
+  var chMat = new THREE.MeshPhongMaterial({ color: 0x2a2624, flatShading: true, shininess: 4 });
+  S3.chimneys = [];
+  for (var c = 0; c < 3; c++) {
+    var ch = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.04, 0.16 + c * 0.05, 6), chMat);
+    ch.userData.dx = (c - 1) * 0.07; ch.userData.h = 0.16 + c * 0.05;
+    S3.ridge.add(ch); S3.chimneys.push(ch);
+  }
+  S3.root.add(S3.ridge);
+}
+function updateRidge3D(off) {
+  var vent = state.activeMode === 'ventField';
+  S3.ridge.visible = vent;
+  if (!vent) { S3.ridgeTopFrac = null; return; }
+  var zt = S3.zt, topZ = 2500, floorZ = zt.d[5];
+  var fTop = depthToColFrac(topZ, zt);
+  S3.ridgeTopFrac = fTop;
+  for (var i = 0; i < 5; i++) {
+    var part = S3.ridgeParts[i];
+    var f0 = Math.max(zt.f[i], fTop), f1 = zt.f[i + 1];
+    if (f1 <= f0 + 0.001) { part.visible = false; continue; }
+    part.visible = true;
+    peelOffset(i, off);
+    var y0 = yAtFrac(f0, i), y1 = yAtFrac(f1, i) + (i === 4 ? 0.02 : 0);
+    // radius grows with real depth below the crest
+    var d0 = colFracToDepth(f0, zt), d1 = colFracToDepth(f1, zt);
+    var r0 = 0.06 + 0.5 * (d0 - topZ) / (floorZ - topZ), r1 = 0.06 + 0.5 * (d1 - topZ) / (floorZ - topZ);
+    part.geometry.dispose();
+    part.geometry = new THREE.CylinderGeometry(r0, r1, Math.max(0.001, y0 - y1), 7, 1, false);
+    part.position.set(S3.ridgeX + off.x, (y0 + y1) / 2, S3.ridgeZ + off.z);
+  }
+  var zi = zoneIndexOfFrac(fTop, zt); peelOffset(zi, off);
+  var yTop = yAtFrac(fTop, zi);
+  S3.chimneys.forEach(function (ch) { ch.position.set(S3.ridgeX + ch.userData.dx + off.x, yTop + ch.userData.h / 2, S3.ridgeZ + off.z); });
+}
+
+// ---------- Sea ice (polar only) ----------
+function buildIce3D() {
+  S3.ice = new THREE.Group();
+  var mat = new THREE.MeshPhongMaterial({ color: 0xf2f7fb, transparent: true, opacity: 0.92, flatShading: true, shininess: 30 });
+  var spots = [[-0.9, -0.3, 0.38], [0.2, 0.35, 0.3], [0.95, -0.2, 0.26], [-0.25, -0.45, 0.18], [0.6, 0.45, 0.16]];
+  spots.forEach(function (s, i) {
+    var m = new THREE.Mesh(new THREE.CylinderGeometry(s[2], s[2] * 1.05, 0.05, 6 + (i % 3)), mat);
+    m.position.set(s[0], 0, s[1]); m.rotation.y = i * 1.3; m.userData.ph = i;
+    S3.ice.add(m);
+  });
+  S3.root.add(S3.ice);
+}
+
+// ---------- Depth cursor (linked with the flat chart) ----------
+function buildCursor3D() {
+  var geo = new THREE.PlaneGeometry(SLICE_W * 1.04, SLICE_D * 1.04); geo.rotateX(-Math.PI / 2);
+  S3.cursorFill = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }));
+  var hw = SLICE_W * 0.52, hd = SLICE_D * 0.52;
+  var lg = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(-hw, 0, -hd), new THREE.Vector3(hw, 0, -hd), new THREE.Vector3(hw, 0, hd), new THREE.Vector3(-hw, 0, hd), new THREE.Vector3(-hw, 0, -hd)
+  ]);
+  S3.cursorLine = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false }));
+  S3.cursor = new THREE.Group();
+  S3.cursor.add(S3.cursorFill); S3.cursor.add(S3.cursorLine);
+  S3.cursor.renderOrder = 8; S3.cursorFill.renderOrder = 8; S3.cursorLine.renderOrder = 9;
+  S3.cursor.visible = false;
+  S3.cursorF = 0;
+  S3.root.add(S3.cursor);
+}
+
+// ---------- Marine life ----------
+// Silhouettes are drawn once into canvases (facing right) and used as sprites.
+// Sizes are not to scale; depths are typical depths where each animal is found.
+function drawCreatureGlyph(kind, g) {
+  function E(x, y, rx, ry, rot) { g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2); g.fill(); }
+  function eye(x, y, r) { g.save(); g.globalCompositeOperation = 'destination-out'; E(x, y, r, r); g.restore(); }
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  switch (kind) {
+    case 'tuna':
+      g.beginPath(); g.moveTo(44, 64); g.bezierCurveTo(80, 34, 160, 30, 214, 58); g.quadraticCurveTo(222, 64, 214, 70); g.bezierCurveTo(160, 98, 80, 94, 44, 64); g.fill();
+      g.beginPath(); g.moveTo(52, 64); g.lineTo(14, 26); g.quadraticCurveTo(30, 64, 14, 102); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(112, 40); g.lineTo(136, 14); g.lineTo(146, 38); g.fill();
+      g.beginPath(); g.moveTo(118, 88); g.lineTo(134, 108); g.lineTo(144, 88); g.fill();
+      eye(196, 58, 4); break;
+    case 'turtle':
+      E(124, 66, 64, 36);
+      g.beginPath(); g.moveTo(180, 60); g.quadraticCurveTo(200, 50, 214, 58); g.quadraticCurveTo(222, 66, 210, 72); g.quadraticCurveTo(196, 74, 182, 70); g.fill();
+      E(160, 26, 46, 11, -0.45); E(164, 104, 40, 10, 0.4); E(72, 38, 20, 8, 0.5); E(72, 96, 18, 7, -0.5);
+      eye(206, 60, 3); break;
+    case 'manta':
+      g.beginPath(); g.moveTo(222, 64); g.quadraticCurveTo(200, 50, 150, 8); g.quadraticCurveTo(120, 30, 70, 58); g.lineTo(70, 70);
+      g.quadraticCurveTo(120, 98, 150, 120); g.quadraticCurveTo(200, 78, 222, 64); g.fill();
+      g.lineWidth = 3; g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(72, 64); g.lineTo(10, 64); g.stroke();
+      g.beginPath(); g.moveTo(220, 58); g.lineTo(236, 50); g.moveTo(220, 70); g.lineTo(236, 78); g.stroke(); break;
+    case 'jelly':
+      g.beginPath(); g.moveTo(78, 70); g.bezierCurveTo(78, 10, 178, 10, 178, 70);
+      for (var s = 0; s < 6; s++) { var x0 = 178 - s * 16.7; g.quadraticCurveTo(x0 - 8, 80, x0 - 16.7, 70); }
+      g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff';
+      for (var t = 0; t < 7; t++) { var tx = 86 + t * 14; g.beginPath(); g.moveTo(tx, 74); g.bezierCurveTo(tx - 6, 92, tx + 6, 106, tx - 2, 124); g.stroke(); }
+      break;
+    case 'lantern':
+      g.beginPath(); g.moveTo(40, 64); g.bezierCurveTo(80, 36, 170, 34, 222, 60); g.quadraticCurveTo(226, 66, 218, 72); g.bezierCurveTo(170, 94, 80, 92, 40, 64); g.fill();
+      g.beginPath(); g.moveTo(48, 64); g.lineTo(16, 36); g.lineTo(24, 64); g.lineTo(16, 92); g.closePath(); g.fill();
+      eye(198, 58, 9); break;
+    case 'whale':
+      g.beginPath(); g.moveTo(244, 50); g.quadraticCurveTo(246, 86, 206, 90); g.lineTo(110, 86); g.quadraticCurveTo(66, 82, 36, 66); g.lineTo(36, 60);
+      g.quadraticCurveTo(72, 42, 120, 40); g.lineTo(212, 34); g.quadraticCurveTo(244, 34, 244, 50); g.fill();
+      g.beginPath(); g.moveTo(44, 63); g.lineTo(6, 42); g.quadraticCurveTo(18, 63, 6, 86); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(104, 42); g.lineTo(116, 30); g.lineTo(128, 40); g.fill();
+      E(170, 94, 16, 5, 0.4); eye(214, 62, 3); break;
+    case 'squid':
+      g.beginPath(); g.moveTo(250, 64); g.quadraticCurveTo(214, 40, 150, 50); g.lineTo(142, 78); g.quadraticCurveTo(214, 88, 250, 64); g.fill();
+      g.beginPath(); g.moveTo(252, 64); g.lineTo(232, 44); g.lineTo(226, 64); g.lineTo(232, 84); g.closePath(); g.fill();
+      E(136, 64, 14, 15); g.strokeStyle = '#fff';
+      for (var a = 0; a < 8; a++) { g.lineWidth = 3.2 - a * 0.2; var ay = 52 + a * 3.4; g.beginPath(); g.moveTo(124, ay); g.bezierCurveTo(96, ay + Math.sin(a) * 8, 70, ay - Math.cos(a) * 8, 40 + a * 3, 56 + a * 2.2); g.stroke(); }
+      g.lineWidth = 1.6; g.beginPath(); g.moveTo(124, 60); g.bezierCurveTo(80, 40, 40, 70, 6, 52); g.moveTo(124, 68); g.bezierCurveTo(80, 90, 40, 62, 8, 80); g.stroke();
+      E(8, 52, 6, 3); E(10, 80, 6, 3); eye(140, 60, 4); break;
+    case 'vampire':
+      E(168, 64, 34, 26);
+      E(196, 36, 12, 7, -0.6); E(196, 92, 12, 7, 0.6);
+      g.beginPath(); g.moveTo(150, 44); g.quadraticCurveTo(100, 20, 46, 26); g.quadraticCurveTo(60, 44, 40, 52); g.quadraticCurveTo(58, 64, 40, 76);
+      g.quadraticCurveTo(60, 86, 46, 102); g.quadraticCurveTo(100, 108, 150, 84); g.closePath(); g.fill();
+      eye(184, 58, 5); break;
+    case 'angler':
+      E(124, 72, 60, 44);
+      g.beginPath(); g.moveTo(70, 70); g.lineTo(26, 42); g.quadraticCurveTo(38, 72, 26, 102); g.closePath(); g.fill();
+      g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(188, 62); g.lineTo(150, 82); g.lineTo(186, 102); g.closePath(); g.fill(); g.restore();
+      g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(140, 32); g.quadraticCurveTo(170, 0, 204, 12); g.stroke();
+      E(206, 14, 6, 6); g.fillStyle = '#fff'; eye(160, 56, 4);
+      g.lineWidth = 1.5; for (var k = 0; k < 5; k++) { g.beginPath(); g.moveTo(156 + k * 6, 80 + k * 1.5); g.lineTo(158 + k * 6, 88 + k * 1.5); g.stroke(); }
+      break;
+    case 'gulper':
+      g.beginPath(); g.moveTo(150, 62); g.quadraticCurveTo(206, 10, 250, 30); g.lineTo(196, 62); g.lineTo(250, 100); g.quadraticCurveTo(206, 120, 150, 70); g.closePath(); g.fill();
+      g.strokeStyle = '#fff';
+      for (var q = 0; q < 12; q++) { var x1 = 152 - q * 12, x2 = x1 - 12; g.lineWidth = Math.max(1, 9 - q * 0.75); g.beginPath(); g.moveTo(x1, 66 + Math.sin(q * 0.8) * 10); g.lineTo(x2, 66 + Math.sin((q + 1) * 0.8) * 10); g.stroke(); }
+      eye(170, 56, 3); break;
+    case 'dumbo':
+      E(128, 54, 42, 36);
+      E(80, 30, 22, 11, -0.5); E(176, 30, 22, 11, 0.5);
+      g.beginPath(); g.moveTo(88, 64); g.quadraticCurveTo(128, 76, 168, 64); g.quadraticCurveTo(172, 100, 160, 118); g.quadraticCurveTo(146, 104, 138, 122); g.quadraticCurveTo(128, 106, 118, 122);
+      g.quadraticCurveTo(110, 104, 96, 118); g.quadraticCurveTo(84, 100, 88, 64); g.fill();
+      eye(112, 56, 5); eye(144, 56, 5); break;
+    case 'grenadier':
+      g.beginPath(); g.moveTo(236, 66); g.quadraticCurveTo(232, 40, 194, 40); g.lineTo(12, 62); g.lineTo(194, 92); g.quadraticCurveTo(232, 92, 236, 66); g.fill();
+      g.beginPath(); g.moveTo(170, 44); g.lineTo(180, 14); g.lineTo(190, 42); g.fill();
+      g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(160, 46); g.lineTo(20, 60); g.moveTo(160, 88); g.lineTo(30, 66); g.stroke();
+      eye(210, 58, 7); break;
+    case 'snail':
+      E(176, 64, 50, 34);
+      g.beginPath(); g.moveTo(140, 40); g.quadraticCurveTo(80, 50, 22, 62); g.quadraticCurveTo(80, 78, 140, 90); g.fill();
+      g.globalAlpha = 0.5; g.beginPath(); g.moveTo(150, 34); g.quadraticCurveTo(80, 38, 16, 60); g.quadraticCurveTo(80, 92, 150, 96); g.fill(); g.globalAlpha = 1;
+      eye(208, 56, 5); break;
+    case 'amphipod':
+      for (var sgm = 0; sgm < 8; sgm++) { var ang = Math.PI * (0.15 + sgm * 0.095); E(128 + Math.cos(ang) * 70, 110 - Math.sin(ang) * 70, 15 - sgm * 0.6, 20 - sgm, ang); }
+      g.strokeStyle = '#fff'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(196, 82); g.quadraticCurveTo(236, 60, 250, 30); g.moveTo(194, 86); g.quadraticCurveTo(238, 80, 252, 60); g.stroke();
+      for (var lg = 0; lg < 6; lg++) { var la = Math.PI * (0.25 + lg * 0.09); var lx = 128 + Math.cos(la) * 56, ly = 110 - Math.sin(la) * 56; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx + 4, ly + 22); g.stroke(); }
+      break;
+    case 'penguin':
+      g.beginPath(); g.moveTo(244, 60); g.lineTo(222, 56); g.quadraticCurveTo(140, 30, 50, 56); g.quadraticCurveTo(30, 64, 50, 72); g.quadraticCurveTo(140, 96, 222, 66); g.closePath(); g.fill();
+      E(150, 82, 30, 7, 0.35); E(38, 62, 14, 6, 0.3);
+      eye(212, 58, 3); break;
+    case 'narwhal':
+      g.beginPath(); g.moveTo(208, 64); g.quadraticCurveTo(206, 40, 170, 42); g.quadraticCurveTo(90, 44, 40, 62); g.quadraticCurveTo(90, 86, 170, 86); g.quadraticCurveTo(206, 86, 208, 64); g.fill();
+      g.beginPath(); g.moveTo(46, 64); g.lineTo(10, 46); g.quadraticCurveTo(20, 64, 10, 84); g.closePath(); g.fill();
+      g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(204, 60); g.lineTo(254, 52); g.stroke();
+      eye(190, 60, 3); break;
+    case 'shark':
+      g.beginPath(); g.moveTo(232, 66); g.quadraticCurveTo(220, 44, 170, 44); g.quadraticCurveTo(100, 44, 50, 62); g.quadraticCurveTo(100, 86, 170, 86); g.quadraticCurveTo(220, 86, 232, 66); g.fill();
+      g.beginPath(); g.moveTo(56, 62); g.lineTo(14, 36); g.lineTo(32, 66); g.lineTo(20, 84); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(120, 46); g.lineTo(132, 32); g.lineTo(142, 46); g.fill();
+      g.beginPath(); g.moveTo(160, 82); g.lineTo(150, 100); g.lineTo(176, 84); g.fill();
+      eye(212, 60, 3); break;
+    case 'worms':
+      for (var w = 0; w < 7; w++) {
+        var wx = 70 + w * 19 + (w % 2) * 4, wh = 60 + (w * 37 % 40);
+        g.fillStyle = '#efe9dc'; g.fillRect(wx - 3, 124 - wh, 6, wh);
+        g.fillStyle = '#d24a3c'; E(wx, 124 - wh - 6, 7, 11);
+      }
+      g.fillStyle = '#fff'; break;
   }
 }
 
-function updateMigration3D() {
-  if (!state.showMigration) {
-    migrationMeshes3D.forEach(function(m) { m.mesh.visible = false; });
-    return;
+var CREATURES = [
+  { id: 'turtle', name: 'Green sea turtle', glyph: 'turtle', depth: 30, size: 0.34, modes: ['tropical', 'upwelling'], fact: 'Feeds in sunlit shallows; most dives stay above 40 m.' },
+  { id: 'tuna', name: 'Yellowfin tuna', glyph: 'tuna', depth: 90, size: 0.4, modes: ['tropical', 'upwelling', 'ventField'], fact: 'A surface-layer sprinter, usually above the thermocline.' },
+  { id: 'manta', name: 'Manta ray', glyph: 'manta', depth: 150, size: 0.46, modes: ['tropical', 'ventField'], fact: 'Filter-feeds near the surface; can dive past 1,000 m.' },
+  { id: 'penguin', name: 'Emperor penguin', glyph: 'penguin', depth: 60, size: 0.32, modes: ['polar'], fact: 'Hunts under the ice; deepest recorded dive 565 m.' },
+  { id: 'narwhal', name: 'Narwhal', glyph: 'narwhal', depth: 450, size: 0.5, modes: ['polar'], fact: 'Dives to the winter seafloor, often past 1,500 m.' },
+  { id: 'lantern', name: 'Lanternfish', glyph: 'lantern', depth: 550, nightDepth: 60, size: 0.15, school: 5, glow: [[214, 70], [160, 80], [110, 78]], fact: 'Hides at 400–700 m by day and rises to feed at night.' },
+  { id: 'squid', name: 'Giant squid', glyph: 'squid', depth: 800, size: 0.56, fact: 'Rarely seen alive; thought to live around 300–1,000 m.' },
+  { id: 'vampire', name: 'Vampire squid', glyph: 'vampire', depth: 750, size: 0.24, modes: ['tropical', 'upwelling', 'ventField'], glow: [[48, 28], [42, 100]], fact: 'Lives in the oxygen minimum zone, where few predators follow.' },
+  { id: 'whale', name: 'Sperm whale', glyph: 'whale', depth: 1200, size: 0.74, modes: ['tropical', 'upwelling', 'ventField'], fact: 'Hunts squid at 1,000 m and deeper; record dive 2,250 m.' },
+  { id: 'shark', name: 'Greenland shark', glyph: 'shark', depth: 1100, size: 0.6, modes: ['polar'], fact: 'Cruises cold deep water to 2,200 m; may live 400 years.' },
+  { id: 'jelly', name: 'Atolla jellyfish', glyph: 'jelly', depth: 1400, size: 0.22, drift: true, glow: [[128, 46], [100, 56], [156, 56]], fact: 'Flashes a ring of blue light to call in bigger predators.' },
+  { id: 'angler', name: 'Humpback anglerfish', glyph: 'angler', depth: 2000, size: 0.26, glow: [[206, 14]], fact: 'Lures prey with glowing bacteria in the dark.' },
+  { id: 'gulper', name: 'Gulper eel', glyph: 'gulper', depth: 2600, size: 0.48, fact: 'A mouth bigger than its body, for rare meals.' },
+  { id: 'worms', name: 'Giant tube worms', glyph: 'worms', depth: 2500, size: 0.3, modes: ['ventField'], fixed: true, colored: true, fact: 'Fed by bacteria that live off vent chemicals, not sunlight.' },
+  { id: 'dumbo', name: 'Dumbo octopus', glyph: 'dumbo', depth: 3900, size: 0.24, drift: true, fact: 'Flaps ear-like fins just above the deep seafloor.' },
+  { id: 'grenadier', name: 'Abyssal grenadier', glyph: 'grenadier', depth: 4800, size: 0.38, fact: 'A rattail scavenger of the abyssal plains.' },
+  { id: 'snail', name: 'Hadal snailfish', glyph: 'snail', depth: 7800, size: 0.24, fact: 'The deepest fish known; filmed alive at 8,336 m.' },
+  { id: 'amphipod', name: 'Trench amphipod', glyph: 'amphipod', depth: 10500, size: 0.13, fact: 'Scavenges the very bottom of the Mariana Trench.' }
+];
+
+function creaturesForMode(mode) {
+  var maxD = modeConfigs[mode].depth5 * 0.97;
+  return CREATURES.filter(function (c) { return (!c.modes || c.modes.indexOf(mode) !== -1) && c.depth <= maxD; });
+}
+// Current depth of a creature (lanternfish follow the migration clock).
+function creatureDepth(c) {
+  if (c.nightDepth && state.showMigration) return state.isNight ? c.nightDepth : c.depth;
+  return c.depth;
+}
+
+function buildCreatures3D() {
+  S3.critters = [];
+  S3.glowTex = makeGlowTexture();
+  var texCache = {};
+  function tex(glyph, flip) {
+    var k = glyph + (flip ? 'L' : 'R');
+    if (texCache[k]) return texCache[k];
+    var c = document.createElement('canvas'); c.width = 256; c.height = 128;
+    var g = c.getContext('2d'); g.fillStyle = '#fff'; g.strokeStyle = '#fff';
+    if (flip) { g.translate(256, 0); g.scale(-1, 1); }
+    drawCreatureGlyph(glyph, g);
+    var t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+    texCache[k] = t; return t;
   }
-  var pH = puckLayerData.totalH;
-  migrationMeshes3D.forEach(function(m, i) {
-    m.mesh.visible = true;
-    var targetY = state.isNight ? m.nightY : m.dayY;
-    m.currentY += (targetY - m.currentY) * 0.006;
-    // Gentle wandering
-    var wobX = Math.sin(clock3D * 0.5 + m.phase) * 0.04;
-    var wobZ = Math.cos(clock3D * 0.4 + m.phase * 1.3) * 0.04;
-    m.mesh.position.set(m.baseX + wobX, m.currentY, m.baseZ + wobZ);
-    m.mesh.material.opacity = 0.55;
-    m.mesh.material.color.setHex(0xB090FF);
+  CREATURES.forEach(function (c, ci) {
+    var n = c.school || 1;
+    for (var m = 0; m < n; m++) {
+      var mat = new THREE.SpriteMaterial({ map: tex(c.glyph, false), color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false });
+      var sp = new THREE.Sprite(mat);
+      var sz = c.size * (m ? 0.8 + Math.random() * 0.3 : 1);
+      sp.scale.set(sz, sz / 2, 1);
+      sp.renderOrder = 7;
+      var cr = {
+        c: c, sprite: sp, texR: tex(c.glyph, false), texL: tex(c.glyph, true), size: sz,
+        x0: c.fixed ? 0 : (((ci * 0.37 + m * 0.13) % 1) - 0.5) * SLICE_W * 0.6, z0: (((ci * 0.61 + m * 0.29) % 1) - 0.5) * SLICE_D * 0.6,
+        amp: c.fixed ? 0 : (c.drift ? 0.12 : 0.55 + (ci % 3) * 0.1), speed: c.drift ? 0.05 : 0.06 + ((ci * 7) % 5) * 0.012,
+        ph: ci * 1.7 + m * 0.6, dOff: m ? (Math.random() - 0.5) * 0.08 : 0, curDepth: c.depth, dir: 1, glows: [], hl: 0
+      };
+      sp.userData.critter = cr;
+      (c.glow || []).forEach(function (gp) {
+        var gm = new THREE.SpriteMaterial({ map: S3.glowTex, color: 0x66ffdd, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
+        var gs = new THREE.Sprite(gm); gs.renderOrder = 8; gs.userData.gp = gp;
+        S3.root.add(gs); cr.glows.push(gs);
+      });
+      S3.root.add(sp);
+      S3.critters.push(cr);
+    }
   });
 }
 
-// ---- SOFAR SOUND CHANNEL IN 3D ----
-var sofarRings3D = [];
-var sofarGroup;
+var _proj = new THREE.Vector3(), _proj2 = new THREE.Vector3();
+function updateCreatures3D(dt) {
+  var zt = S3.zt, mode = state.activeMode, off = new THREE.Vector3();
+  var visibleIds = {};
+  creaturesForMode(mode).forEach(function (c) { visibleIds[c.id] = true; });
+  var link = state.linkDepth, linkCrit = state.linkCritter, hp = state.hoveredPhase;
+  S3.critters.forEach(function (cr) {
+    var c = cr.c, on = !!visibleIds[c.id];
+    cr.vis = (cr.vis || 0) + ((on ? 1 : 0) - (cr.vis || 0)) * 0.08;
+    var sp = cr.sprite;
+    sp.visible = cr.vis > 0.02;
+    cr.glows.forEach(function (gs) { gs.visible = sp.visible; });
+    if (!sp.visible) return;
+    var targetDepth = creatureDepth(c) * (1 + cr.dOff);
+    cr.curDepth += (targetDepth - cr.curDepth) * (c.nightDepth ? 0.012 : 0.1);
+    var f = depthToColFrac(cr.curDepth, zt), zi = zoneIndexOfFrac(f, zt);
+    if (c.fixed && S3.ridgeTopFrac != null) { f = S3.ridgeTopFrac; zi = zoneIndexOfFrac(f, zt); }
+    peelOffset(zi, off);
+    var t = clock3D * cr.speed + cr.ph;
+    var x = cr.x0 + Math.sin(t) * cr.amp, z = cr.z0 + Math.sin(t * 0.7) * 0.15;
+    var y = yAtFrac(f, zi) + Math.sin(clock3D * 0.8 + cr.ph) * 0.015 + (c.fixed ? cr.size * 0.25 : 0);
+    if (c.fixed) { x = S3.ridgeX - 0.22; z = S3.ridgeZ + 0.12; }
+    x = Math.max(-SLICE_W / 2 + cr.size * 0.4, Math.min(SLICE_W / 2 - cr.size * 0.4, x));
+    sp.position.set(x + off.x, y, z + off.z);
+    // Face the direction of travel as seen on screen
+    if (!c.fixed && !c.drift) {
+      var vx = Math.cos(t) * cr.amp;
+      _proj.copy(sp.position).project(camera3d);
+      _proj2.set(sp.position.x + vx * 0.1, sp.position.y, sp.position.z).project(camera3d);
+      var nd = _proj2.x >= _proj.x ? 1 : -1;
+      if (nd !== cr.dir) { cr.dir = nd; sp.material.map = nd > 0 ? cr.texR : cr.texL; }
+    }
+    // Emphasis: hovered creature, creatures near the linked depth, or in the hovered zone
+    var target = 1;
+    if (linkCrit) target = linkCrit === c.id ? 1.6 : 0.3;
+    else if (link != null) target = Math.abs(f - depthToColFrac(link, zt)) < 0.06 ? 1.5 : 0.35;
+    else if (hp > 0) target = (zi + 1) === hp ? 1.3 : 0.3;
+    cr.hl += (target - cr.hl) * 0.12;
+    var base = state.isDark ? 0.82 : 0.78;
+    sp.material.opacity = Math.min(1, base * Math.min(1, cr.hl)) * cr.vis * Math.max(layerMul3D('zones'), 0.6);
+    var s = cr.size * (1 + Math.max(0, cr.hl - 1) * 0.25);
+    sp.scale.set(s, s / 2, 1);
+    cr.glows.forEach(function (gs, gi) {
+      var gp = gs.userData.gp, lx = (gp[0] / 256 - 0.5) * s, ly = (0.5 - gp[1] / 128) * s / 2;
+      if (cr.dir < 0) lx = -lx;
+      // place the glow in the sprite's screen-aligned plane
+      var right = new THREE.Vector3().setFromMatrixColumn(camera3d.matrixWorld, 0);
+      gs.position.copy(sp.position).addScaledVector(right, lx); gs.position.y += ly;
+      var pulse = 0.6 + 0.4 * Math.sin(clock3D * 2.2 + gi + cr.ph);
+      var gsz = 0.07 + 0.03 * pulse;
+      gs.scale.set(gsz, gsz, 1);
+      gs.material.opacity = (state.showOverlay ? 0.95 : 0.45) * pulse * cr.vis * Math.min(1, cr.hl) * layerMul3D('biolum');
+    });
+  });
+}
 
-function initSofar3D() {
-  sofarGroup = new THREE.Group();
-  scene3d.add(sofarGroup);
-  var pH = puckLayerData.totalH;
-  var pR = puckLayerData.radius;
-  var ringCount = 10;
-  for (var i = 0; i < ringCount; i++) {
-    var frac = (i + 0.5) / ringCount;
-    // Sound speed: fast at top, slow at ~18% depth (channel axis), fast again at bottom
-    var channelAxis = 0.18;
-    var dist = Math.abs(frac - channelAxis);
-    var speedNorm = 0.25 + Math.min(dist * 2.2, 0.75);
-    var geo = new THREE.RingGeometry(pR * 1.02, pR * 1.02 + 0.008, 48);
-    var mat = new THREE.MeshBasicMaterial({
-      color: 0xFFC864, transparent: true, opacity: 0, side: THREE.DoubleSide
-    });
-    var ring = new THREE.Mesh(geo, mat);
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = pH * (1 - frac);
-    sofarGroup.add(ring);
-    sofarRings3D.push({
-      mesh: ring,
-      baseY: pH * (1 - frac),
-      speedNorm: speedNorm,
-      frac: frac,
-      phase: Math.random() * Math.PI * 2
-    });
+// ---------- HTML overlay: depth ticks, zone names, creature labels, cursor tag ----------
+function buildOverlay3D() {
+  var ov = document.createElement('div'); ov.className = 'slice-overlay';
+  puck3dContainer.appendChild(ov);
+  S3.ov = ov;
+  S3.ticks = []; S3.zoneLbls = []; S3.critLbls = {};
+  for (var i = 0; i < 6; i++) { var t = document.createElement('div'); t.className = 's3-tick'; ov.appendChild(t); S3.ticks.push(t); }
+  for (var z = 0; z < 5; z++) { var zl = document.createElement('div'); zl.className = 's3-zone'; ov.appendChild(zl); S3.zoneLbls.push(zl); }
+  S3.tag = document.createElement('div'); S3.tag.className = 's3-tag'; ov.appendChild(S3.tag);
+  S3.card = document.createElement('div'); S3.card.className = 's3-card'; ov.appendChild(S3.card);
+  CREATURES.forEach(function (c) { var l = document.createElement('div'); l.className = 's3-crit'; l.textContent = c.name; ov.appendChild(l); S3.critLbls[c.id] = l; });
+
+  var bar = document.createElement('div'); bar.className = 'slice-bar';
+  bar.innerHTML = '<button class="slice-btn" id="sliceExplode" aria-pressed="false" data-tooltip="Pull the five zones apart to see each layer on its own."><span class="material-symbols-outlined">unfold_more</span><span class="lbl">Separate layers</span></button>';
+  puck3dContainer.appendChild(bar);
+  var btn = bar.querySelector('#sliceExplode');
+  btn.addEventListener('click', function () {
+    S3.explodeTarget = S3.explodeTarget ? 0 : 1;
+    btn.setAttribute('aria-pressed', S3.explodeTarget ? 'true' : 'false');
+    btn.querySelector('.lbl').textContent = S3.explodeTarget ? 'Join layers' : 'Separate layers';
+    btn.querySelector('.material-symbols-outlined').textContent = S3.explodeTarget ? 'unfold_less' : 'unfold_more';
+  });
+  var hint = puck3dContainer.querySelector('.rotate-hint');
+  if (hint) hint.innerHTML = '<span class="material-symbols-outlined">3d_rotation</span>Drag to orbit &middot; animals not to scale';
+}
+
+function toScreen(v, w, h) {
+  _proj.copy(v).project(camera3d);
+  return { x: (_proj.x * 0.5 + 0.5) * w, y: (-_proj.y * 0.5 + 0.5) * h, behind: _proj.z > 1 };
+}
+function fmtM(z) { return z >= 1000 ? (z / 1000).toFixed(z % 1000 ? 1 : 0) + ' km' : Math.round(z) + ' m'; }
+
+function updateOverlay3D() {
+  var w = puck3dContainer.clientWidth, h = puck3dContainer.clientHeight;
+  var zt = S3.zt, mode = state.activeMode, cfg = modeConfigs[mode], hp = state.hoveredPhase;
+  var small = w < 300;
+  S3.ov.classList.toggle('small', small);
+  // Choose the vertical edges that sit leftmost / rightmost on screen right now
+  var corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]], v = new THREE.Vector3();
+  var midY = S3.H / 2, best = { l: null, r: null, lx: Infinity, rx: -Infinity };
+  corners.forEach(function (c) {
+    v.set(c[0] * SLICE_W / 2, midY, c[1] * SLICE_D / 2);
+    var p = toScreen(v, w, h);
+    if (p.x < best.lx) { best.lx = p.x; best.l = c; }
+    if (p.x > best.rx) { best.rx = p.x; best.r = c; }
+  });
+  var off = new THREE.Vector3();
+  // Depth ticks at zone boundaries, on the left edge
+  for (var i = 0; i < 6; i++) {
+    var el = S3.ticks[i];
+    var zi = Math.min(i, 4), f = zt.f[i];
+    peelOffset(zi, off);
+    var yTop = i < 5 ? yAtFrac(f, zi) : yAtFrac(1, 4);
+    v.set(best.l[0] * SLICE_W / 2 + off.x, yTop, best.l[1] * SLICE_D / 2 + off.z);
+    var p = toScreen(v, w, h);
+    el.style.transform = 'translate(' + (p.x - 6).toFixed(1) + 'px,' + (p.y - 6).toFixed(1) + 'px) translateX(-100%)';
+    el.textContent = i === 0 ? 'Surface' : fmtM(zt.d[i]);
+    var lit = hp > 0 && (i === hp - 1 || i === hp);
+    el.style.opacity = small ? 0 : (hp > 0 ? (lit ? 1 : 0.35) : 0.8);
+  }
+  // Zone names on the right edge, at mid-height of each layer
+  for (var z = 0; z < 5; z++) {
+    var zl = S3.zoneLbls[z];
+    peelOffset(z, off);
+    var fm = (zt.f[z] + zt.f[z + 1]) / 2;
+    v.set(best.r[0] * SLICE_W / 2 + off.x, yAtFrac(fm, z), best.r[1] * SLICE_D / 2 + off.z);
+    var q = toScreen(v, w, h);
+    zl.style.transform = 'translate(' + (q.x + 8).toFixed(1) + 'px,' + (q.y - 7).toFixed(1) + 'px)';
+    zl.innerHTML = '<b>' + cfg.zoneNames[z] + '</b>';
+    var show = (S3.explode > 0.5 || hp === z + 1) && !small && (zt.f[z + 1] - zt.f[z]) > 0.035;
+    zl.style.opacity = show ? (hp > 0 && hp !== z + 1 ? 0.35 : 1) : 0;
+  }
+  // Creature labels: hovered creature, near the linked depth, or in the hovered zone
+  var visible = {};
+  S3.critters.forEach(function (cr) {
+    if (!cr.sprite.visible || visible[cr.c.id]) return;
+    visible[cr.c.id] = cr;
+  });
+  var placed = [];
+  CREATURES.forEach(function (c) {
+    var l = S3.critLbls[c.id], cr = visible[c.id];
+    if (!cr || small) { l.style.opacity = 0; return; }
+    var show = cr.hl > 1.15 && cr.vis > 0.5 && (!S3.hover || S3.hover.kind !== 'critter' || S3.hover.cr.c.id !== c.id);
+    var p = toScreen(cr.sprite.position, w, h);
+    var lw = c.name.length * 5.6 + 12, ly = p.y - cr.size * h * 0.11 - 14;
+    if (show) {
+      // nudge up past labels already placed this frame so names never overprint
+      for (var guard = 0; guard < 6; guard++) {
+        var clash = placed.some(function (o) { return Math.abs(o.x - p.x) < (o.w + lw) / 2 && Math.abs(o.y - ly) < 15; });
+        if (!clash) break;
+        ly -= 15;
+      }
+      placed.push({ x: p.x, y: ly, w: lw });
+    }
+    l.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + ly.toFixed(1) + 'px) translateX(-50%)';
+    l.style.opacity = show ? 1 : 0;
+  });
+  // Depth cursor tag
+  if (S3.cursor.visible && state.linkDepth != null) {
+    v.copy(S3.cursor.position); v.x += best.r[0] * SLICE_W * 0.52; v.z += best.r[1] * SLICE_D * 0.52;
+    var r = toScreen(v, w, h);
+    S3.tag.style.transform = 'translate(' + (r.x + 8).toFixed(1) + 'px,' + (r.y - 9).toFixed(1) + 'px)';
+    S3.tag.textContent = Math.round(state.linkDepth).toLocaleString('en-US') + ' m';
+    S3.tag.style.opacity = 1;
+  } else S3.tag.style.opacity = 0;
+}
+
+// ---------- Theme ----------
+function applySliceTheme(force) {
+  var key = state.palette + '|' + state.isDark;
+  if (!force && key === S3.themeKey) return;
+  S3.themeKey = key;
+  var base = t3('baseColors'), sat = t3('saturatedColors'), dark = state.isDark;
+  S3.layers.forEach(function (L, i) {
+    L.mesh.material.color.setHex(dark ? base[i] : sat[i]);
+    L.line.material.color.setHex(dark ? sat[Math.max(0, i - 1)] : base[i]);
+  });
+  S3.surface.material.color.setHex(dark ? sat[0] : base[0]);
+  S3.floor.material.color.setHex(dark ? 0x1c2630 : 0xa9b7c2);
+  var ink = dark ? 0xd8e8f4 : 0x14324a;
+  S3.critters.forEach(function (cr) { cr.sprite.material.color.setHex(cr.c.colored ? 0xffffff : ink); });
+  var bio = t3('crema');
+  S3.bio.pts.material.uniforms.uColor.value.setHex(bio);
+  S3.bio.pts.material.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
+  S3.critters.forEach(function (cr) { cr.glows.forEach(function (gs) { gs.material.color.setHex(dark ? bio : 0x00a070); gs.material.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending; }); });
+  S3.snow.pts.material.uniforms.uColor.value.setHex(dark ? 0xdde8f5 : 0x4a6a84);
+  S3.cur.pts.material.uniforms.uColor.value.setHex(t3('tube'));
+  S3.cur.pts.material.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
+  S3.mig.pts.material.uniforms.uColor.value.setHex(dark ? 0xa58cff : 0x6a4fd0);
+  S3.mig.pts.material.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
+  S3.plume.pts.material.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
+  S3.plume.pts.material.uniforms.uColor.value.setHex(dark ? 0xffb070 : 0x8a5a3a);
+  var heat = canvasRGB('heat');
+  S3.shafts.forEach(function (m) { m.material.color.setHex(dark ? heat : 0xfff2c0); m.material.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending; });
+  var cur = dark ? 0xffffff : canvasRGB('primary');
+  S3.cursorLine.material.color.setHex(cur); S3.cursorFill.material.color.setHex(cur);
+}
+
+// ---------- Per-frame layout ----------
+function updateSliceLayout() {
+  var zt = zoneTable();
+  S3.zt = zt;
+  S3.H += (sliceTargetHeight() - S3.H) * 0.08;
+  S3.explode += (S3.explodeTarget - S3.explode) * 0.08;
+  // camera direction in the xz plane, for peeling layers toward the viewer
+  S3.camDir.set(Math.sin(orbitTheta), 0, Math.cos(orbitTheta)).normalize();
+  var hp = state.hoveredPhase, hl = state.highlightedLayer, dark = state.isDark;
+  var zm = Math.max(layerMul3D('zones'), layerMul3D('pressure'));
+  var fillOps = dark ? [0.26, 0.26, 0.28, 0.30, 0.34] : [0.11, 0.13, 0.15, 0.18, 0.21];
+  var off = new THREE.Vector3();
+  for (var i = 0; i < 5; i++) {
+    var L = S3.layers[i];
+    var peelT = hp === i + 1 && !isDragging3D ? 1 : 0;
+    S3.peel[i] += (peelT - S3.peel[i]) * 0.1;
+    var h = Math.max(0.001, S3.H * (zt.f[i + 1] - zt.f[i]));
+    var yTop = yAtFrac(zt.f[i], i);
+    peelOffset(i, off);
+    L.group.position.set(off.x, yTop - h / 2, off.z);
+    L.mesh.scale.y = h; L.line.scale.y = h;
+    L.mesh.visible = L.line.visible = h > 0.004;
+    var focus = hp > 0 ? (hp === i + 1 ? 1.5 : 0.35) : 1;
+    L.mesh.material.opacity = fillOps[i] * focus * zm;
+    L.line.material.opacity = (dark ? 0.55 : 0.6) * Math.min(1.4, focus) * zm;
+    var lightBoost = (i === 0 && state.showHeatmap) ? (hl === 'light' ? 0.35 : 0.16) : 0;
+    L.mesh.material.emissive.setHex(dark ? canvasRGB('heat') : 0xfff4d0);
+    L.mesh.material.emissiveIntensity = lightBoost + (hp === i + 1 ? 0.08 : 0);
+  }
+  // surface follows zone 1; floor follows zone 5
+  peelOffset(0, off); updateSurface(clock3D, off);
+  S3.surface.material.opacity = (dark ? 0.55 : 0.6) * (hp > 1 ? 0.5 : 1);
+  peelOffset(4, off);
+  S3.floor.position.set(off.x, yAtFrac(1, 4) + 0.001, off.z);
+  S3.floor.material.opacity = (dark ? 0.85 : 0.6) * (hp > 0 && hp !== 5 ? 0.45 : 1);
+  // light shafts reach through the sunlit zone
+  var lm = layerMul3D('light');
+  peelOffset(0, off);
+  var yS = yAtFrac(0, 0), yE = yAtFrac(zt.f[1] * 0.999, 0);
+  S3.shafts.forEach(function (m, k) {
+    m.visible = state.showHeatmap;
+    if (!m.visible) return;
+    var d = m.userData, len = (yS - yE) * d.len;
+    m.scale.set(d.w, len, 1);
+    m.position.set(d.x + Math.sin(clock3D * 0.3 + d.ph) * 0.05 + off.x, yS - len / 2, d.z + off.z);
+    m.rotation.set(0, orbitTheta, Math.sin(clock3D * 0.25 + d.ph) * 0.06);
+    m.material.opacity = (dark ? 0.16 : 0.32) * (0.75 + 0.25 * Math.sin(clock3D * 0.9 + d.ph)) * lm * (hp > 1 ? 0.4 : 1);
+  });
+  // ice
+  S3.ice.visible = state.activeMode === 'polar';
+  if (S3.ice.visible) {
+    peelOffset(0, off);
+    S3.ice.children.forEach(function (m) { m.position.y = yS + 0.02 + Math.sin(clock3D * 0.8 + m.userData.ph) * 0.006; });
+    S3.ice.position.set(off.x, 0, off.z);
+  }
+  updateRidge3D(off);
+  updateSofar3D(off);
+  // linked depth cursor
+  var showCur = state.linkDepth != null;
+  S3.cursor.visible = showCur;
+  if (showCur) {
+    var cf = depthToColFrac(state.linkDepth, zt), czi = zoneIndexOfFrac(cf, zt);
+    peelOffset(czi, off);
+    S3.cursor.position.set(off.x, yAtFrac(cf, czi), off.z);
+    S3.cursorFill.material.opacity = state.linkSource === '2d' ? 0.16 : 0.1;
   }
 }
 
-function updateSofar3D() {
-  if (!state.showSofar) {
-    sofarRings3D.forEach(function(r) { r.mesh.visible = false; });
-    return;
-  }
-  sofarRings3D.forEach(function(r) {
-    r.mesh.visible = true;
-    // Pulsing scale based on speed — faster speed = faster pulse, larger amplitude
-    var pulseSpeed = r.speedNorm * 3.0;
-    var pulse = Math.sin(clock3D * pulseSpeed + r.phase) * 0.5 + 0.5;
-    var scale = 1.0 + pulse * r.speedNorm * 0.15;
-    r.mesh.scale.set(scale, scale, 1);
-    // Brighter near channel axis (slow = more visible)
-    var baseAlpha = 0.12 + (1 - r.speedNorm) * 0.30;
-    r.mesh.material.opacity = baseAlpha * (0.6 + pulse * 0.4);
-  });
+// ---------- Camera ----------
+function updateCamera3D() {
+  var totalH = S3.H + 4 * SLICE_GAP * S3.explode;
+  var aspect = camera3d.aspect || 0.8;
+  var halfFov = THREE.MathUtils.degToRad(camera3d.fov / 2);
+  // fit the block's height, and its diagonal width, inside the view
+  var fitH = (totalH * 0.66) / Math.tan(halfFov);
+  var fitW = (Math.hypot(SLICE_W, SLICE_D) * 0.66) / (Math.tan(halfFov) * aspect);
+  var dist = Math.max(fitH, fitW) * orbitRadius;
+  var lookY = S3.H / 2 - 0.08;
+  camera3d.position.set(dist * Math.sin(orbitPhi) * Math.sin(orbitTheta), lookY + dist * Math.cos(orbitPhi), dist * Math.sin(orbitPhi) * Math.cos(orbitTheta));
+  camera3d.lookAt(0, lookY, 0);
+  camera3d.updateMatrixWorld();
 }
 
 function updateIdleRotation() {
-  if (isDragging3D) { lastDragTime = clock3D; return; }
-  var timeSinceDrag = clock3D - lastDragTime;
-  if (timeSinceDrag < 2.0) return;
-  var easeIn = Math.min(1, (timeSinceDrag - 2.0) / 1.5);
-  orbitTheta += (Math.PI * 2) / (30 * 60) * easeIn;
-}
-
-function updateHighlight3D() {
-  var hl = state.highlightedLayer;
-  function layerMul(name) { return !hl ? 1.0 : (hl === name ? 1.4 : 0.08); }
-  var puckMul = Math.max(layerMul('pressure'), layerMul('zones'));
-  puckMeshes.forEach(function(m) { m.material.opacity = m.userData.baseOpacity * puckMul; });
-  puckWires.forEach(function(m) {
-    m.material.opacity = m.userData.baseOpacity * puckMul;
-    if (hl === 'pressure') m.material.color.setHex(t3('wireHighlight'));
-  });
-  if (showerScreen) showerScreen.material.opacity = showerScreen.userData.baseOpacity * puckMul;
-  var flowMul = layerMul('snow');
-  waterParticles3D.forEach(function(p) {
-    if (p.active) p.mesh.material.opacity = Math.min(1, p.mesh.material.opacity * Math.max(flowMul, layerMul('pressure')));
-  });
-  var chanMul = layerMul('currents');
-  channelingLines.forEach(function(tube) { tube.material.opacity = tube.userData.baseOpacity * chanMul; });
-  if (cremaMesh3D && cremaMesh3D.visible !== false) {
-    var bMul = layerMul('biolum');
-    cremaMesh3D.material.opacity = cremaMesh3D.userData.baseOpacity * bMul;
-    cremaMesh3D.material.emissiveIntensity = cremaMesh3D.userData.baseEmissive * bMul;
-  }
-  if (hl === 'light' && state.showHeatmap) {
-    puckMeshes.forEach(function(m) { m.material.emissiveIntensity = (m.material.emissiveIntensity || 0) * 1.8; });
-  } else if (hl && hl !== 'light') {
-    puckMeshes.forEach(function(m) { m.material.emissiveIntensity = (m.material.emissiveIntensity || 0) * 0.1; });
-  }
-  if (groundGrid) groundGrid.material.opacity = hl ? (state.isDark ? 0.03 : 0.04) : (state.isDark ? 0.10 : 0.13);
-}
-
-function updatePuck3D() {
-  if (!scene3d) return;
-  var delta = Math.abs(state.currentLevel - lastPuckLevel);
-  var modeChanged = state.activeMode !== lastPuckMode;
-  if (delta > 0.01 || modeChanged) { createPuckLayers(state.currentLevel, state.activeMode); updatePuck3DTheme(true); }
-}
-
-function updatePuck3DTheme(force) {
-  if (!scene3d) return;
-  if (!force && state.isDark === lastPuckThemeDark) return;
-  lastPuckThemeDark = state.isDark;
-  var themeBaseColors = t3('baseColors');
-  var wireOps = [0.30, 0.24, 0.18, 0.14, 0.10];
-  puckWires.forEach(function(m, i) {
-    if (i < themeBaseColors.length) m.material.color.setHex(themeBaseColors[i]);
-    m.material.opacity = state.isDark ? wireOps[Math.min(i, wireOps.length-1)] * 0.85 : wireOps[Math.min(i, wireOps.length-1)];
-  });
-  if (groundGrid) {
-    groundGrid.material.opacity = state.isDark ? 0.10 : 0.13;
-    groundGrid.material.color = new THREE.Color(t3('grid'));
-  }
-  rebuildChannelingLines();
+  if (isDragging3D || pointerIn3D) { lastDragTime = clock3D; return; }
+  var since = clock3D - lastDragTime;
+  if (since < 2.5) return;
+  var easeIn = Math.min(1, (since - 2.5) / 2);
+  orbitTheta += (Math.PI * 2) / (80 * 60) * easeIn;
 }
 
 function resize3D() {
@@ -3009,46 +3617,110 @@ function resize3D() {
   camera3d.updateProjectionMatrix();
 }
 
-function setupDragControls() {
-  var el = renderer3d.domElement;
-  el.addEventListener('mousedown', function(e) { isDragging3D = true; dragStart3D.x = e.clientX; dragStart3D.y = e.clientY; });
-  window.addEventListener('mousemove', function(e) {
-    if (!isDragging3D) return;
-    orbitTheta -= (e.clientX - dragStart3D.x) * 0.008;
-    orbitPhi = Math.max(0.15, Math.min(1.45, orbitPhi - (e.clientY - dragStart3D.y) * 0.008));
-    dragStart3D.x = e.clientX; dragStart3D.y = e.clientY;
-  });
-  window.addEventListener('mouseup', function() { isDragging3D = false; });
-  el.addEventListener('touchstart', function(e) {
-    if (e.touches.length === 1) { isDragging3D = true; dragStart3D.x = e.touches[0].clientX; dragStart3D.y = e.touches[0].clientY; }
-  }, { passive: true });
-  el.addEventListener('touchmove', function(e) {
-    if (!isDragging3D || e.touches.length !== 1) return;
-    orbitTheta -= (e.touches[0].clientX - dragStart3D.x) * 0.008;
-    orbitPhi = Math.max(0.15, Math.min(1.45, orbitPhi - (e.touches[0].clientY - dragStart3D.y) * 0.008));
-    dragStart3D.x = e.touches[0].clientX; dragStart3D.y = e.touches[0].clientY;
-  }, { passive: true });
-  el.addEventListener('touchend', function() { isDragging3D = false; }, { passive: true });
-  el.addEventListener('wheel', function(e) { e.preventDefault(); orbitRadius = Math.max(5, Math.min(25, orbitRadius + e.deltaY * 0.01)); }, { passive: false });
+// ---------- Picking: hover a layer to read its depth, hover an animal ----------
+function pick3D(clientX, clientY) {
+  var r = renderer3d.domElement.getBoundingClientRect();
+  S3.mouse.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+  S3.ray.setFromCamera(S3.mouse, camera3d);
+  var sprites = S3.critters.filter(function (cr) { return cr.sprite.visible && cr.vis > 0.5; }).map(function (cr) { return cr.sprite; });
+  var hit = S3.ray.intersectObjects(sprites, false);
+  if (hit.length) {
+    // sprite bounds are generous; accept the nearest one
+    return { kind: 'critter', cr: hit[0].object.userData.critter };
+  }
+  var meshes = S3.layers.filter(function (L) { return L.mesh.visible; }).map(function (L) { return L.mesh; });
+  var lh = S3.ray.intersectObjects(meshes, false);
+  if (lh.length) {
+    var zone = lh[0].object.userData.zone, i = zone - 1, zt = S3.zt;
+    var yTop = yAtFrac(zt.f[i], i);
+    var f = zt.f[i] + (yTop - lh[0].point.y) / S3.H;
+    f = Math.max(zt.f[i], Math.min(zt.f[i + 1], f));
+    return { kind: 'layer', zone: zone, depth: colFracToDepth(f, zt) };
+  }
+  return null;
 }
 
-function updateCamera3D() {
-  var bcfg = modeConfigs[state.activeMode];
-  var lookY = bcfg.puck3d.height * 0.45;
-  var lookTarget = new THREE.Vector3(0, lookY, 0);
-  camera3d.position.x = lookTarget.x + orbitRadius * Math.sin(orbitPhi) * Math.sin(orbitTheta);
-  camera3d.position.y = lookTarget.y + orbitRadius * Math.cos(orbitPhi);
-  camera3d.position.z = lookTarget.z + orbitRadius * Math.sin(orbitPhi) * Math.cos(orbitTheta);
-  camera3d.lookAt(lookTarget);
+function setHover3D(h, e) {
+  S3.hover = h;
+  var card = S3.card;
+  if (!h) {
+    if (state.linkSource === '3d') { state.linkDepth = null; state.linkCritter = null; state.linkSource = null; state.hoveredPhase = 0; }
+    card.classList.remove('visible');
+    renderer3d.domElement.style.cursor = '';
+    return;
+  }
+  state.linkSource = '3d';
+  if (h.kind === 'critter') {
+    var c = h.cr.c, d = Math.round(creatureDepth(c));
+    state.linkCritter = c.id; state.linkDepth = null;
+    state.hoveredPhase = zoneOfDepth(d);
+    card.innerHTML = '<div class="s3-card-name">' + c.name + '</div><div class="s3-card-depth">~' + d.toLocaleString('en-US') + ' m &middot; ' + modeConfigs[state.activeMode].zoneNames[zoneOfDepth(d) - 1] + '</div><div class="s3-card-fact">' + c.fact + '</div>';
+    renderer3d.domElement.style.cursor = 'pointer';
+  } else {
+    state.linkCritter = null; state.linkDepth = h.depth; state.hoveredPhase = h.zone;
+    card.innerHTML = '<div class="s3-card-name">' + modeConfigs[state.activeMode].zoneNames[h.zone - 1] + '</div><div class="s3-card-depth">' + Math.round(h.depth).toLocaleString('en-US') + ' m &middot; full readout on the chart</div><div class="s3-card-fact">Click for the zone inspector</div>';
+    renderer3d.domElement.style.cursor = 'pointer';
+  }
+  var r = puck3dContainer.getBoundingClientRect();
+  var x = e.clientX - r.left + 14, y = e.clientY - r.top + 14;
+  if (x + 220 > r.width) x = e.clientX - r.left - 234;
+  card.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+  card.classList.add('visible');
+}
+
+function setupDragControls() {
+  var el = renderer3d.domElement;
+  el.addEventListener('mousedown', function (e) { isDragging3D = true; dragDist3D = 0; dragStart3D.x = e.clientX; dragStart3D.y = e.clientY; });
+  window.addEventListener('mousemove', function (e) {
+    if (!isDragging3D) return;
+    var dx = e.clientX - dragStart3D.x, dy = e.clientY - dragStart3D.y;
+    dragDist3D += Math.abs(dx) + Math.abs(dy);
+    orbitTheta -= dx * 0.008;
+    orbitPhi = Math.max(0.35, Math.min(1.5, orbitPhi - dy * 0.006));
+    dragStart3D.x = e.clientX; dragStart3D.y = e.clientY;
+    if (dragDist3D > 4 && S3.hover) setHover3D(null);
+  });
+  window.addEventListener('mouseup', function () { isDragging3D = false; });
+  el.addEventListener('mousemove', function (e) {
+    if (isDragging3D || (typeof tour !== 'undefined' && tour.active)) return;
+    setHover3D(pick3D(e.clientX, e.clientY), e);
+  });
+  el.addEventListener('mouseenter', function () { pointerIn3D = true; });
+  el.addEventListener('mouseleave', function () { pointerIn3D = false; if (!isDragging3D) setHover3D(null); });
+  el.addEventListener('click', function (e) {
+    if (dragDist3D > 4 || (typeof tour !== 'undefined' && tour.active)) return;
+    var h = pick3D(e.clientX, e.clientY);
+    if (h && window.oceanLab) {
+      var zone = h.kind === 'layer' ? h.zone : zoneOfDepth(creatureDepth(h.cr.c));
+      setHover3D(null);
+      window.oceanLab.openInspector(zone);
+    }
+  });
+  el.addEventListener('dblclick', function () { orbitTheta = 0.62; orbitPhi = 1.2; orbitRadius = 1; });
+  el.addEventListener('touchstart', function (e) {
+    if (e.touches.length === 1) { isDragging3D = true; dragStart3D.x = e.touches[0].clientX; dragStart3D.y = e.touches[0].clientY; }
+  }, { passive: true });
+  el.addEventListener('touchmove', function (e) {
+    if (!isDragging3D || e.touches.length !== 1) return;
+    orbitTheta -= (e.touches[0].clientX - dragStart3D.x) * 0.008;
+    orbitPhi = Math.max(0.35, Math.min(1.5, orbitPhi - (e.touches[0].clientY - dragStart3D.y) * 0.006));
+    dragStart3D.x = e.touches[0].clientX; dragStart3D.y = e.touches[0].clientY;
+  }, { passive: true });
+  el.addEventListener('touchend', function () { isDragging3D = false; }, { passive: true });
+  el.addEventListener('wheel', function (e) { e.preventDefault(); orbitRadius = Math.max(0.6, Math.min(1.6, orbitRadius + e.deltaY * 0.001)); }, { passive: false });
 }
 
 function animate3D() {
   requestAnimationFrame(animate3D);
   if (!renderer3d) return;
   clock3D += 1 / 60;
-  updateIdleRotation(); updateCamera3D(); updatePuck3D(); updatePuck3DTheme();
-  updateSaturationAnimation(); updateWaterParticles3D(); updateCrema3D();
-  updateChannelingVisibility(); updateTemperatureGlow(); updateHighlight3D(); updateMigration3D(); updateSofar3D();
+  updateIdleRotation();
+  updateCamera3D();
+  updateSliceLayout();
+  applySliceTheme();
+  updateParticles3D();
+  updateCreatures3D();
+  updateOverlay3D();
   renderer3d.render(scene3d, camera3d);
 }
 
@@ -3273,6 +3945,14 @@ function drawColumnFallback() {
       var mx = cx + (m.x * 2 - 1) * rx * 0.75 + Math.sin(f.t * 0.5 + m.phase) * 3;
       ctx.beginPath(); ctx.arc(mx, yAt(1 - m.y), 1.8, 0, Math.PI * 2); ctx.fill();
     });
+  }
+
+  // Linked depth from the flat chart
+  if (state.linkDepth != null) {
+    var lyy = yAt(depthToColFrac(state.linkDepth));
+    ctx.strokeStyle = dark ? 'rgba(255,255,255,0.85)' : hexA(t3('grid'), 0.9);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.ellipse(cx, lyy, rx * 1.03, ry * 1.03, 0, 0, Math.PI * 2); ctx.stroke();
   }
 
   ctx.restore();
