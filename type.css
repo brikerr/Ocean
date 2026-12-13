@@ -3,9 +3,13 @@
    One type scale, one content column, one left edge.
    ============================================================ */
 :root {
-  /* Grid: one 1240px column, one gutter, so every section shares a left edge */
-  --grid-max: 1240px;
-  --gutter: clamp(20px, 3vw, 28px);
+  /* Grid: one wide column, one gutter, so every section shares a left edge.
+     1600px lets the water, the atlas and the instruments use a big screen the way the
+     sister sites do; running text keeps its own measure (ledes 560-640px) inside it. */
+  --grid-max: 1600px;
+  --gutter: clamp(20px, 3vw, 48px);
+  /* Chrome (guided tour, sound) sits in the screen corners, not on the content column */
+  --corner: clamp(12px, 1.6vw, 28px);
   --edge: max(var(--gutter), calc((100vw - var(--grid-max)) / 2 + var(--gutter)));
 
   /* Type scale */
@@ -129,6 +133,8 @@ body:not(.tour-active) .info-blurb { display: none !important; }
 
 /* ---------- Atlas ---------- */
 .at-hudwrap { max-width: var(--grid-max); padding: 0 var(--gutter); }
+.at-head { max-width: var(--grid-max); padding: 0 var(--gutter) 28px; }
+.at-track { max-width: var(--grid-max); }
 .at-zoneblock { left: var(--gutter); }
 .at-zn { color: var(--l-muted); }
 .at-znick { font-style: italic; font-size: var(--t-display-m); }
