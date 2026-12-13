@@ -1784,27 +1784,48 @@ document.getElementById('modeToggle').addEventListener('click', function(e) {
 });
 
 var tooltipEl = document.getElementById('tooltip');
-var ttTimeout;
-document.querySelectorAll('[data-tooltip]').forEach(function(el) {
-  el.addEventListener('mouseenter', function() {
+var ttTimeout, ttAnchor = null;
+var canHover = window.matchMedia('(hover: hover)');
+// Delegated, so controls built later (the 3D "Separate layers" button) get tooltips too.
+// Mouse hover only where the device can hover; keyboard focus shows them as well; Esc,
+// scrolling or a tap elsewhere hides them.
+function showTip(el, delay) {
+  clearTimeout(ttTimeout); ttAnchor = el;
+  tooltipEl.classList.remove('visible');
+  ttTimeout = setTimeout(function() {
+    if (ttAnchor !== el || !el.isConnected) return;
     tooltipEl.textContent = el.dataset.tooltip;
-    ttTimeout = setTimeout(function() {
-      var r = el.getBoundingClientRect();
-      var tw = 260;
-      var left = r.left + r.width / 2 - tw / 2;
-      left = Math.max(8, Math.min(left, window.innerWidth - tw - 8));
-      var showAbove = el.dataset.legend || el.closest('.controls');
-      if (showAbove) {
-        tooltipEl.style.top = (r.top - 10) + 'px'; tooltipEl.style.transform = 'translateY(-100%)';
-      } else {
-        tooltipEl.style.top = (r.bottom + 10) + 'px'; tooltipEl.style.transform = '';
-      }
-      tooltipEl.style.left = left + 'px'; tooltipEl.classList.add('visible');
-    }, 300);
-  });
-  el.addEventListener('mouseleave', function() {
-    clearTimeout(ttTimeout); tooltipEl.classList.remove('visible'); tooltipEl.style.transform = '';
-  });
+    var r = el.getBoundingClientRect();
+    var tw = 260;
+    var left = r.left + r.width / 2 - tw / 2;
+    left = Math.max(8, Math.min(left, window.innerWidth - tw - 8));
+    var showAbove = el.dataset.legend || el.closest('.controls');
+    if (showAbove) {
+      tooltipEl.style.top = (r.top - 10) + 'px'; tooltipEl.style.transform = 'translateY(-100%)';
+    } else {
+      tooltipEl.style.top = (r.bottom + 10) + 'px'; tooltipEl.style.transform = '';
+    }
+    tooltipEl.style.left = left + 'px'; tooltipEl.classList.add('visible');
+  }, delay);
+}
+function hideTip() {
+  clearTimeout(ttTimeout); ttAnchor = null; tooltipEl.classList.remove('visible'); tooltipEl.style.transform = '';
+}
+function tipTarget(e) { return e.target && e.target.closest ? e.target.closest('[data-tooltip]') : null; }
+document.addEventListener('mouseover', function(e) {
+  if (!canHover.matches) return;
+  var el = tipTarget(e);
+  if (el && el !== ttAnchor) showTip(el, 300);
+});
+document.addEventListener('mouseout', function(e) {
+  var el = tipTarget(e);
+  if (!el || el !== ttAnchor || (e.relatedTarget && el.contains(e.relatedTarget))) return;
+  hideTip();
+});
+document.addEventListener('focusin', function(e) {
+  var el = tipTarget(e); if (!el) return;
+  var kb = true; try { kb = el.matches(':focus-visible'); } catch (err) {}
+  if (kb) showTip(el, 0);
 });
 
 var legendItems = document.querySelectorAll('[data-legend]');
@@ -1815,7 +1836,7 @@ legendItems.forEach(function(el) {
     legendItems.forEach(function(other) { if (other !== el) other.classList.add('dimmed'); });
   });
   el.addEventListener('mouseleave', function() {
-    if (tour.active) return;
+    if (tour.active || !canHover.matches) return;
     state.highlightedLayer = null;
     legendItems.forEach(function(other) { other.classList.remove('dimmed'); });
   });
@@ -1827,6 +1848,11 @@ legendItems.forEach(function(el) {
 var canvas = document.getElementById('extraction');
 var ctx = canvas.getContext('2d');
 var container = document.getElementById('canvasContainer');
+document.addEventListener('focusout', function(e) { if (ttAnchor && tipTarget(e) === ttAnchor) hideTip(); });
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && ttAnchor) hideTip(); });
+document.addEventListener('pointerdown', function(e) { if (ttAnchor && !ttAnchor.contains(e.target)) hideTip(); }, true);
+// A focused control keeps its tip (re-placed once the scroll settles); hover tips just go
+window.addEventListener('scroll', function() { if (!ttAnchor) return; if (ttAnchor === document.activeElement) showTip(ttAnchor, 150); else hideTip(); }, { passive: true });
 var phaseTooltipEl = document.getElementById('phaseTooltip');
 
 canvas.addEventListener('mousemove', function(e) {
@@ -3830,7 +3856,7 @@ function setupDragControls() {
       var zone = h.kind === 'layer' ? h.zone : zoneOfDepth(creatureDepth(h.cr.c));
       setHover3D(null);
       window.oceanLab.openInspector(zone);
-    }
+    } else if (!h && window.oceanLab) window.oceanLab.closeInspector();
   });
   el.addEventListener('dblclick', function () { orbitTheta = 0.62; orbitPhi = 1.2; orbitRadius = 1; });
   el.addEventListener('touchstart', function (e) {
@@ -3957,7 +3983,7 @@ function buildFallbackOverlay(cv) {
     F.hover = h || null;
   });
   cv.addEventListener('pointerleave', function () { state.hoveredPhase = 0; F.hover = null; cv.style.cursor = 'default'; });
-  cv.addEventListener('click', function (e) { var h = zoneAt(e); if (h && window.oceanLab) oceanLab.openInspector(h.zone); });
+  cv.addEventListener('click', function (e) { var h = zoneAt(e); if (!window.oceanLab) return; if (h) oceanLab.openInspector(h.zone); else oceanLab.closeInspector(); });
 }
 
 function updateFallbackOverlay(g) {
