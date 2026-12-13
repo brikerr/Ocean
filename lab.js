@@ -110,7 +110,7 @@
     { key: 'T', title: 'Temperature', unit: '°C', fmt: function (v) { return fmtNum(v, 1); } },
     { key: 'S', title: 'Salinity', unit: 'psu', fmt: function (v) { return fmtNum(v, 2); } },
     { key: 'O', title: 'Oxygen', unit: 'ml/L', fmt: function (v) { return fmtNum(v, 1); } },
-    { key: 'L', title: 'Light', unit: '% of surface, log', fmt: fmtLight, log: true },
+    { key: 'L', title: 'Light', unit: '% of surface, log', unitShort: '% surf., log', fmt: fmtLight, log: true },
     { key: 'C', title: 'Sound speed', unit: 'm/s', fmt: function (v) { return Math.round(v).toString(); } },
     { key: 'D', title: 'Density', unit: 'σθ kg/m³', fmt: function (v) { return fmtNum(v, 2); } }
   ];
@@ -174,10 +174,11 @@
     var host = document.getElementById('labProfiles');
     if (!host) return;
     var W = host.clientWidth || 900;
-    var narrow = W < 640;
-    var cols = narrow ? 3 : 6, rows = narrow ? 2 : 1;
-    var padL = narrow ? 8 : 118, padR = 8, gap = narrow ? 14 : 30;
-    var headH = 44, footH = 26, plotH = narrow ? 320 : 500;
+    var narrow = W < 640, tiny = W < 480;
+    // Phones: 2 columns x 3 rows, so each panel is wide enough for its labels
+    var cols = tiny ? 2 : narrow ? 3 : 6, rows = Math.ceil(PANELS.length / cols);
+    var padL = narrow ? 8 : 118, padR = 8, gap = narrow ? (tiny ? 18 : 14) : 30;
+    var headH = 44, footH = 26, plotH = tiny ? 280 : narrow ? 320 : 500;
     var cellW = (W - padL - padR - gap * (cols - 1)) / cols;
     var cellH = headH + plotH + footH;
     var H = rows * cellH + (rows - 1) * 22;
@@ -217,7 +218,7 @@
           class: zi % 2 ? 'lab-band alt' : 'lab-band' }, gp);
       }
       // grid + ticks
-      var ticks = p.log ? [-8, -4, 0, 2] : niceTicks(lo, hi, cellW < 110 ? 2 : 3);
+      var ticks = p.log ? [-8, -4, 0, 2] : niceTicks(lo, hi, cellW < (narrow ? 170 : 110) ? 2 : 3);
       // Drop a tick whose label would come within 12 px of the one before it
       var lastR = -Infinity;
       ticks.forEach(function (t) {
@@ -234,7 +235,7 @@
       el('line', { x1: x0, x2: x0 + cellW, y1: py1, y2: py1, class: 'lab-axis' }, gp);
       // header
       txt(p.title, { x: x0, y: y0 + 14, class: 'lab-ptitle' }, gp);
-      txt(p.unit, { x: x0, y: y0 + 28, class: 'lab-punit' }, gp);
+      txt(narrow && p.unitShort ? p.unitShort : p.unit, { x: x0, y: y0 + 28, class: 'lab-punit' }, gp);
 
       // ghost profiles
       ghosts.forEach(function (gh) {
@@ -250,6 +251,10 @@
         var d = cur[f.i], fx = xs(d[p.key]), fy = ys(d.z);
         el('circle', { cx: fx, cy: fy, r: 3.5, class: 'lab-feat' }, gp);
         var right = fx < x0 + cellW * 0.55;
+        // Keep the label inside its panel: flip sides when it would run past the edge
+        var lw = f.label.length * (narrow ? 6.4 : 5.8);
+        if (right && fx + 10 + lw > x0 + cellW + padR && fx - 10 - lw >= x0) right = false;
+        else if (!right && fx - 10 - lw < x0 && fx + 10 + lw <= x0 + cellW + padR) right = true;
         txt(f.label, { x: right ? fx + 10 : fx - 10, y: fy - 5, class: 'lab-flabel', 'text-anchor': right ? 'start' : 'end' }, gp);
         // Label the depth from the finer search the column uses, so both read the same figure
         var fd = featureDepths(mode).filter(function (x) { return x.label === f.label && x.key === f.key; })[0];
@@ -572,7 +577,10 @@
     var wmLabels = [];
     WATER_MASSES.forEach(function (wm) {
       el('circle', { cx: xs(wm.S), cy: ys(wm.T), r: 10, class: 'lab-wm' }, svg);
-      wmLabels.push(txt(wm.name, { x: xs(wm.S) + wm.side * 14, y: ys(wm.T) + 3.5 + (wm.dy || 0), class: 'lab-wmlabel', 'text-anchor': wm.side > 0 ? 'start' : 'end' }, svg));
+      // Flip a label to the other side of its circle when it would run off the chart
+      var side = wm.side, wl = wm.name.length * 5.6, cx = xs(wm.S);
+      if (side > 0 && cx + 14 + wl > W - 2) side = -1; else if (side < 0 && cx - 14 - wl < 2) side = 1;
+      wmLabels.push(txt(wm.name, { x: cx + side * 14, y: ys(wm.T) + 3.5 + (wm.dy || 0), class: 'lab-wmlabel', 'text-anchor': side > 0 ? 'start' : 'end' }, svg));
     });
     // ghost + current curves
     MODES.forEach(function (m) {
@@ -644,6 +652,12 @@
     var box = document.getElementById('inspector');
     if (!box || !zi) return;
     inspector.open = zi; startWatch();
+    var wasOpen = box.classList.contains('open'), prevZone = inspector.shown;
+    // Opened from the keyboard: remember the trigger and move focus into the panel
+    var ae = document.activeElement, kbd = !wasOpen && inspector.kbd && ae && ae !== document.body && !box.contains(ae);
+    var hadFocus = box.contains(ae);
+    if (kbd) inspector.trigger = ae; else if (!wasOpen) inspector.trigger = null;
+    inspector.shown = zi;
     var mode = state.activeMode, cfg = modeConfigs[mode], info = cfg.phaseInfo[zi];
     var st = zoneStats(mode, zi);
     function r(v, d) { var lo = fmtNum(v[0], d), hi = fmtNum(v[1], d); return lo === hi ? lo : lo + '–' + hi; }
@@ -656,25 +670,33 @@
       ['Light at top', fmtLight(st.L[0]), '']
     ];
     box.innerHTML =
-      '<button class="insp-close" aria-label="Close inspector"><span class="material-symbols-outlined">close</span></button>' +
+      '<button class="insp-close" aria-label="Close inspector"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>' +
       '<div class="eyebrow">Zone ' + zi + ' &middot; ' + fmtRange(st.a, st.b).replace(' m', '<span class="u"> m</span>') + '</div>' +
-      '<h3>' + info.title.split(' — ')[0] + '</h3>' +
+      '<h3 id="inspTitle" tabindex="-1">' + info.title.split(' — ')[0] + '</h3>' +
       '<p class="insp-sub">' + (info.title.split(' — ')[1] || '') + ' &middot; ' + MODE_NAMES[mode] + '</p>' +
       '<dl class="insp-metrics">' + rows.map(function (row) {
-        return '<div><dt>' + row[0] + '</dt><dd>' + row[1] + '</dd>' + (row[2] ? '<span class="insp-sparkwrap">' + row[2] + '</span>' : '') + '</div>';
+        return '<div><dt>' + row[0] + '</dt><dd>' + row[1] + (row[2] ? '<span class="insp-sparkwrap" aria-hidden="true">' + row[2] + '</span>' : '') + '</dd></div>';
       }).join('') + '</dl>' +
       '<ul class="insp-items">' + info.items.slice(0, 3).map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' +
-      '<div class="insp-links"><a href="#lab" class="insp-link">Full profiles in the lab <span class="material-symbols-outlined">south</span></a>' +
-      '<a href="#atlas" class="insp-link" data-atlas-depth="' + Math.round(st.a + (st.b - st.a) * 0.25) + '">Who lives here <span class="material-symbols-outlined">north</span></a></div>';
-    box.classList.add('open');
     document.body.classList.add('inspector-open');
     box.querySelector('.insp-close').addEventListener('click', closeInspector);
+    // Announce only the zone title, and only when it changes (not on every redraw)
+    var ann = document.getElementById('inspStatus');
+    if (ann && (!wasOpen || prevZone !== zi)) ann.textContent = 'Inspector: ' + box.querySelector('h3').textContent;
+    if (kbd || hadFocus) box.querySelector('h3').focus({ preventScroll: true });
   }
   function closeInspector() {
     var box = document.getElementById('inspector');
-    inspector.open = 0;
-    if (box) box.classList.remove('open');
+    inspector.open = 0; inspector.shown = 0;
+    if (!box) return;
+    var hadFocus = box.contains(document.activeElement);
+    box.classList.remove('open'); box.inert = true;
     document.body.classList.remove('inspector-open');
+    var t = inspector.trigger; inspector.trigger = null;
+    if (hadFocus) {
+      if (t && t.isConnected && getComputedStyle(t).visibility !== 'hidden') t.focus({ preventScroll: true });
+      else { var c = document.getElementById('canvasContainer'); if (c) { c.tabIndex = -1; c.focus({ preventScroll: true }); } }
+    }
   }
 
   // ============================================================
@@ -710,7 +732,13 @@
       if (state.hoveredPhase > 0) { openInspector(state.hoveredPhase); var pt = document.getElementById('phaseTooltip'); if (pt) pt.classList.remove('visible'); }
       else closeInspector();
     });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeInspector(); });
+    document.addEventListener('keydown', function (e) { inspector.kbd = true; if (e.key === 'Escape') closeInspector(); }, true);
+    document.addEventListener('pointerdown', function () { inspector.kbd = false; }, true);
+    // On phones the inspector is a bottom sheet: put it away once the column scrolls out of view
+    var cc = document.getElementById('canvasContainer'), sheet = matchMedia('(max-width: 700px)');
+    if (cc && 'IntersectionObserver' in window) new IntersectionObserver(function (es) {
+      if (!es[0].isIntersecting && sheet.matches && inspector.open) closeInspector();
+    }).observe(cc);
     var rt;
     window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { drawAll(false); }, 120); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { drawAll(false); });

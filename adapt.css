@@ -1,0 +1,148 @@
+/* ============================================================
+   ADAPT (loaded after type.css): keyboard and screen-reader
+   support, touch screens and small viewports, and the last few
+   button / type / grid alignments. Overrides only; no new looks.
+   ============================================================ */
+
+/* ---------- Screen-reader text and the skip link ---------- */
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+.skip-link { position: fixed; top: 12px; left: 50%; z-index: 100; transform: translate(-50%, -160%); padding: 10px 18px; border-radius: 999px;
+  background: #0a1a2a; color: #f4f8fc; font-family: var(--font-body); font-size: var(--t-body-s); font-weight: 500; text-decoration: none; transition: transform 160ms var(--ease-out, ease-out); }
+.skip-link:focus, .skip-link:focus-visible { transform: translate(-50%, 0); outline: 2px solid #f4f8fc; outline-offset: 2px; box-shadow: 0 0 0 4px #0a1a2a; }
+
+/* ---------- Focus rings that read on light and dark water ---------- */
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+/* The filled pill (hero and gauge Dive): ring in the ink colour, set off from the fill */
+.at-btn.primary:focus-visible { outline: 2px solid var(--h-text); outline-offset: 3px; box-shadow: 0 0 0 1px var(--hudbg, var(--bg)); }
+/* Segmented buttons sit in a scrolling group that would clip an outer ring: draw it inside */
+.instruments .gbtn:focus-visible, .gbtn:focus-visible { outline: 2px solid var(--primary); outline-offset: -3px; }
+.inspector h3:focus { outline: none; }
+.inspector h3:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 2px; }
+.legend-item:focus-visible, .stat:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+
+/* ---------- What can't be seen can't take focus ---------- */
+/* Tour controls: fade out, then leave the tab order */
+.tour-controls { visibility: hidden; transition: opacity 400ms var(--ease), visibility 0s 400ms; }
+body.tour-active .tour-controls { visibility: visible; transition-delay: 0s; }
+/* Closed inspector: hidden (and inert, from lab.js); no offset, so it adds no sideways scroll */
+.inspector:not(.open) { visibility: hidden; transform: none; transition: opacity 260ms var(--ease), visibility 0s 260ms; }
+.inspector.open { visibility: visible; }
+/* 3D and drawn-column labels and markers the overlay has faded right out */
+.s3-rec[style*="opacity: 0;"], .s3-zone[style*="opacity: 0;"] { visibility: hidden; }
+body.inspector-open .s3-rec { visibility: hidden; }
+
+/* ---------- Contrast ---------- */
+/* Outgoing zone labels and zone-card figures hold full strength until they are nearly
+   pushed out, then fade quickly (they used to sit at 2.5-3.3:1 for most of the fade) */
+.at-zonelabel, .at-zread > * { opacity: clamp(0, calc((var(--zf, 1) - 0.1) * 4), 1); }
+/* Gauge keys use the secondary ink: still quieter than the figures, but AA over the HUD's own fill */
+.at-hud .at-hd .k { color: var(--a-t2, var(--h-muted)); }
+/* Depth figures beside the column's markers */
+.s3-rec span { color: var(--text-secondary); }
+
+/* ---------- Reduced motion: the last few loops ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .lab-link .material-symbols-outlined, .rotate-hint { animation: none !important; }
+  .rotate-hint { opacity: 0.6; }
+}
+
+/* ---------- Buttons: two families ----------
+   Pills for actions (the header buttons now match the gauge and hero pills),
+   6px-radius toggles for chips, segmented controls and the slice button, all on --t-body-s. */
+.tour-btn-fixed, .sound-btn { border-radius: 999px; }
+.tour-btn-fixed { padding: 0 14px 0 12px; }
+.chip, .slice-btn { border-radius: 6px; font-size: var(--t-body-s); }
+.btn-group { border-radius: 6px; }
+.gbtn { border-radius: 4px; font-size: var(--t-body-s); }
+.slice-btn { height: 30px; }
+.tour-ctrl-btn { border-radius: 999px; }
+
+/* ---------- Type scale: stray sizes mapped to the nearest token ---------- */
+.lab-key, .lab-link, .lab-notes { font-size: var(--t-body-s); }
+.hero-cta .at-btn { font-size: var(--t-body); }
+.at-rec b, .at-tick span, .s3-tick.minor, .lab-notes::before, .at-event .at-sub, .at-zread dt, .ctrl-label, .ctrl-group > .ctrl-label { font-size: var(--t-label); }
+.hero-cue span, .at-floor > span { letter-spacing: var(--tr-label); }
+
+/* ---------- Grid: everything on the 1240 column ---------- */
+.slice-bar { right: var(--gutter); }
+.at-floor { left: var(--gutter); right: var(--gutter); }
+.lab::before { left: var(--gutter); right: var(--gutter); }
+@media (min-width: 1440px) {
+  .tour-btn-fixed { left: var(--edge); }
+  .sound-btn { right: var(--edge); }
+}
+
+/* ---------- Hero hints: one centred column, not 2 + 1 ---------- */
+.hero-how { flex-direction: column; align-items: center; gap: var(--s1); }
+
+/* ---------- No sideways scroll at any width ---------- */
+html, body { overflow-x: clip; }
+.chip-row { flex-wrap: wrap; }
+
+/* ---------- Touch: 44px targets ---------- */
+@media (pointer: coarse) {
+  .at-btn, .chip, .tour-ctrl-btn, .slice-btn, .tour-btn-fixed, .sound-btn { min-height: 44px; }
+  .tour-ctrl-btn, .sound-btn, .insp-close { min-width: 44px; }
+  .insp-close { width: 44px; height: 44px; top: 4px; right: 4px; }
+  .btn-group { height: auto; min-height: 44px; }
+  .gbtn { min-height: 40px; }
+  .legend-item { min-height: 44px; display: inline-flex; align-items: center; }
+  .instruments .legend { row-gap: 0; }
+  .tour-btn-fixed, .sound-btn { top: 12px; }
+  .s3-rec::before { content: ''; position: absolute; inset: -13px 0; }
+  .back-up, .lab-link, .hero-credit a, .sf-credit a, .insp-link { position: relative; }
+  .chrome-mark::after { content: ''; position: absolute; inset: -8px -2px; }
+  .back-up::after, .lab-link::after, .hero-credit a::after, .sf-credit a::after, .insp-link::after { content: ''; position: absolute; inset: -14px -6px; }
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 700px) {
+  /* Reading text a step up from 12.5px light */
+  :root { --t-body-s: 14px; --t-label: 11px; }
+  .at-fact { font-size: var(--t-body-s); font-weight: 400; }
+  .at-how, .insp-items li, .lab-card figcaption p, .lab-notes, .legend-item { font-size: var(--t-body-s); }
+  .lab-tick, .lab-punit, .lab-zrange, .lab-fdepth { font-size: 11px; }
+  .lab-flabel, .lab-wmlabel, .lab-zname { font-size: 11.5px; }
+  /* Gauge pinned closer under the header, keys dropped where the figure speaks for itself */
+  .at-hudwrap { top: 68px; }
+  .at-hd.big .k, .at-hd.zone .k { display: none; }
+  /* Inspector: a bottom sheet over the page, not a scroller inside the column */
+  .inspector, .inspector.docked {
+    position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 55svh; z-index: 60;
+    border-radius: 14px 14px 0 0; background: var(--bg); overscroll-behavior: contain;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    transform: translateY(16px); box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
+  }
+  .inspector.open { transform: none; }
+  .inspector:not(.open) { transform: translateY(16px); }
+  /* The column (an animated, so stacking, box) must sit above the controls for its sheet
+     to cover them, and stay below the fixed header (z 49) */
+  body.inspector-open .instruments .viz { z-index: 48; }
+}
+/* Portrait phones: the gauge is one row (depth, zone, three icon buttons), not two */
+@media (max-width: 480px) and (orientation: portrait) {
+  .at-hud { flex-wrap: nowrap; gap: 10px; padding: 8px 8px 8px 14px; }
+  .at-mini, .at-hd.light { display: none; }
+  .at-hd.zone { flex: 1 1 auto; }
+  .at-hd.zone .v { white-space: normal; font-size: 15px; line-height: 1.1; }
+  .at-hbtns { width: auto; margin-left: auto; flex: none; gap: 4px; }
+  .at-hbtns .at-btn { flex: none; width: 40px; min-height: 40px; height: 40px; padding: 0; justify-content: center; }
+  .at-hbtns .at-btn .material-symbols-outlined { display: inline; font-size: 19px; }
+  .at-hbtns .at-btn .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 480px) and (orientation: portrait) and (pointer: coarse) {
+  .at-hbtns .at-btn { width: 44px; min-height: 44px; height: 44px; }
+}
+
+/* ---------- Landscape phones: short screens ---------- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .at-hudwrap { top: 68px; }
+  .at-hud { flex-wrap: nowrap; padding: 6px 10px; gap: 12px; }
+  .at-hd.light { display: none; }
+  .at-hbtns { width: auto; margin-left: auto; }
+  .at-hbtns .at-btn { flex: none; }
+  .at-hd .k { display: none; }
+  .at-mini { display: none; }
+  .instruments .viz { height: clamp(300px, calc(100svh - 80px), 900px); }
+}
+#surface:focus { outline: none; }

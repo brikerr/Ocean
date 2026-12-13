@@ -35,7 +35,7 @@
 }
 /* Units keep their case inside uppercase labels: 200 m, not 200 M (M is mega) */
 .u { text-transform: none !important; }
-.hero-title, .header-text h1, .lab-head h2, .at-item h3, .at-znick, .s3-card-name {
+.hero-title, .header-text h2, .lab-head h2, .at-item h3, .at-znick, .s3-card-name {
   font-family: var(--font-display); font-weight: 400; letter-spacing: var(--tr-display); line-height: var(--lh-display);
 }
 .hero-lede, .section-lede, .lab-lede { font-size: var(--t-body-l); line-height: var(--lh-body); font-weight: 300; text-wrap: pretty; }
@@ -96,7 +96,7 @@ html.chrome-water .sound-btn.ambiance-on { border-color: var(--chrome-ink) !impo
   text-align: left; margin: 0 0 var(--s2);
 }
 .instruments .header-text { display: flex; flex-direction: column; gap: 0; }
-.instruments .header-text h1 { font-style: italic; font-weight: 300; font-size: var(--t-display-l); margin: 12px 0 var(--s2); }
+.instruments .header-text h2 { font-style: italic; font-weight: 300; font-size: var(--t-display-l); margin: 12px 0 var(--s2); }
 .section-lede { max-width: 560px; color: var(--text-secondary); }
 .instruments .stats { justify-content: flex-end; margin: 0; flex-wrap: nowrap; }
 .instruments .stat { padding: 0 var(--s3); gap: 6px; }
