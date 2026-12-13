@@ -1889,8 +1889,10 @@ var iconFont = new FontFace('Material Symbols Outlined',
   "url(https://fonts.gstatic.com/s/materialsymbolsoutlined/v252/kJEhBvYX7BgnkSrUwT8OhrdQw4oELdPIeeII9v6oFsI.woff2)");
 iconFont.load().then(function(f) { document.fonts.add(f); iconReady = true; }).catch(function(){});
 
+var canvasW = 0, canvasH = 0;
 function resize() {
   var rect = container.getBoundingClientRect();
+  canvasW = rect.width; canvasH = rect.height;
   var dpr = window.devicePixelRatio || 1;
   canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2016,12 +2018,23 @@ var drawTime = 0;
 // ============================================================
 // CANVAS DRAW LOOP — VERTICAL OCEAN COLUMN
 // ============================================================
+// The flat chart is retired (hidden) whenever the 3D slice or the drawn
+// fallback column is up. draw() then only runs the state lerps those views
+// read (currentLevel, animDepth*), and parks once they settle; setting
+// state.targetLevel or state.activeMode wakes it again (see accessors below).
+var drawParked = false;
+function wakeDraw() { if (drawParked) { drawParked = false; requestAnimationFrame(draw); } }
+(function () {
+  ['targetLevel', 'activeMode'].forEach(function (k) {
+    var v = state[k];
+    Object.defineProperty(state, k, { enumerable: true, configurable: true,
+      get: function () { return v; },
+      set: function (x) { v = x; wakeDraw(); } });
+  });
+})();
 function draw() {
-  var w = canvas.clientWidth, h = canvas.clientHeight;
-  if (w === 0 || h === 0) { requestAnimationFrame(draw); return; }
-
-  drawTime += 1/60;
-  var font = "'Geist Mono', ui-monospace, monospace";
+  // canvasW/H are cached by resize() so this never forces a layout
+  var w = canvasW, h = canvasH;
 
   state.currentLevel = lerp(state.currentLevel, state.targetLevel, 0.06);
   var cfg = modeConfigs[state.activeMode];
@@ -2037,6 +2050,25 @@ function draw() {
   var colL = (w - colW) / 2;
   var colT = (h - colH) / 2;
   state.colLeft = colL; state.colTop = colT; state.colW = colW; state.colH = colH;
+
+  var bc = document.body.classList, retired = bc.contains('slice-only') || bc.contains('no-webgl');
+  if (retired || w === 0 || h === 0) {
+    var settled = Math.abs(state.currentLevel - state.targetLevel) < 1e-3 &&
+      Math.abs(state.animDepth1 - cfg.depth1) < 0.5 && Math.abs(state.animDepth2 - cfg.depth2) < 0.5 &&
+      Math.abs(state.animDepth3 - cfg.depth3) < 0.5 && Math.abs(state.animDepth4 - cfg.depth4) < 0.5 &&
+      Math.abs(state.animDepth5 - cfg.depth5) < 0.5;
+    if (settled) {
+      state.currentLevel = state.targetLevel;
+      state.animDepth1 = cfg.depth1; state.animDepth2 = cfg.depth2; state.animDepth3 = cfg.depth3;
+      state.animDepth4 = cfg.depth4; state.animDepth5 = cfg.depth5;
+      // a zero-size canvas (before layout) keeps polling so the chart can start once sized
+      if (retired) drawParked = true; else requestAnimationFrame(draw);
+    } else requestAnimationFrame(draw);
+    return;
+  }
+
+  drawTime += 1/60;
+  var font = "'Geist Mono', ui-monospace, monospace";
 
   var gv = getLevelValues(state.currentLevel);
   var z1Y = colT + colH * gv.zone1End;
