@@ -176,9 +176,9 @@
     LANDMARKS.forEach(function (l, i) {
       html += '<div class="at-lm" data-i="' + i + '"><div class="at-lmbar"></div><div class="at-lmlabel"><b>' + l.name + '</b>' + fmtM(l.depth) + (l.verb ? ' ' + l.verb : '') + (l.note ? '<i>' + l.note + '</i>' : '') + '</div></div>';
     });
-    html += '<div class="at-floor"><span>Challenger Deep · 10,935 m · about 1,100 atm</span><div class="at-floorbtns"><button class="at-btn at-surface" type="button"><span class="material-symbols-outlined">north</span>Back to the surface</button><a class="at-tocol" href="#instruments"><span>Explore the water column in 3D</span><i></i></a></div></div>';
+    html += '<div class="at-floor"><span>Challenger Deep · 10,935 m · about 1,100 atm</span><div class="at-floorbtns"><button class="at-btn at-surface" type="button"><span class="material-symbols-outlined" aria-hidden="true">north</span>Back to the surface</button><a class="at-tocol" href="#instruments"><span>Explore the water column in 3D</span><i></i></a></div></div>';
     track.insertAdjacentHTML('beforeend', html);
-    leaders = document.createElementNS(NS, 'svg'); leaders.setAttribute('class', 'at-leaders'); track.insertBefore(leaders, track.firstChild);
+    leaders = document.createElementNS(NS, 'svg'); leaders.setAttribute('class', 'at-leaders'); leaders.setAttribute('aria-hidden', 'true'); track.insertBefore(leaders, track.firstChild);
     items = [].slice.call(track.querySelectorAll('.at-item')).map(function (el, i) { return { el: el, e: E[i] }; });
     recs = [].slice.call(track.querySelectorAll('.at-rec'));
     ticks = [].slice.call(track.querySelectorAll('.at-tick'));
@@ -472,6 +472,13 @@
   // ---------- Dive mode: a slow, steady descent ----------
   var dive = { on: false, last: 0 };
   function startDive() {
+    // Reduced motion: Dive steps to the next entry down, one press at a time
+    if (reduce.matches) {
+      var cz = depthAt(innerHeight * 0.5), nx = null;
+      items.forEach(function (x) { if (x.e.depth > cz + 5 && (!nx || x.e.depth < nx.e.depth)) nx = x; });
+      if (nx) goTo(nx.e.id);
+      return;
+    }
     var r = track.getBoundingClientRect();
     if (r.bottom < innerHeight * 0.7 || r.top > innerHeight * 0.5) scrollToY(trackTop() - innerHeight * 0.5 + 20, false);
     dive.on = true; dive.last = 0; sec.classList.add('diving');
@@ -557,6 +564,27 @@
     var n = Math.min(4, Math.round(sp / 18)) * Math.min(1, (z - 220) / 500);
     if (Math.random() < n % 1) n = Math.ceil(n); else n = Math.floor(n);
     if (n > 0) spawn(e.clientX, e.clientY, n);
+  }
+  // On touch screens a finger mostly scrolls, so scrolling itself stirs the dark water,
+  // and a tap lights a small burst where it lands
+  var coarse = matchMedia('(pointer: coarse)'), lastSY = null, lastScrollSpawn = 0;
+  function onScrollSpark() {
+    if (!coarse.matches || !visible || reduce.matches) { lastSY = scrollY; return; }
+    var now = performance.now(), dy = lastSY == null ? 0 : Math.abs(scrollY - lastSY);
+    if (now - lastScrollSpawn < 40) return;
+    lastScrollSpawn = now; lastSY = scrollY;
+    var k = Math.min(3, dy / 60);
+    for (var i = 0; i < 3 && k > 0; i++, k--) {
+      if (Math.random() > Math.min(1, k)) continue;
+      var x = innerWidth * (0.1 + 0.8 * Math.random()), y = innerHeight * (0.3 + 0.4 * Math.random());
+      var z = depthAt(y); if (z < 220) continue;
+      spawn(x, y, Math.max(1, Math.round(2 * Math.min(1, (z - 220) / 500))));
+    }
+  }
+  function onTouchSpark(e) {
+    if (!visible || reduce.matches || !e.touches || !e.touches[0]) return;
+    var t = e.touches[0], z = depthAt(t.clientY); if (z < 220) return;
+    spawn(t.clientX, t.clientY, Math.round(3 + 4 * Math.min(1, (z - 220) / 500)));
   }
 
   // ---------- Animation: only the plates on screen move ----------
@@ -682,6 +710,11 @@
     layout();
     addEventListener('resize', function () { clearTimeout(init.t); init.t = setTimeout(function () { sizeCanvas(); layout(); }, 120); });
     addEventListener('pointermove', onMove, { passive: true });
+    addEventListener('scroll', onScrollSpark, { passive: true });
+    sec.addEventListener('touchstart', onTouchSpark, { passive: true });
+    if (coarse.matches) [].forEach.call(document.querySelectorAll('.hero-how li'), function (li) {
+      var tn = li.lastChild; if (tn && tn.nodeType === 3 && /move through the dark/.test(tn.nodeValue)) tn.nodeValue = tn.nodeValue.replace('move through the dark', 'scroll or tap in the dark');
+    });
     addEventListener('scroll', function () { updateHud(false); depthTheme(); }, { passive: true });
     depthTheme();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
