@@ -461,8 +461,9 @@
       if (!state.showMigration) { now.style.display = 'none'; return; }
       var phi = (state.migrationTime * 0.16) % (2 * Math.PI);
       var hour = ((12 + (phi - Math.PI / 2) / (2 * Math.PI) * 24) % 24 + 24) % 24;
-      var x = padL + hour / 24 * pw;
-      now.style.display = ''; now.setAttribute('x1', x); now.setAttribute('x2', x);
+      var x = (padL + hour / 24 * pw).toFixed(1);
+      if (now.style.display) now.style.display = '';
+      if (now.getAttribute('x1') !== x) { now.setAttribute('x1', x); now.setAttribute('x2', x); }
     };
     // hover
     var tip = document.getElementById('labMigTip');
@@ -629,7 +630,7 @@
   function openInspector(zi) {
     var box = document.getElementById('inspector');
     if (!box || !zi) return;
-    inspector.open = zi;
+    inspector.open = zi; startWatch();
     var mode = state.activeMode, cfg = modeConfigs[mode], info = cfg.phaseInfo[zi];
     var st = zoneStats(mode, zi);
     function r(v, d) { return fmtNum(v[0], d) + '–' + fmtNum(v[1], d); }
@@ -676,12 +677,18 @@
     if (inspector.open) openInspector(inspector.open);
   }
   var lastKey = '';
+  // Redraws on a mode change and moves the migration "now" marker. It only loops
+  // while the lab is near the screen or the inspector is open; the lab's observer
+  // and openInspector restart it, and it catches up on any change when it does.
+  var watchRaf = 0, labNear = false;
   function watch() {
+    watchRaf = 0;
     var key = state.activeMode + '|' + state.palette + '|' + state.isDark;
     if (key !== lastKey) { var first = !lastKey; lastKey = key; drawAll(!first); }
     MIGNOW();
-    requestAnimationFrame(watch);
+    if ((labNear || inspector.open) && !document.hidden) watchRaf = requestAnimationFrame(watch);
   }
+  function startWatch() { if (!watchRaf && lastKey) watchRaf = requestAnimationFrame(watch); }
 
   function init() {
     var canvas = document.getElementById('extraction');
@@ -695,7 +702,14 @@
     window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { drawAll(false); }, 120); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { drawAll(false); });
     setupReveal();
-    watch();
+    var lab = document.getElementById('lab');
+    if (lab && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) { labNear = es[0].isIntersecting; if (labNear) startWatch(); }, { rootMargin: '100% 0px' }).observe(lab);
+    } else labNear = true;
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) startWatch(); });
+    // First draw of the charts (about 10,000 px below the fold) waits for an idle moment
+    var first = function () { if (!lastKey) watch(); };
+    if (window.requestIdleCallback) requestIdleCallback(first, { timeout: 1500 }); else setTimeout(first, 200);
   }
   function setupReveal() {
     var lab = document.getElementById('lab');
