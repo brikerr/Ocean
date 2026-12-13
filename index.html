@@ -833,6 +833,7 @@
   @media (max-width: 700px) { .insp-leader, .insp-bracket { display: none; } }
   .stat .v, .insp-metrics dd, .lab-readout, .insp-break { font-variant-numeric: tabular-nums; }
 </style>
+<link rel="stylesheet" href="type.css">
 </head>
 <body>
 <div class="palette-picker" id="palettePicker">
@@ -845,13 +846,21 @@
 <button class="theme-btn" id="themeToggle" aria-label="Toggle theme">
   <span class="material-symbols-outlined" id="themeIcon">light_mode</span>
 </button>
+<button class="sound-btn" id="ambianceBtn" type="button" aria-pressed="false" aria-label="Ambient sound" title="Ambient sound"><span class="material-symbols-outlined">volume_off</span></button>
 <button class="tour-btn-fixed" id="tourStartBtn" aria-label="Start guided tour">
   <span class="material-symbols-outlined">auto_stories</span>
 </button>
 <section class="hero" id="surface">
   <div class="hero-inner">
     <div class="eyebrow">Surface to hadal trench &middot; 0&ndash;10,935 m</div>
-    <h1>Ocean Depths</h1>
+    <h1 class="hero-title"><span>Ocean Depths</span></h1>
+    <svg class="hero-filter" width="0" height="0" aria-hidden="true" focusable="false"><filter id="heroWater" x="-5%" y="-20%" width="110%" height="140%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.004 0.016" numOctaves="1" seed="4" result="n">
+        <animate attributeName="baseFrequency" dur="16s" values="0.004 0.016;0.005 0.020;0.004 0.016" keyTimes="0;0.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feGaussianBlur in="n" stdDeviation="8" result="nb"/>
+      <feDisplacementMap in="SourceGraphic" in2="nb" scale="7" xChannelSelector="R" yChannelSelector="G"/>
+    </filter></svg>
     <p class="hero-lede">A descent from the sunlit surface to the bottom of the Mariana Trench, past the animals, record dives and shipwrecks you would meet on the way down, each at its true depth.</p>
     <div class="hero-cta">
       <button class="at-btn primary" type="button" id="heroDive"><span class="material-symbols-outlined">south</span><span class="lbl">Dive</span></button>
@@ -905,9 +914,8 @@
     <div class="header-text">
       <div class="eyebrow">Instruments &middot; <a href="#surface" class="back-up">back to the dive</a></div>
       <h1>The water column</h1>
+      <p class="section-lede">The whole descent as one block of water. Drag to turn it, hover a zone for its readings, click one to open the inspector.</p>
     </div>
-  </header>
-
   <div class="stats" style="animation: rise 800ms ease-in-out both; animation-delay: 100ms;">
     <div class="stat c-primary" id="statTempPill" data-tooltip="Temperature at the surface. Tropical surface waters average 25-28 C."><span class="k">Temp</span><span class="v" id="statTemp">26 C</span></div>
     <div class="stat c-primary" id="statPressurePill" data-tooltip="Hydrostatic pressure increases by ~1 atm per 10m depth."><span class="k">Pressure</span><span class="v" id="statPressure">1 atm</span></div>
@@ -915,6 +923,7 @@
     <div class="stat" id="statO2Pill" data-tooltip="Dissolved oxygen concentration. An oxygen minimum zone exists at 200-1000m."><span class="k">O&#8322;</span><span class="v" id="statO2">4.6 ml/L</span></div>
     <div class="stat" id="statSalinityPill" data-tooltip="Salinity in practical salinity units. Varies with evaporation and freshwater input."><span class="k">Salinity</span><span class="v" id="statSalinity">35.0 psu</span></div>
   </div>
+  </header>
 
   <div class="tooltip" id="tooltip"></div>
 
@@ -923,7 +932,7 @@
     <div class="phase-tooltip" id="phaseTooltip"></div>
     <div class="info-blurb">
       <h3>The Ocean Column</h3>
-      <p>This visualization maps the ocean's vertical structure as five pelagic zones, from sunlit surface to hadal trench. Each zone harbors distinct ecosystems shaped by light, temperature, and pressure. The column view reveals how these gradients drive life at every depth. Adjust the shelf profile and ocean mode to explore tropical, polar, upwelling, and hydrothermal vent conditions.</p>
+      <p>Five zones, from the sunlit surface to the hadal trenches, each shaped by light, temperature and pressure.</p>
     </div>
     <div id="puck3dContainer">
       <div class="rotate-hint"><span class="material-symbols-outlined">3d_rotation</span>Drag to rotate</div>
@@ -973,9 +982,6 @@
     <div class="legend-item" data-legend="migration" data-tooltip="Diel vertical migration: billions of organisms rise to feed at night and descend at dawn. The largest animal migration on Earth."><div class="legend-dot" style="background:rgba(180,140,255,0.6)"></div>Migration</div>
     <div class="legend-item" data-legend="sofar" data-tooltip="SOFAR sound channel: sound speed minimum near 1,000m creates a waveguide where whale calls travel thousands of kilometers."><div class="legend-dot" style="background:rgba(255,200,100,0.6)"></div>Sound Channel</div>
     <div class="legend-item" data-legend="zones" data-tooltip="Five depth zones from surface to trench. Each contains distinct ecological communities. Hover to explore." style="margin-left:4px; padding-left:12px; border-left:1px solid var(--border)"><div class="legend-dot" style="background:rgba(74,156,200,0.12); border:0.5px solid rgba(74,156,200,0.2)"></div>Zones</div>
-    <div class="ambiance-btn">
-      <button class="cap-btn" id="ambianceBtn"><span class="material-symbols-outlined">music_note</span>Ambient Sound</button>
-    </div>
     <span class="deep-links"><a class="lab-link" href="#lab">The lab<span class="material-symbols-outlined">south</span></a><a class="lab-link" href="#atlas">The atlas<span class="material-symbols-outlined">north</span></a></span>
   </div>
 </div>
@@ -3813,12 +3819,10 @@ function show3DNotice(why) {
   var viz = document.getElementById('canvasContainer'); if (!viz) return;
   var n = document.getElementById('gl-notice');
   if (!n) { n = document.createElement('div'); n.id = 'gl-notice'; n.className = 'gl-notice'; viz.parentNode.insertBefore(n, viz); }
-  var msg = why === 'three'
-    ? 'The 3D library didn\u2019t load (a blocker or a network hiccup), so this is the flat version of the chart.'
-    : why === 'lost'
-    ? 'The graphics card dropped the 3D view, which can happen with many tabs open or after a driver reset.'
-    : 'This browser has WebGL switched off or blocked for this site, so this is the flat version of the chart. In Chrome, check that Settings \u203a System \u203a \u201cUse graphics acceleration when available\u201d is on, then relaunch.';
-  n.innerHTML = '<span class="material-symbols-outlined">view_in_ar_off</span><span>' + msg + '</span><button type="button">Try again</button>';
+  var msg = why === 'three' ? 'Showing the flat chart: the 3D library didn\u2019t load.'
+    : why === 'lost' ? 'Showing the flat chart: the graphics card dropped the 3D view.'
+    : 'Showing the flat chart: WebGL is off or blocked in this browser.';
+  n.innerHTML = '<span>' + msg + '</span><button type="button">Try again</button>';
   n.querySelector('button').onclick = function () { location.reload(); };
 }
 function hide3DNotice() { var n = document.getElementById('gl-notice'); if (n) n.remove(); }
@@ -4122,7 +4126,7 @@ function startAmbiance() {
     ambianceMaster.gain.linearRampToValueAtTime(1.0, now + 3.0);
 
     ambiancePlaying = true;
-    ambianceBtn.classList.add('ambiance-on');
+    ambianceBtn.classList.add('ambiance-on'); ambianceBtn.setAttribute('aria-pressed', 'true');
     ambianceBtn.querySelector('.material-symbols-outlined').textContent = 'volume_up';
   }).catch(function(err) {
     console.warn('Ambient audio load failed:', err);
@@ -4152,8 +4156,8 @@ function stopAmbiance() {
   }, 3500);
 
   ambiancePlaying = false;
-  ambianceBtn.classList.remove('ambiance-on');
-  ambianceBtn.querySelector('.material-symbols-outlined').textContent = 'music_note';
+  ambianceBtn.classList.remove('ambiance-on'); ambianceBtn.setAttribute('aria-pressed', 'false');
+  ambianceBtn.querySelector('.material-symbols-outlined').textContent = 'volume_off';
 }
 
 ambianceBtn.addEventListener('click', function() { ambiancePlaying ? stopAmbiance() : startAmbiance(); });
@@ -4431,8 +4435,8 @@ function tourFadeOutAmbient() {
     ambianceLayers.forEach(function(layer) { try { layer.source.stop(); } catch(e) {} });
     ambianceLayers = [];
     ambiancePlaying = false;
-    ambianceBtn.classList.remove('ambiance-on');
-    ambianceBtn.querySelector('.material-symbols-outlined').textContent = 'music_note';
+    ambianceBtn.classList.remove('ambiance-on'); ambianceBtn.setAttribute('aria-pressed', 'false');
+    ambianceBtn.querySelector('.material-symbols-outlined').textContent = 'volume_off';
   }, 7000);
 }
 

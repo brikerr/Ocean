@@ -344,6 +344,7 @@
     hudEls.bar.style.transform = 'scaleX(' + frac(z) + ')';
     applyInks(hud, inksFor(Math.max(0, z - 25), z + 25));
     root.style.setProperty('--water', rgbStr(colorAt(z)));
+    var zt = Math.max(0, depthAt(34)); root.style.setProperty('--chrome-ink', inksFor(Math.max(0, zt - 30), zt + 30).text);
     moveMini(z);
     // Zone labels are sticky, so ink each one for the water it is over right now.
     zoneEls.forEach(function (zb) {
@@ -571,6 +572,13 @@
   function wireHud() {
     ['depth', 'zone', 'press', 'temp', 'light', 'bar', 'dive', 'surprise', 'lm'].forEach(function (k) { hudEls[k] = hud.querySelector('[data-h="' + k + '"]'); });
     hudEls.dive.addEventListener('click', function () { dive.on ? stopDive() : startDive(); });
+    // Hero motion (refraction, caustics, gulls, sun shafts) only runs while the hero is on screen.
+    var heroSec = document.getElementById('surface'), hf = document.querySelector('.hero-filter');
+    if (heroSec) new IntersectionObserver(function (es) {
+      var on = es[0].isIntersecting && !reduce.matches;
+      heroSec.classList.toggle('paused', !on);
+      if (hf && hf.pauseAnimations) { if (on) hf.unpauseAnimations(); else hf.pauseAnimations(); }
+    }).observe(heroSec);
     var hd = document.getElementById('heroDive'); if (hd) hd.addEventListener('click', function () { if (!dive.on) startDive(); });
     track.addEventListener('click', function (e) {
       var a = e.target.closest('.at-zrlink'); if (!a) return;
