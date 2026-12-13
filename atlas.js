@@ -614,6 +614,16 @@
     hudEls.dive.addEventListener('click', function () { dive.on ? stopDive() : startDive(); });
     // Hero motion (refraction, caustics, gulls, sun shafts) only runs while the hero is on screen.
     var heroSec = document.getElementById('surface'), hf = null;
+    // ?title=wave tries a variable-font wave (Newsreader italic: weight + optical size per letter)
+    var tq = new URLSearchParams(location.search).get('title');
+    if (tq) { try { sessionStorage.setItem('oceanTitle', tq); } catch (e) {} }
+    else { try { tq = sessionStorage.getItem('oceanTitle'); } catch (e) {} }
+    if (tq === 'wave' && heroSec) {
+      var fl = document.createElement('link'); fl.rel = 'stylesheet';
+      fl.href = 'https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@1,6..72,200..800&display=swap';
+      document.head.appendChild(fl); heroSec.classList.add('title-wave');
+      if (document.fonts) document.fonts.load('italic 300 96px Newsreader').then(function () { measureTitle && measureTitle(); });
+    }
     var hw = document.querySelector('.ht-words');
     if (hw && !hw.querySelector('.ht-ch')) hw.innerHTML = hw.textContent.split('').map(function (ch, i) { return '<span class="ht-ch" style="--i:' + i + '">' + ch + '</span>'; }).join('');
     function measureTitle() {

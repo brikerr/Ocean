@@ -215,3 +215,17 @@ body:not(.tour-active) .info-blurb { display: none !important; }
 body.inspector-open .s3-rec { opacity: 0 !important; pointer-events: none !important; }
 /* Over the instruments, the header strip is solid (no blur over the WebGL canvas) */
 html.over-inst .chrome-band { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); }
+
+/* ?title=wave: a variable-font wave. Each letter breathes through weight and optical
+   size in turn, so a slow swell of ink rolls along the word, riding the same baseline swell. */
+.title-wave .hero-title { font-family: 'Newsreader', var(--font-display); font-style: italic; letter-spacing: -0.035em; }
+.title-wave .ht-ch {
+  font-variation-settings: 'wght' 300, 'opsz' 72;
+  animation: swell 6.5s ease-in-out infinite, inkwave 5.2s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.42s), calc(var(--i) * 0.16s - 5.2s);
+}
+@keyframes inkwave {
+  0%, 100% { font-variation-settings: 'wght' 280, 'opsz' 72; }
+  50% { font-variation-settings: 'wght' 520, 'opsz' 36; }
+}
+@media (prefers-reduced-motion: reduce) { .title-wave .ht-ch { animation: none; font-variation-settings: 'wght' 340, 'opsz' 72; } }
