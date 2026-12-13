@@ -848,11 +848,60 @@
 <button class="tour-btn-fixed" id="tourStartBtn" aria-label="Start guided tour">
   <span class="material-symbols-outlined">auto_stories</span>
 </button>
+<section class="hero" id="surface">
+  <div class="hero-inner">
+    <div class="eyebrow">Surface to hadal trench &middot; 0&ndash;10,935 m</div>
+    <h1>Ocean Depths</h1>
+    <p class="hero-lede">A descent from the sunlit surface to the bottom of the Mariana Trench, past the animals, record dives and shipwrecks you would meet on the way down, each at its true depth.</p>
+    <div class="hero-cta">
+      <button class="at-btn primary" type="button" id="heroDive"><span class="material-symbols-outlined">south</span><span class="lbl">Dive</span></button>
+      <a class="at-btn" href="#instruments"><span class="material-symbols-outlined">view_in_ar</span><span class="lbl">The water column in 3D</span></a>
+    </div>
+    <ul class="hero-how">
+      <li><span class="material-symbols-outlined">swipe_down</span>Scroll to descend, or press Dive and let the ocean take you down</li>
+      <li><span class="material-symbols-outlined">blur_on</span>Below 200 m, move through the dark to stir up bioluminescence</li>
+      <li><span class="material-symbols-outlined">straighten</span>Landmarks shows how far down familiar heights would reach</li>
+    </ul>
+  </div>
+  <svg class="hero-sea" viewBox="0 0 2880 140" preserveAspectRatio="none" aria-hidden="true">
+    <path class="hs-back" d="M0,62 C120,48 240,48 360,62 S600,76 720,62 S960,48 1080,62 S1320,76 1440,62 S1680,48 1800,62 S2040,76 2160,62 S2400,48 2520,62 S2760,76 2880,62 V140 H0 Z"/>
+    <path class="hs-front" d="M0,78 C160,64 320,64 480,78 S800,92 960,78 S1280,64 1440,78 S1760,92 1920,78 S2240,64 2400,78 S2720,92 2880,78 V140 H0 Z"/>
+    <path class="hs-line" d="M0,78 C160,64 320,64 480,78 S800,92 960,78 S1280,64 1440,78 S1760,92 1920,78 S2240,64 2400,78 S2720,92 2880,78"/>
+  </svg>
+  <a class="hero-cue" href="#atlas" aria-label="Start the descent"><span>Descend</span><i></i></a>
+</section>
+<section class="atlas" id="atlas" aria-label="Atlas of the deep">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <radialGradient id="atHaloL"><stop offset="0" stop-color="#50b496" stop-opacity=".45"/><stop offset="1" stop-color="#50b496" stop-opacity="0"/></radialGradient>
+    <radialGradient id="atHaloD"><stop offset="0" stop-color="#78f0c8" stop-opacity=".6"/><stop offset="1" stop-color="#78f0c8" stop-opacity="0"/></radialGradient>
+  </defs></svg>
+  <div class="at-hudwrap">
+    <div class="at-hud" role="group" aria-label="Depth gauge">
+      <div class="at-mini" aria-hidden="true"><svg viewBox="0 0 44 64" data-h="mini"></svg></div>
+      <div class="at-hd big"><span class="k">Depth</span><span class="v" data-h="depth">0 m</span></div>
+      <div class="at-hd zone"><span class="k">Zone</span><span class="v" data-h="zone">The sunlight zone</span></div>
+      <div class="at-hsep"></div>
+      <div class="at-hd press"><span class="k">Pressure</span><span class="v" data-h="press">1 atm</span></div>
+      <div class="at-hd temp"><span class="k">Temp</span><span class="v" data-h="temp">26 °C</span></div>
+      <div class="at-hd light"><span class="k">Sunlight</span><span class="v" data-h="light">100%</span></div>
+      <div class="at-hbtns">
+        <button class="at-btn primary" type="button" data-h="dive"><span class="material-symbols-outlined">south</span><span class="lbl">Dive</span></button>
+        <button class="at-btn" type="button" data-h="surprise"><span class="material-symbols-outlined">casino</span><span class="lbl">Surprise me</span></button>
+        <button class="at-btn" type="button" data-h="lm" aria-pressed="false"><span class="material-symbols-outlined">straighten</span><span class="lbl">Landmarks</span></button>
+        <a class="at-btn" href="#instruments" data-h="inst" title="The water column in 3D, with all the instruments"><span class="material-symbols-outlined">view_in_ar</span><span class="lbl">3D view</span></a>
+      </div>
+      <div class="at-hbar"><i data-h="bar"></i></div>
+    </div>
+  </div>
+  <div class="at-trackwrap"><div class="at-track"></div></div>
+  <canvas class="at-sparks" aria-hidden="true"></canvas>
+</section>
+<section class="instruments" id="instruments" aria-label="Instruments">
 <div class="page">
   <header class="header" style="animation: rise 800ms ease-in-out both; animation-delay: 0ms;">
     <div class="header-text">
-      <div class="eyebrow">Surface to hadal trench &middot; 0&ndash;11,000 m</div>
-      <h1>Ocean Depths</h1>
+      <div class="eyebrow">Instruments &middot; <a href="#surface" class="back-up">back to the dive</a></div>
+      <h1>The water column</h1>
     </div>
   </header>
 
@@ -924,9 +973,10 @@
     <div class="ambiance-btn">
       <button class="cap-btn" id="ambianceBtn"><span class="material-symbols-outlined">music_note</span>Ambient Sound</button>
     </div>
-    <span class="deep-links"><a class="lab-link" href="#lab">The lab<span class="material-symbols-outlined">south</span></a><a class="lab-link" href="#atlas">The atlas<span class="material-symbols-outlined">south</span></a></span>
+    <span class="deep-links"><a class="lab-link" href="#lab">The lab<span class="material-symbols-outlined">south</span></a><a class="lab-link" href="#atlas">The atlas<span class="material-symbols-outlined">north</span></a></span>
   </div>
 </div>
+</section>
 
 <section class="lab" id="lab">
   <header class="lab-head">
@@ -967,42 +1017,6 @@
   </footer>
 </section>
 
-<section class="atlas" id="atlas" aria-labelledby="atlasTitle">
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-    <radialGradient id="atHaloL"><stop offset="0" stop-color="#50b496" stop-opacity=".45"/><stop offset="1" stop-color="#50b496" stop-opacity="0"/></radialGradient>
-    <radialGradient id="atHaloD"><stop offset="0" stop-color="#78f0c8" stop-opacity=".6"/><stop offset="1" stop-color="#78f0c8" stop-opacity="0"/></radialGradient>
-  </defs></svg>
-  <header class="at-head">
-    <div>
-      <div class="eyebrow">Atlas of the deep &middot; 0&ndash;10,935 m</div>
-      <h2 id="atlasTitle">Who and what lives down there</h2>
-      <p class="lab-lede">One long descent from the surface to the bottom of the Mariana Trench. Animals, record dives and historic vessels sit at their true depths. The scale stretches the crowded upper ocean so everything fits, and the water darkens as the light runs out.</p>
-    </div>
-    <ul class="at-how">
-      <li><span class="material-symbols-outlined">south</span><span>Scroll to descend, or press <b>Dive</b> and let the ocean take you down.</span></li>
-      <li><span class="material-symbols-outlined">blur_on</span><span>Below 200 m, move through the dark water to stir up bioluminescence.</span></li>
-      <li><span class="material-symbols-outlined">straighten</span><span><b>Landmarks</b> shows how far down familiar heights would reach.</span></li>
-    </ul>
-  </header>
-  <div class="at-hudwrap">
-    <div class="at-hud" role="group" aria-label="Depth gauge">
-      <div class="at-hd big"><span class="k">Depth</span><span class="v" data-h="depth">0 m</span></div>
-      <div class="at-hd zone"><span class="k">Zone</span><span class="v" data-h="zone">The sunlight zone</span></div>
-      <div class="at-hsep"></div>
-      <div class="at-hd press"><span class="k">Pressure</span><span class="v" data-h="press">1 atm</span></div>
-      <div class="at-hd temp"><span class="k">Temp</span><span class="v" data-h="temp">26 °C</span></div>
-      <div class="at-hd light"><span class="k">Sunlight</span><span class="v" data-h="light">100%</span></div>
-      <div class="at-hbtns">
-        <button class="at-btn primary" type="button" data-h="dive"><span class="material-symbols-outlined">south</span><span class="lbl">Dive</span></button>
-        <button class="at-btn" type="button" data-h="surprise"><span class="material-symbols-outlined">casino</span><span class="lbl">Surprise me</span></button>
-        <button class="at-btn" type="button" data-h="lm" aria-pressed="false"><span class="material-symbols-outlined">straighten</span><span class="lbl">Landmarks</span></button>
-      </div>
-      <div class="at-hbar"><i data-h="bar"></i></div>
-    </div>
-  </div>
-  <div class="at-trackwrap"><div class="at-track"></div></div>
-  <canvas class="at-sparks" aria-hidden="true"></canvas>
-</section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -1582,6 +1596,8 @@ var urlDefaults = { level: 1, mode: 'tropical', heatmap: 1, overlay: 1, theme: '
 
 function loadStateFromURL() {
   var p = new URLSearchParams(window.location.search);
+  p.delete('theme'); p.delete('palette'); // colour now comes from depth
+  state.palette = 'arctic';
   if (p.has('level')) {
     var g = parseInt(p.get('level'));
     if (g >= 0 && g <= 3) {
@@ -1638,8 +1654,6 @@ function pushStateToURL() {
   if ((state.showHeatmap ? 1 : 0) !== urlDefaults.heatmap) params.set('heatmap', state.showHeatmap ? 1 : 0);
   if ((state.showOverlay ? 1 : 0) !== urlDefaults.overlay) params.set('overlay', state.showOverlay ? 1 : 0);
   var currentTheme = state.isDark ? 'dark' : 'light';
-  if (currentTheme !== urlDefaults.theme) params.set('theme', currentTheme);
-  if (state.palette !== urlDefaults.palette) params.set('palette', state.palette);
   var qs = params.toString();
   history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : ''));
 }
@@ -2682,6 +2696,16 @@ var orbitTheta = 0.62, orbitPhi = 1.2, orbitRadius = 1.0; // orbitRadius = user 
 var isDragging3D = false, dragStart3D = { x: 0, y: 0 }, dragDist3D = 0;
 var lastDragTime = -10, clock3D = 0, pointerIn3D = false;
 var S3 = null;
+var SLICE_RECORDS = [
+  { depth: 40, label: 'Scuba limit', atlas: 'scuba-limit' },
+  { depth: 332, label: 'Scuba record', atlas: 'scuba' },
+  { depth: 923, label: 'Bathysphere', atlas: 'bathysphere' },
+  { depth: 2250, label: 'Sperm whale', atlas: 'whale' },
+  { depth: 3800, label: 'Titanic', atlas: 'titanic' },
+  { depth: 6500, label: 'Alvin', atlas: 'alvin' },
+  { depth: 8336, label: 'Deepest fish', atlas: 'snail' },
+  { depth: 10916, label: 'Trieste', atlas: 'trieste' }
+];
 var SLICE_W = 3.0, SLICE_D = 1.5, SLICE_GAP = 0.36;
 
 function init3D() {
@@ -2704,6 +2728,7 @@ function init3D() {
   renderer3d.setClearColor(0x000000, 0);
   puck3dContainer.appendChild(renderer3d.domElement);
   puck3dContainer.classList.add('slice3d');
+  document.body.classList.add('slice-only');
 
   scene3d.add(new THREE.AmbientLight(0xffffff, 0.62));
   var key = new THREE.DirectionalLight(0xffffff, 0.75); key.position.set(3, 8, 5); scene3d.add(key);
@@ -3390,6 +3415,13 @@ function buildOverlay3D() {
   S3.tag = document.createElement('div'); S3.tag.className = 's3-tag'; ov.appendChild(S3.tag);
   S3.card = document.createElement('div'); S3.card.className = 's3-card'; ov.appendChild(S3.card);
   CREATURES.forEach(function (c) { var l = document.createElement('div'); l.className = 's3-crit'; l.textContent = c.name; ov.appendChild(l); S3.critLbls[c.id] = l; });
+  // Records and landmarks from the retired flat chart, pinned to the slice's right edge; click opens the atlas there
+  S3.recs = SLICE_RECORDS.map(function (r) {
+    var el = document.createElement('button'); el.type = 'button'; el.className = 's3-rec';
+    el.innerHTML = '<i></i><b>' + r.label + '</b><span>' + fmtM(r.depth) + '</span>';
+    el.addEventListener('click', function () { if (window.OceanAtlas) { var a = document.getElementById('atlas'); OceanAtlas.goTo(r.atlas || r.depth); } });
+    ov.appendChild(el); return { r: r, el: el };
+  });
 
   var bar = document.createElement('div'); bar.className = 'slice-bar';
   bar.innerHTML = '<button class="slice-btn" id="sliceExplode" aria-pressed="false" data-tooltip="Pull the five zones apart to see each layer on its own."><span class="material-symbols-outlined">unfold_more</span><span class="lbl">Separate layers</span></button>';
@@ -3439,18 +3471,36 @@ function updateOverlay3D() {
     var lit = hp > 0 && (i === hp - 1 || i === hp);
     el.style.opacity = small ? 0 : (hp > 0 ? (lit ? 1 : 0.35) : 0.8);
   }
-  // Zone names on the right edge, at mid-height of each layer
+  // Zone names on the left edge, at mid-height of each layer (always on: they replace the flat chart's labels)
   for (var z = 0; z < 5; z++) {
     var zl = S3.zoneLbls[z];
     peelOffset(z, off);
     var fm = (zt.f[z] + zt.f[z + 1]) / 2;
-    v.set(best.r[0] * SLICE_W / 2 + off.x, yAtFrac(fm, z), best.r[1] * SLICE_D / 2 + off.z);
+    v.set(best.l[0] * SLICE_W / 2 + off.x, yAtFrac(fm, z), best.l[1] * SLICE_D / 2 + off.z);
     var q = toScreen(v, w, h);
-    zl.style.transform = 'translate(' + (q.x + 8).toFixed(1) + 'px,' + (q.y - 7).toFixed(1) + 'px)';
-    zl.innerHTML = '<b>' + cfg.zoneNames[z] + '</b>';
-    var show = (S3.explode > 0.5 || hp === z + 1) && !small && (zt.f[z + 1] - zt.f[z]) > 0.035;
+    zl.style.transform = 'translate(' + (q.x - 14).toFixed(1) + 'px,' + (q.y - 12).toFixed(1) + 'px) translateX(-100%)';
+    zl.innerHTML = '<span>Zone ' + (z + 1) + '</span><b>' + cfg.zoneNames[z] + '</b>';
+    var show = !small && (zt.f[z + 1] - zt.f[z]) > 0.035;
     zl.style.opacity = show ? (hp > 0 && hp !== z + 1 ? 0.35 : 1) : 0;
   }
+  // Records on the right edge, nudged apart so labels never overprint
+  var lastY = -1e9, maxD = zt.d[5];
+  (S3.recs || []).forEach(function (o) {
+    var r = o.r;
+    if (r.depth > maxD * 0.985 || small) { o.el.style.opacity = 0; o.el.style.pointerEvents = 'none'; return; }
+    var f = depthToColFrac(r.depth, zt), zi = zoneIndexOfFrac(f, zt);
+    peelOffset(zi, off);
+    v.set(best.r[0] * SLICE_W / 2 + off.x, yAtFrac(f, zi), best.r[1] * SLICE_D / 2 + off.z);
+    var q = toScreen(v, w, h), y = Math.max(q.y, lastY + 26); lastY = y;
+    var cmp = w < 620; if (o.cmp !== cmp) { o.cmp = cmp; o.el.classList.toggle('compact', cmp); o.wd = 0; }
+    if (!o.wd) o.wd = o.el.offsetWidth;
+    var x = Math.min(q.x + 6, w - o.wd - 2);
+    o.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + (y - 9).toFixed(1) + 'px)';
+    o.el.style.setProperty('--dy', (q.y - y).toFixed(1) + 'px');
+    var lit = hp > 0 && zi + 1 === hp;
+    o.el.style.opacity = hp > 0 ? (lit ? 1 : 0.4) : 0.9;
+    o.el.style.pointerEvents = 'auto';
+  });
   // Creature labels: hovered creature, near the linked depth, or in the hovered zone
   var visible = {};
   S3.critters.forEach(function (cr) {
@@ -3591,7 +3641,7 @@ function updateCamera3D() {
   var aspect = camera3d.aspect || 0.8;
   var halfFov = THREE.MathUtils.degToRad(camera3d.fov / 2);
   // fit the block's height, and its diagonal width, inside the view
-  var fitH = (totalH * 0.66) / Math.tan(halfFov);
+  var fitH = (totalH * (document.body.classList.contains('slice-only') ? 0.58 : 0.66)) / Math.tan(halfFov);
   var fitW = (Math.hypot(SLICE_W, SLICE_D) * 0.66) / (Math.tan(halfFov) * aspect);
   var dist = Math.max(fitH, fitW) * orbitRadius;
   var lookY = S3.H / 2 - 0.08;
@@ -3658,7 +3708,11 @@ function setHover3D(h, e) {
     renderer3d.domElement.style.cursor = 'pointer';
   } else {
     state.linkCritter = null; state.linkDepth = h.depth; state.hoveredPhase = h.zone;
-    card.innerHTML = '<div class="s3-card-name">' + modeConfigs[state.activeMode].zoneNames[h.zone - 1] + '</div><div class="s3-card-depth">' + Math.round(h.depth).toLocaleString('en-US') + ' m &middot; full readout on the chart</div><div class="s3-card-fact">Click for the zone inspector</div>';
+    var sm = window.oceanLab ? oceanLab.sample(state.activeMode, h.depth) : null;
+    var lightTxt = sm ? (sm.L >= 1 ? Math.round(sm.L) + '%' : sm.L >= 1e-4 ? sm.L.toPrecision(1) + '%' : 'none') : '';
+    card.innerHTML = '<div class="s3-card-name">' + modeConfigs[state.activeMode].zoneNames[h.zone - 1] + '</div><div class="s3-card-depth">' + Math.round(h.depth).toLocaleString('en-US') + ' m</div>' +
+      (sm ? '<dl class="s3-card-read"><div><dt>Temp</dt><dd>' + sm.T.toFixed(1).replace('-', '−') + ' °C</dd></div><div><dt>Oxygen</dt><dd>' + sm.O.toFixed(1) + ' ml/L</dd></div><div><dt>Pressure</dt><dd>' + Math.round(sm.P).toLocaleString('en-US') + ' atm</dd></div><div><dt>Light</dt><dd>' + lightTxt + '</dd></div></dl>' : '') +
+      '<div class="s3-card-fact">Click for the zone inspector</div>';
     renderer3d.domElement.style.cursor = 'pointer';
   }
   var r = puck3dContainer.getBoundingClientRect();
@@ -3747,6 +3801,7 @@ function initColumnFallback2D() {
   columnFallback = { canvas: cv, ctx: cv.getContext('2d'), snow: [], migrators: [], t: 0, level: state.currentLevel };
   puck3dContainer.insertBefore(cv, puck3dContainer.firstChild);
   puck3dContainer.classList.add('no-webgl');
+  document.body.classList.add('no-webgl');
   var hint = puck3dContainer.querySelector('.rotate-hint');
   if (hint) hint.innerHTML = '<span class="material-symbols-outlined">layers</span>Water column';
   for (var i = 0; i < 50; i++) columnFallback.snow.push({ x: Math.random(), y: Math.random(), v: 0.0012 + Math.random() * 0.0018 });
@@ -4082,9 +4137,41 @@ var tour = {
   blurbOriginalHTML: '', charEls: [], audioDuration: 0
 };
 
-var tourChapterTitles = ['The Ocean Column', 'Descent Through the Zones', 'The SOFAR Channel', 'The Great Migration', 'Ocean Conditions'];
+var tourChapterTitles = ['Descent Through the Zones', 'The Ocean Column', 'The SOFAR Channel', 'The Great Migration', 'Ocean Conditions'];
 
 var tourChapters = [
+  {
+    // Descent: 105s, reuses audio/02-zones.mp3 unchanged. The tour now glides
+    // through the Atlas of the deep and lands on each animal or event as it is named.
+    id: '02-zones', audio: 'audio/02-zones.mp3', atlas: true,
+    caption: 'Descending through the zones: from scuba divers at 40 m, past sperm whales hunting below 2,000 m, the Titanic at 3,800 m found with help from Alvin, the deepest fish at 8,336 m, to the Trieste on the floor of the Mariana Trench in 1960.',
+    actions: [
+      { time: 0, fn: function() { tourAction.atlas(null, 2200); } },
+      // "The epipelagic, or sunlight zone..."
+      { time: 5, fn: function() { tourAction.atlas('turtle', 2600); } },
+      // "Recreational scuba divers can only reach around forty meters"
+      { time: 10, fn: function() { tourAction.atlas('scuba-limit', 1800); } },
+      // "phytoplankton produce half of all the oxygen you breathe"
+      { time: 15, fn: function() { tourAction.atlas('manta', 2200); } },
+      // "Below two hundred meters, you enter the mesopelagic"
+      { time: 22, fn: function() { tourAction.atlas('one-percent', 2200); } },
+      // "sperm whales dive to hunt giant squid... over two thousand meters"
+      { time: 26, fn: function() { tourAction.atlas('squid', 2400); } },
+      { time: 30, fn: function() { tourAction.atlas('whale', 2400); } },
+      // "Bioluminescence dominates here"
+      { time: 35, fn: function() { tourAction.atlas('jelly', 2200); } },
+      // "the midnight zone, where the Titanic rests... discovered by Alvin"
+      { time: 42, fn: function() { tourAction.atlas('titanic', 4200); } },
+      // "Deeper still, in the abyssopelagic zone"
+      { time: 57, fn: function() { tourAction.atlas('grenadier', 3200); } },
+      // "the deepest fish ever recorded... a snailfish"
+      { time: 63, fn: function() { tourAction.atlas('snail', 3600); } },
+      // "the hadal zone... Piccard and Walsh... Trieste"
+      { time: 80, fn: function() { tourAction.atlas('trieste', 4200); } },
+      // "life, at the deepest point on Earth"
+      { time: 96, fn: function() { tourAction.atlas('challenger', 2400); } }
+    ]
+  },
   {
     // Ch1: 54s — "You're looking at a vertical cross-section..."
     id: '01-overview', audio: 'audio/01-overview.mp3',
@@ -4108,31 +4195,6 @@ var tourChapters = [
       { time: 32, fn: function() { tourAction.highlightLayer('snow'); } },
       // 48-54s: "biological pump... primary food source"
       { time: 50, fn: function() { tourAction.highlightLayer(null); } }
-    ]
-  },
-  {
-    // Ch2: 105s — "Let's descend through the zones..."
-    id: '02-zones', audio: 'audio/02-zones.mp3',
-    caption: 'Descending through the zones — from scuba divers at 40m, past sperm whales hunting at 2,250m, the Titanic at 3,800m discovered by Alvin, the deepest fish at 8,336m, to the Trieste reaching the bottom of the Mariana Trench in 1960.',
-    actions: [
-      // 0-6s: "Let's descend through the zones"
-      { time: 0, fn: function() { tourAction.ensureMigration(false); tourAction.ensureSofar(false); tourAction.ensureOverlay(false); tourAction.setLevel(1); tourAction.highlightLayer('zones'); tourAction.hoverPhase(0); tourAction.showRecords(null); } },
-      // 6-22s: "epipelagic... scuba divers... phytoplankton"
-      { time: 6, fn: function() { tourAction.hoverPhase(1); tourAction.highlightLayer(null); tourAction.ensureHeatmap(true); } },
-      { time: 10, fn: function() { tourAction.showRecords([40]); } },
-      // 22-42s: "mesopelagic... sperm whales... Bioluminescence dominates"
-      { time: 22, fn: function() { tourAction.hoverPhase(2); tourAction.ensureHeatmap(false); tourAction.ensureOverlay(true); tourAction.highlightLayer('biolum'); tourAction.showRecords([2250]); } },
-      // 36s: transition to bathypelagic
-      { time: 36, fn: function() { tourAction.highlightLayer(null); tourAction.ensureOverlay(false); tourAction.showRecords(null); } },
-      // 42-62s: "bathypelagic... Titanic... Alvin"
-      { time: 42, fn: function() { tourAction.hoverPhase(3); tourAction.showRecords([3800]); } },
-      { time: 50, fn: function() { tourAction.showRecords([3800, 6500]); } },
-      // 62-80s: "abyssopelagic... deepest fish at 8,336m"
-      { time: 62, fn: function() { tourAction.hoverPhase(4); tourAction.setLevel(2); tourAction.showRecords([8336]); } },
-      // 80-100s: "hadal zone... Trieste... Mariana Trench"
-      { time: 80, fn: function() { tourAction.hoverPhase(5); tourAction.setLevel(3); tourAction.showRecords([10916]); } },
-      // 100-105s: wrap up
-      { time: 100, fn: function() { tourAction.hoverPhase(0); tourAction.highlightLayer(null); tourAction.setLevel(1); tourAction.showRecords(null); } }
     ]
   },
   {
@@ -4230,6 +4292,13 @@ var tourAction = {
   ensureMigration: function(on) { if (state.showMigration !== on) { state.showMigration = on; document.getElementById('migrationToggle').classList.toggle('on', on); } },
   ensureSofar: function(on) { if (state.showSofar !== on) { state.showSofar = on; document.getElementById('sofarToggle').classList.toggle('on', on); } },
   showRecords: function(depths) { state.tourRecords = depths; },
+  atlas: function(id, ms) { if (window.OceanAtlas) OceanAtlas.glideTo(id || OceanAtlas.top() - 140, ms); },
+  toInstruments: function() {
+    var el = document.getElementById('instruments'); if (!el) return;
+    var y = el.getBoundingClientRect().top + scrollY - 68;
+    if (Math.abs(scrollY - y) < 4) return;
+    if (window.OceanAtlas) OceanAtlas.glideTo(y, Math.abs(scrollY - y) > 3000 ? 2600 : 1400); else window.scrollTo(0, y);
+  },
   highlightLayer: function(name) {
     state.highlightedLayer = name;
     document.querySelectorAll('[data-legend]').forEach(function(el) {
@@ -4342,6 +4411,9 @@ function tourNextChapter() {
   if (tour.currentChapter >= tourChapters.length) { tourEnd(); return; }
   var chapter = tourChapters[tour.currentChapter];
   tour.actionIndex = 0;
+  // Descent chapters play over the atlas; the rest play over the 3D water column
+  document.body.classList.toggle('tour-atlas', !!chapter.atlas);
+  if (!chapter.atlas) tourAction.toInstruments();
   document.querySelectorAll('.tour-pip').forEach(function(pip, i) {
     pip.classList.remove('active', 'done');
     if (i < tour.currentChapter) pip.classList.add('done');
@@ -4411,7 +4483,7 @@ function tourTick() {
 
 function tourEnd() {
   tour.active = false; tour.paused = false;
-  document.body.classList.remove('tour-active');
+  document.body.classList.remove('tour-active', 'tour-atlas');
   if (tour.audio) { tour.audio.pause(); tour.audio.currentTime = 0; tour.audio.onended = null; tour.audio.onloadedmetadata = null; tour.audio.onerror = null; tour.audio = null; }
   if (tour.tickRAF) { cancelAnimationFrame(tour.tickRAF); tour.tickRAF = null; }
   tour.orbiting = false; puck3dContainer.style.opacity = '';
@@ -4552,7 +4624,7 @@ tourChapters.forEach(function(ch) {
   function place() {
     var open = box.classList.contains('open');
     function off() { leader.classList.toggle('on', false); bracket.classList.toggle('on', false); if (box.classList.contains('docked')) box.classList.remove('docked'); }
-    if (!open || mobile.matches || typeof state === 'undefined') { off(); return; }
+    if (!open || mobile.matches || typeof state === 'undefined' || document.body.classList.contains('slice-only')) { off(); return; }
     var g = geo(); if (!g) return;
     var cw = cont.clientWidth, ch = cont.clientHeight, w = box.offsetWidth || 300;
     var left = g.dockX;

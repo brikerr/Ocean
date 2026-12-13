@@ -82,12 +82,9 @@
   function parseColor(s) { s = (s || '').trim(); if (s[0] === '#') return hex(s); var m = s.match(/\d+(\.\d+)?/g); return m ? m.slice(0, 3).map(Number) : [244, 248, 252]; }
   var stops = [];
   function buildStops() {
-    var bg = parseColor(getComputedStyle(document.body).getPropertyValue('--bg') || getComputedStyle(document.documentElement).getPropertyValue('--bg'));
-    var dark = lum(bg) < 0.2;
-    var list = dark
-      ? [[0, null], [200, '#0a1823'], [1000, '#07121b'], [4000, '#050c13'], [11000, '#02060a']]
-      : [[0, null], [120, '#dbe9f2'], [350, '#94b9cf'], [700, '#3e6d8c'], [1000, '#1c3b53'], [2000, '#10263a'], [4000, '#0a1826'], [11000, '#040a11']];
-    stops = list.map(function (s) { return { z: s[0], c: s[1] ? hex(s[1]) : bg }; });
+    // The water's own colour, independent of any theme: sunlit at the top, black at the bottom.
+    var list = [[0, '#e4eef5'], [120, '#d3e5f0'], [350, '#94b9cf'], [700, '#3e6d8c'], [1000, '#1c3b53'], [2000, '#10263a'], [4000, '#0a1826'], [11000, '#040a11']];
+    stops = list.map(function (s) { return { z: s[0], c: hex(s[1]) }; });
   }
   function colorAt(z) {
     for (var i = 0; i < stops.length - 1; i++) {
@@ -99,7 +96,7 @@
   function isDarkAt(z) { var c = colorAt(z); return contrast(c, INK_D) > contrast(c, INK_L); }
 
   // ---------- DOM ----------
-  var sec, track, leaders, hud, canvas, ctx, items = [], recs = [], ticks = [], zoneEls = [], lmEls = [];
+  var sec, track, leaders, hud, canvas, ctx, items = [], recs = [], ticks = [], zoneEls = [], lmEls = [], zrEls = [];
   var H = 9000, W = 1200, mobile = false;
   var NS = 'http://www.w3.org/2000/svg';
 
@@ -124,6 +121,7 @@
           '<h3>' + e.name + '</h3>' + (e.when ? '<p class="at-sub">' + e.when + '</p>' : '') + '<p class="at-fact">' + e.fact + '</p></article>';
       }
     });
+    ZONES.forEach(function (z) { html += '<div class="at-zread" data-z="' + z.n + '"></div>'; });
     ZONES.forEach(function (z) {
       html += '<div class="at-zoneblock" data-z="' + z.n + '"><div class="at-zonelabel"><span class="at-zn">0' + z.n + ' · ' + z.name + '</span><span class="at-znick">' + z.nick + '</span><span class="at-zr">' + fmtM(z.a) + ' – ' + fmtM(z.b === 11000 ? 10935 : z.b) + '</span></div></div>';
     });
@@ -136,7 +134,7 @@
     LANDMARKS.forEach(function (l, i) {
       html += '<div class="at-lm" data-i="' + i + '"><div class="at-lmbar"></div><div class="at-lmlabel"><b>' + l.name + '</b>' + fmtM(l.depth) + (l.verb ? ' ' + l.verb : '') + (l.note ? '<i>' + l.note + '</i>' : '') + '</div></div>';
     });
-    html += '<div class="at-floor"><span>Challenger Deep · 10,935 m · about 1,100 atm</span><button class="at-btn at-surface" type="button"><span class="material-symbols-outlined">north</span>Back to the surface</button></div>';
+    html += '<div class="at-floor"><span>Challenger Deep · 10,935 m · about 1,100 atm</span><div class="at-floorbtns"><button class="at-btn at-surface" type="button"><span class="material-symbols-outlined">north</span>Back to the surface</button><a class="at-btn primary at-tocol" href="#instruments"><span class="material-symbols-outlined">view_in_ar</span>Explore the water column in 3D</a></div></div>';
     track.insertAdjacentHTML('beforeend', html);
     leaders = document.createElementNS(NS, 'svg'); leaders.setAttribute('class', 'at-leaders'); track.insertBefore(leaders, track.firstChild);
     items = [].slice.call(track.querySelectorAll('.at-item')).map(function (el, i) { return { el: el, e: E[i] }; });
@@ -144,11 +142,36 @@
     ticks = [].slice.call(track.querySelectorAll('.at-tick'));
     zoneEls = [].slice.call(track.querySelectorAll('.at-zoneblock'));
     lmEls = [].slice.call(track.querySelectorAll('.at-lm'));
+    zrEls = [].slice.call(track.querySelectorAll('.at-zread'));
     canvas = sec.querySelector('.at-sparks'); ctx = canvas.getContext('2d');
     return true;
   }
 
   function yOf(z) { return frac(z) * H; }
+
+  // ---------- Zone readouts: the instruments' numbers, unfolding at each boundary ----------
+  function rng(a, b, d, unit) { var lo = Math.min(a, b), hi = Math.max(a, b); function f(v) { return v.toFixed(d).replace('-', '−'); } return (f(lo) === f(hi) ? f(lo) : f(lo) + '–' + f(hi)) + unit; }
+  function fillReadouts() {
+    var mode = window.state && state.activeMode || 'tropical';
+    var names = { tropical: 'Tropical', polar: 'Polar', upwelling: 'Upwelling', ventField: 'Vent field' };
+    zrEls.forEach(function (el, i) {
+      var z = ZONES[i], b = z.b === 11000 ? 10935 : z.b;
+      var T = [], O = [], C = [];
+      for (var k = 0; k <= 24; k++) { var d = z.a + (b - z.a) * k / 24; var s = window.oceanLab ? oceanLab.sample(mode, d) : { T: 4, O: 4, C: 1500, L: 0, P: 1 + d / 10.06 }; T.push(s.T); O.push(s.O); C.push(s.C); }
+      var top = window.oceanLab ? oceanLab.sample(mode, z.a) : { L: 0 };
+      var L = top.L >= 1 ? Math.round(top.L) + '%' : top.L >= 1e-4 ? top.L.toPrecision(1) + '%' : 'none';
+      var mm = function (a) { return [Math.min.apply(null, a), Math.max.apply(null, a)]; };
+      var t = mm(T), o = mm(O), c = mm(C);
+      el.innerHTML = '<div class="at-zrhead"><span>Zone ' + z.n + ' · ' + z.name + '</span><span>' + fmtM(z.a) + ' – ' + fmtM(b) + ' · ' + names[mode] + '</span></div>' +
+        '<dl>' +
+        '<div><dt>Temperature</dt><dd>' + rng(t[0], t[1], 1, ' °C') + '</dd></div>' +
+        '<div><dt>Oxygen</dt><dd>' + rng(o[0], o[1], 1, ' ml/L') + '</dd></div>' +
+        '<div><dt>Pressure</dt><dd>' + Math.round(1 + z.a / 10.06).toLocaleString('en-US') + '–' + Math.round(1 + b / 10.06).toLocaleString('en-US') + ' atm</dd></div>' +
+        '<div><dt>Sunlight at top</dt><dd>' + L + '</dd></div>' +
+        '<div><dt>Sound speed</dt><dd>' + Math.round(c[0]) + '–' + Math.round(c[1]) + ' m/s</dd></div>' +
+        '</dl><a class="at-zrlink" href="#instruments" data-zone="' + z.n + '">Open in the 3D view <span class="material-symbols-outlined">south</span></a>';
+    });
+  }
 
   // ---------- Layout ----------
   function layout() {
@@ -163,13 +186,24 @@
     // Measure
     items.forEach(function (it) { it.el.style.width = (it.e.kind === 'note' ? Math.round(itemW * 0.86) : itemW) + 'px'; });
     items.forEach(function (it) { it.h = it.el.offsetHeight; it.anchor = it.e.kind === 'plate' ? Math.round(it.el.querySelector('.at-art').offsetHeight / 2) : 10; });
+    // Zone readouts sit across the spine at each boundary; items flow around them
+    var obst = [];
+    var zrW = mobile ? W - 44 : Math.min(640, W - 80);
+    zrEls.forEach(function (el, i) {
+      el.style.width = zrW + 'px';
+      var y = i === 0 ? 70 : yOf(ZONES[i].a) + 22, h = el.offsetHeight;
+      el.style.transform = 'translate(' + (mobile ? 22 : Math.round((W - zrW) / 2)) + 'px,' + y + 'px)';
+      el.dataset.depth = ZONES[i].a + 60;
+      obst.push([y - 26, y + h + 26]);
+    });
+    function clear(top, h) { for (var g = 0; g < 8; g++) { var hit = obst.find(function (o) { return top < o[1] && top + h > o[0]; }); if (!hit) return top; top = hit[1]; } return top; }
     // Sides
     var sides = { l: [], r: [] };
     items.forEach(function (it, i) { it.side = mobile ? 'r' : (i % 2 ? 'l' : 'r'); sides[it.side].push(it); });
     var bottom = H - 40;
     ['l', 'r'].forEach(function (s) {
-      var list = sides[s], gap = mobile ? 34 : 40, prev = 60;
-      list.forEach(function (it) { it.want = yOf(it.e.depth) - it.anchor; it.top = Math.max(it.want, prev); prev = it.top + it.h + gap; });
+      var list = sides[s], gap = mobile ? 34 : 40, prev = 0;
+      list.forEach(function (it) { it.want = yOf(it.e.depth) - it.anchor; it.top = clear(Math.max(it.want, prev), it.h); prev = it.top + it.h + gap; });
       var lim = bottom;
       for (var k = list.length - 1; k >= 0; k--) { var it = list[k]; if (it.top + it.h > lim) it.top = lim - it.h; lim = it.top - gap; }
     });
@@ -220,6 +254,8 @@
     ticks.forEach(function (t) { t.classList.toggle('on-dark', isDarkAt(+t.dataset.depth)); });
     lmEls.forEach(function (l) { l.classList.toggle('on-dark', isDarkAt(+l.dataset.depth)); });
     zoneEls.forEach(function (zb) { zb.classList.toggle('on-dark', isDarkAt(+zb.dataset.depth + 100)); });
+    zrEls.forEach(function (el) { el.classList.toggle('on-dark', isDarkAt(+el.dataset.depth)); });
+    buildMini();
     updateHud(true);
   }
 
@@ -236,6 +272,12 @@
     var cy = innerHeight * 0.5;
     var z = r.top > cy ? 0 : depthAt(cy);
     var key = Math.round(z) + '|' + (window.state ? state.activeMode : '');
+    var sr = sec.getBoundingClientRect();
+    var deepNow = isDarkAt(z), inWater = sr.top < 70 && sr.bottom > 68;
+    hud.classList.toggle('gone', sr.bottom < 260);
+    var root = document.documentElement;
+    root.classList.toggle('chrome-water', inWater);
+    root.classList.toggle('chrome-deep', inWater && deepNow);
     if (!force && key === lastHud) return; lastHud = key;
     var mode = window.state && state.activeMode || 'tropical';
     var smp = window.oceanLab ? oceanLab.sample(mode, z) : { T: 4, L: 100 * Math.exp(-z / 43.4), P: 1 + z / 10.06 };
@@ -246,10 +288,58 @@
     hudEls.temp.textContent = smp.T.toFixed(1).replace('-', '−') + ' °C';
     hudEls.light.textContent = smp.L >= 1 ? Math.round(smp.L) + '%' : smp.L >= 0.001 ? smp.L.toPrecision(1) + '%' : (z < 1000 ? 'trace' : 'none');
     hudEls.bar.style.transform = 'scaleX(' + frac(z) + ')';
-    hud.classList.toggle('on-dark', isDarkAt(z));
+    hud.classList.toggle('on-dark', deepNow);
+    root.style.setProperty('--water', rgbStr(colorAt(z)));
+    moveMini(z);
     var zl = r.top > 176 ? 0 : depthAt(200);
     sec.classList.toggle('at-darknow', isDarkAt(zl));
     hud.style.setProperty('--hudbg', rgbStr(colorAt(z)));
+  }
+
+  // ---------- Mini 3D column in the gauge: where you are in the whole descent ----------
+  var mini = null;
+  var MX = 6, MY = 10, MW = 22, MH = 50, DX = 12, DY = -6;
+  function buildMini() {
+    var svg = hud && hud.querySelector('[data-h="mini"]'); if (!svg) return;
+    var o = '';
+    for (var i = 0; i < 5; i++) {
+      var y0 = MY + FR[i] * MH, y1 = MY + FR[i + 1] * MH, c = rgbStr(colorAt((BK[i] + BK[i + 1]) / 2));
+      o += '<path fill="' + c + '" d="M' + MX + ',' + y0 + 'h' + MW + 'V' + y1 + 'H' + MX + 'Z"/>';
+      o += '<path fill="' + c + '" opacity=".78" d="M' + (MX + MW) + ',' + y0 + 'l' + DX + ',' + DY + 'V' + (y1 + DY) + 'l' + (-DX) + ',' + (-DY) + 'Z"/>';
+    }
+    o += '<path class="mn-top" d="M' + MX + ',' + MY + 'l' + DX + ',' + DY + 'h' + MW + 'l' + (-DX) + ',' + (-DY) + 'Z"/>';
+    o += '<path class="mn-edge" d="M' + MX + ',' + MY + 'V' + (MY + MH) + 'h' + MW + 'V' + MY + 'M' + (MX + MW) + ',' + (MY + MH) + 'l' + DX + ',' + DY + 'V' + (MY + DY) + '"/>';
+    for (var k = 1; k < 5; k++) { var yk = MY + FR[k] * MH; o += '<path class="mn-zone" d="M' + MX + ',' + yk + 'h' + MW + 'l' + DX + ',' + DY + '"/>'; }
+    o += '<g class="mn-mark"><path class="mn-plane" d="M' + (MX - 3) + ',0 h' + (MW + 6) + ' l' + DX + ',' + DY + ' h' + (-(MW + 6)) + 'Z"/><circle class="mn-dot" cx="' + (MX - 3) + '" cy="0" r="2.2"/></g>';
+    svg.innerHTML = o;
+    mini = svg.querySelector('.mn-mark');
+  }
+  function moveMini(z) { if (mini) mini.setAttribute('transform', 'translate(0,' + (MY + frac(z) * MH).toFixed(2) + ')'); }
+
+  // ---------- Depth decides light or dark: the surface is light, everything below is dark ----------
+  var heroEl = null;
+  function depthTheme() {
+    if (!window.state || typeof window.setTheme !== 'function') return;
+    heroEl = heroEl || document.getElementById('instruments');
+    // Light at the surface, dark once the instruments (on the seafloor) come into view
+    var want = heroEl ? heroEl.getBoundingClientRect().top < innerHeight * 0.92 : false;
+    if (state.isDark !== want) setTheme(want ? 'dark' : 'light');
+  }
+
+  // A slow, eased glide to an entry (used by the guided tour).
+  var glide = null;
+  function glideTo(target, ms) {
+    var it = typeof target === 'string' ? items.find(function (x) { return x.e.id === target; }) : null;
+    var y = it ? trackTop() + it.top + Math.min(it.h, 260) / 2 - innerHeight * 0.5 : (typeof target === 'number' ? target : trackTop() - 100);
+    stopDive();
+    var y0 = scrollY, t0 = performance.now(), d = reduce.matches ? 0 : (ms || 2600);
+    var id = {}; glide = id;
+    (function step(t) {
+      if (glide !== id) return;
+      var k = d ? Math.min(1, (t - t0) / d) : 1, e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      window.scrollTo(0, y0 + (y - y0) * e);
+      if (k < 1) requestAnimationFrame(step); else if (it) flash(it);
+    })(t0);
   }
 
   // ---------- Navigation ----------
@@ -377,6 +467,8 @@
       it.el.style.setProperty('--ph', (-(i * 1.37) % 7).toFixed(2) + 's');
       io.observe(it.el);
     });
+    var zio = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) en.target.classList.add('seen'); }); }, { rootMargin: '0px 0px -12% 0px' });
+    zrEls.forEach(function (el) { zio.observe(el); });
     new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (!visible) stopDive(); }, { rootMargin: '0px' }).observe(track);
   }
 
@@ -412,6 +504,14 @@
     ['depth', 'zone', 'press', 'temp', 'light', 'bar', 'dive', 'surprise', 'lm'].forEach(function (k) { hudEls[k] = hud.querySelector('[data-h="' + k + '"]'); });
     hudEls.dive.addEventListener('click', function () { dive.on ? stopDive() : startDive(); });
     hudEls.surprise.addEventListener('click', surprise);
+    var hd = document.getElementById('heroDive'); if (hd) hd.addEventListener('click', function () { if (!dive.on) startDive(); });
+    track.addEventListener('click', function (e) {
+      var a = e.target.closest('.at-zrlink'); if (!a) return;
+      e.preventDefault(); stopDive();
+      var inst = document.getElementById('instruments'); if (inst) inst.scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth' });
+      if (window.state) { state.hoveredPhase = +a.dataset.zone; }
+      setTimeout(function () { if (window.oceanLab) oceanLab.openInspector(+a.dataset.zone); }, reduce.matches ? 0 : 700);
+    });
     track.querySelector('.at-surface').addEventListener('click', function () { scrollToY(sec.getBoundingClientRect().top + scrollY, true); });
     hudEls.lm.addEventListener('click', function () {
       var on = !sec.classList.contains('show-lm'); sec.classList.toggle('show-lm', on); hudEls.lm.setAttribute('aria-pressed', on);
@@ -424,17 +524,23 @@
     if (!build()) return;
     wireHud(); wireMain(); setupObservers();
     sizeCanvas(); initSnow();
+    fillReadouts();
     layout();
     addEventListener('resize', function () { clearTimeout(init.t); init.t = setTimeout(function () { sizeCanvas(); layout(); }, 120); });
     addEventListener('pointermove', onMove, { passive: true });
-    addEventListener('scroll', function () { updateHud(false); }, { passive: true });
+    addEventListener('scroll', function () { updateHud(false); depthTheme(); }, { passive: true });
+    depthTheme();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
     var key = '';
-    setInterval(function () { var k = window.state ? state.isDark + '|' + state.palette : ''; if (k !== key) { var first = !key; key = k; if (!first) paint(); } }, 400);
+    var modeKey = '';
+    setInterval(function () {
+      var k = window.state ? state.isDark + '|' + state.palette : ''; if (k !== key) { var first = !key; key = k; if (!first) paint(); }
+      var m = window.state ? state.activeMode : ''; if (m !== modeKey) { var f2 = !modeKey; modeKey = m; fillReadouts(); if (!f2) layout(); }
+    }, 400);
     requestAnimationFrame(frame);
     if (/^#atlas-/.test(location.hash)) setTimeout(function () { goTo(location.hash.slice(7)); }, 600);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.OceanAtlas = { entries: E, goTo: goTo, depthAt: function (y) { return depthAt(y); }, zones: ZONES };
+  window.OceanAtlas = { entries: E, goTo: goTo, glideTo: glideTo, top: function () { return trackTop(); }, depthAt: function (y) { return depthAt(y); }, zones: ZONES };
 })();
