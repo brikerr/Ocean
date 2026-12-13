@@ -4592,7 +4592,7 @@ function drawColumnFallback() {
 // Start the column. The drawn column needs nothing extra, so it starts at once when WebGL is off.
 // With WebGL, three.js (600 KB) is fetched and the scene built only when the Instruments come
 // within about a screen and a half, or the tour starts, so neither blocks the page load.
-var THREE_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+var THREE_SRC = 'vendor/three-r128.min.js'; // three.js r128 (npm three@0.128.0, MIT), self-hosted so no third-party script runs on the page
 var slice3DRequested = false;
 function start3D() {
   try { init3D(); }
