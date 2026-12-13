@@ -239,6 +239,8 @@
     animation: hintFade 6s ease-in-out 1.5s both; pointer-events: none;
   }
   .rotate-hint .material-symbols-outlined { font-size: 12px; }
+  .slice-overlay .s3-zone.inside { align-items: flex-start; text-align: left; text-shadow: 0 0 6px var(--bg), 0 0 12px var(--bg); }
+  .slice-overlay .s3-zone.inside b { font-size: 19px; }
   @media (prefers-reduced-motion: reduce) { .rotate-hint { animation: none; opacity: 0.85; } }
   /* 3D slice overlay: labels projected from the scene, kept as HTML for crisp type */
   .slice-overlay { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
@@ -3488,12 +3490,44 @@ function toScreen(v, w, h) {
   return { x: (_proj.x * 0.5 + 0.5) * w, y: (-_proj.y * 0.5 + 0.5) * h, behind: _proj.z > 1 };
 }
 function fmtM(z) { return z >= 1000 ? (z / 1000).toFixed(z % 1000 ? 1 : 0) + ' km' : Math.round(z) + ' m'; }
+// Overlay labels that can't be seen can't be focused or read either.
+function setShown(el, on) {
+  var t = on ? 0 : -1;
+  if (el.tabIndex !== t) el.tabIndex = t;
+  if (on) { if (el.hasAttribute('aria-hidden')) el.removeAttribute('aria-hidden'); }
+  else if (!el.hasAttribute('aria-hidden')) el.setAttribute('aria-hidden', 'true');
+}
+// Zone names sit left of the column (right-aligned, gap px from its edge). Where there is no
+// room for them (phones, narrow tablets) they move just inside the column's left edge instead.
+// Widths are measured once and re-measured when web fonts arrive (they change every label's width).
+var labelFontGen = 0;
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () { labelFontGen++; });
+function placeZoneLabel(zl, edgeX, y, gap) {
+  if (zl.__gen !== labelFontGen) { zl.__gen = labelFontGen; zl.__wdOut = 0; }
+  if (!zl.__wdOut) {
+    var was = zl.classList.contains('inside');
+    if (was) zl.classList.remove('inside');
+    zl.__wdOut = zl.offsetWidth;
+    if (was) zl.classList.add('inside');
+  }
+  var inside = edgeX - gap - zl.__wdOut < 4;
+  if (zl.classList.contains('inside') !== inside) zl.classList.toggle('inside', inside);
+  zl.style.transform = inside ? 'translate(' + (edgeX + 10).toFixed(1) + 'px,' + y.toFixed(1) + 'px)'
+    : 'translate(' + (edgeX - gap).toFixed(1) + 'px,' + y.toFixed(1) + 'px) translateX(-100%)';
+}
+// Depth ticks are right-aligned to the column's left edge; never let one run off the left of the box.
+function placeTick(el, x, y, text) {
+  if (el.__t !== text || el.__gen !== labelFontGen) { el.__gen = labelFontGen; el.__t = text; el.textContent = text; el.__wd = 0; }
+  if (!el.__wd) el.__wd = el.offsetWidth;
+  el.style.transform = 'translate(' + Math.max(x, el.__wd + 2).toFixed(1) + 'px,' + y.toFixed(1) + 'px) translateX(-100%)';
+}
 
 function updateOverlay3D() {
   var w = puck3dContainer.clientWidth, h = puck3dContainer.clientHeight;
   var zt = S3.zt, mode = state.activeMode, cfg = modeConfigs[mode], hp = focusZone(), dimO = focusDim();
   var small = w < 300;
   S3.ov.classList.toggle('small', small);
+  if (S3.ovW !== w) { S3.ovW = w; S3.zoneLbls.forEach(function (zl) { zl.__wdOut = 0; }); }
   // Choose the vertical edges that sit leftmost / rightmost on screen right now
   var corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]], v = new THREE.Vector3();
   var midY = S3.H / 2, best = { l: null, r: null, lx: Infinity, rx: -Infinity };
@@ -3512,8 +3546,7 @@ function updateOverlay3D() {
     var yTop = i < 5 ? yAtFrac(f, zi) : yAtFrac(1, 4);
     v.set(best.l[0] * SLICE_W / 2 + off.x, yTop, best.l[1] * SLICE_D / 2 + off.z);
     var p = toScreen(v, w, h);
-    el.style.transform = 'translate(' + (p.x - 6).toFixed(1) + 'px,' + (p.y - 6).toFixed(1) + 'px) translateX(-100%)';
-    el.textContent = i === 0 ? 'Surface' : fmtM(zt.d[i]);
+    placeTick(el, p.x - 6, p.y - 6, i === 0 ? 'Surface' : fmtM(zt.d[i]));
     var lit = hp > 0 && (i === hp - 1 || i === hp);
     el.style.opacity = small ? 0 : (hp > 0 ? (lit ? 1 : dimO) : 0.8);
   }
@@ -3532,12 +3565,13 @@ function updateOverlay3D() {
     var fm = (zt.f[z] + zt.f[z + 1]) / 2;
     v.set(best.l[0] * SLICE_W / 2 + off.x, yAtFrac(fm, z), best.l[1] * SLICE_D / 2 + off.z);
     var q = toScreen(v, w, h);
-    zl.style.transform = 'translate(' + (q.x - 58).toFixed(1) + 'px,' + (q.y - 22).toFixed(1) + 'px) translateX(-100%)';
     var zk = (z + 1) + '|' + cfg.zoneNames[z] + '|' + zt.d[z] + '|' + zt.d[z + 1];
-    if (zl.__k !== zk) { zl.__k = zk; zl.innerHTML = '<span>Zone ' + (z + 1) + ' &middot; ' + fmtM(zt.d[z]).replace(' ', '\u00a0') + '\u2013' + fmtM(zt.d[z + 1]).replace(' ', '\u00a0') + '</span><b>' + cfg.zoneNames[z] + '</b>'; }
+    if (zl.__k !== zk) { zl.__k = zk; zl.__wdOut = 0; zl.innerHTML = '<span>Zone ' + (z + 1) + ' &middot; ' + fmtM(zt.d[z]).replace(' ', '\u00a0') + '\u2013' + fmtM(zt.d[z + 1]).replace(' ', '\u00a0') + '</span><b>' + cfg.zoneNames[z] + '</b>'; }
+    placeZoneLabel(zl, q.x, q.y - 22, 58);
     zl.__y = q.y;
     var show = !small && (zt.f[z + 1] - zt.f[z]) > 0.035;
     zl.style.opacity = show ? (hp > 0 && hp !== z + 1 ? dimO : 1) : 0;
+    setShown(zl, show);
   }
   // Minor ticks on the left edge, hidden where a zone label sits
   (S3.minor || []).forEach(function (m) {
@@ -3545,7 +3579,7 @@ function updateOverlay3D() {
     peelOffset(zi, off);
     v.set(best.l[0] * SLICE_W / 2 + off.x, yAtFrac(f, zi), best.l[1] * SLICE_D / 2 + off.z);
     var p = toScreen(v, w, h);
-    m.el.style.transform = 'translate(' + (p.x - 6).toFixed(1) + 'px,' + (p.y - 6).toFixed(1) + 'px) translateX(-100%)';
+    placeTick(m.el, p.x - 6, p.y - 6, fmtM(m.d));
     var clash = S3.zoneLbls.some(function (zl) { return zl.__y != null && Math.abs(zl.__y - p.y) < 34; }) || zt.d.some(function (d) { return Math.abs(depthToColFrac(d, zt) - f) * h < 16; });
     m.el.style.opacity = small || clash || m.d > zt.d[5] ? 0 : (hp > 0 ? 0.25 : 0.55);
   });
@@ -3563,7 +3597,8 @@ function updateOverlay3D() {
   var lastY = -1e9, maxD = zt.d[5];
   (S3.recs || []).concat(S3.feats || []).sort(function (a, b) { return a.r.depth - b.r.depth; }).forEach(function (o) {
     var r = o.r;
-    if (r.depth > maxD * 0.985 || small) { o.el.style.opacity = 0; o.el.style.pointerEvents = 'none'; return; }
+    if (r.depth > maxD * 0.985 || small) { o.el.style.opacity = 0; o.el.style.pointerEvents = 'none'; if (!o.feat) setShown(o.el, false); return; }
+    if (!o.feat) setShown(o.el, true);
     var f = depthToColFrac(r.depth, zt), zi = zoneIndexOfFrac(f, zt);
     peelOffset(zi, off);
     v.set(best.r[0] * SLICE_W / 2 + off.x, yAtFrac(f, zi), best.r[1] * SLICE_D / 2 + off.z);
@@ -4001,29 +4036,31 @@ function updateFallbackOverlay(g) {
   var zt = g.zt, mode = state.activeMode, cfg = modeConfigs[mode], hp = focusZone(), dimO = focusDim();
   var W = g.W, small = W < 420;
   F.ov.classList.toggle('small', small);
+  if (F.ovW !== W) { F.ovW = W; F.zones.forEach(function (zl) { zl.__wdOut = 0; }); }
   var lx = g.cx - g.rx, rxE = g.cx + g.rx;
   function yF(f) { return g.topY + f * g.totalH; }
   for (var i = 0; i < 6; i++) {
     var el = F.ticks[i], y = yF(zt.f[i]);
-    el.style.transform = 'translate(' + (lx - 6).toFixed(1) + 'px,' + (y - 6).toFixed(1) + 'px) translateX(-100%)';
-    el.textContent = i === 0 ? 'Surface' : fmtM(zt.d[i]);
+    placeTick(el, lx - 6, y - 6, i === 0 ? 'Surface' : fmtM(zt.d[i]));
     var lit = hp > 0 && (i === hp - 1 || i === hp);
     el.style.opacity = small ? 0 : (hp > 0 ? (lit ? 1 : dimO) : 0.8);
   }
   var zys = [];
   for (var z = 0; z < 5; z++) {
     var zl = F.zones[z], ym = yF((zt.f[z] + zt.f[z + 1]) / 2);
-    zl.style.transform = 'translate(' + (lx - 58).toFixed(1) + 'px,' + (ym - 24).toFixed(1) + 'px) translateX(-100%)';
     var zk = (z + 1) + '|' + cfg.zoneNames[z] + '|' + zt.d[z] + '|' + zt.d[z + 1];
-    if (zl.__k !== zk) { zl.__k = zk; zl.innerHTML = '<span>Zone ' + (z + 1) + ' &middot; ' + fmtM(zt.d[z]).replace(' ', ' ') + '–' + fmtM(zt.d[z + 1]).replace(' ', ' ') + '</span><b>' + cfg.zoneNames[z] + '</b>'; }
+    if (zl.__k !== zk) { zl.__k = zk; zl.__wdOut = 0; zl.innerHTML = '<span>Zone ' + (z + 1) + ' &middot; ' + fmtM(zt.d[z]).replace(' ', ' ') + '–' + fmtM(zt.d[z + 1]).replace(' ', ' ') + '</span><b>' + cfg.zoneNames[z] + '</b>'; }
+    // ticks are hidden on small screens, so the names can sit closer to the column there
+    placeZoneLabel(zl, lx, ym - 24, small ? 14 : 58);
     zys.push(ym);
     var show = (zt.f[z + 1] - zt.f[z]) * g.totalH > 26;
     zl.style.opacity = show ? (hp > 0 && hp !== z + 1 ? dimO : 1) : 0;
     zl.style.pointerEvents = show ? 'auto' : 'none';
+    setShown(zl, show);
   }
   F.minor.forEach(function (m) {
     var f = depthToColFrac(m.d, zt), y = yF(f);
-    m.el.style.transform = 'translate(' + (lx - 6).toFixed(1) + 'px,' + (y - 6).toFixed(1) + 'px) translateX(-100%)';
+    placeTick(m.el, lx - 6, y - 6, fmtM(m.d));
     var clash = zys.some(function (zy) { return Math.abs(zy - y) < 36; }) || zt.f.some(function (bf) { return Math.abs(bf - f) * g.totalH < 16; });
     m.el.style.opacity = small || clash || m.d > zt.d[5] ? 0 : (hp > 0 ? 0.25 : 0.55);
   });
@@ -4039,7 +4076,8 @@ function updateFallbackOverlay(g) {
   var lastY = -1e9, maxD = zt.d[5];
   F.recs.concat(F.feats).sort(function (a, b) { return a.r.depth - b.r.depth; }).forEach(function (o) {
     var r = o.r;
-    if (r.depth > maxD * 0.985 || small) { o.el.style.opacity = 0; o.el.style.pointerEvents = 'none'; return; }
+    if (r.depth > maxD * 0.985 || small) { o.el.style.opacity = 0; o.el.style.pointerEvents = 'none'; if (!o.feat) setShown(o.el, false); return; }
+    if (!o.feat) setShown(o.el, true);
     var f = depthToColFrac(r.depth, zt), zi = zoneIndexOfFrac(f, zt), qy = yF(f);
     var y = Math.max(qy, lastY + 22); lastY = y;
     o.el.style.transform = 'translate(' + (rxE + 8).toFixed(1) + 'px,' + (y - 9).toFixed(1) + 'px)';
@@ -4100,7 +4138,8 @@ function drawColumnFallback() {
   var rx = Math.min(W * 0.16, 130);
   var ry = rx * 0.3;
   var totalH = H * 0.80 * (p3d.height / 4.0);
-  var cx = W * 0.44, baseY = H * 0.92;
+  // On narrow boxes the records on the right are hidden, so move the column right to make room for the zone names
+  var cx = W < 420 ? W * 0.64 : W * 0.44, baseY = H * 0.92;
   var topY = baseY - totalH;
   var hpF = focusZone(), dimF = focusDim();
   f.geo = { cx: cx, rx: rx, ry: ry, topY: topY, baseY: baseY, totalH: totalH, W: W, zt: zoneTable(f.level) };
