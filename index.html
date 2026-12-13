@@ -1606,7 +1606,7 @@ var modeConfigs = {
 // ============================================================
 // URL STATE ENCODING
 // ============================================================
-var urlDefaults = { level: 1, mode: 'tropical', heatmap: 1, overlay: 1, theme: 'light', palette: 'arctic' };
+var urlDefaults = { level: 1, mode: 'tropical', heatmap: 1, overlay: 1, migration: 1, sofar: 1, theme: 'light', palette: 'arctic' };
 
 function loadStateFromURL() {
   var p = new URLSearchParams(window.location.search);
@@ -1646,6 +1646,14 @@ function loadStateFromURL() {
     var cr = parseInt(p.get('overlay'));
     if (cr === 0 || cr === 1) { state.showOverlay = !!cr; document.getElementById('overlayToggle').classList.toggle('on', state.showOverlay); }
   }
+  if (p.has('migration')) {
+    var mg = parseInt(p.get('migration'));
+    if (mg === 0 || mg === 1) { state.showMigration = !!mg; document.getElementById('migrationToggle').classList.toggle('on', state.showMigration); }
+  }
+  if (p.has('sofar')) {
+    var sf = parseInt(p.get('sofar'));
+    if (sf === 0 || sf === 1) { state.showSofar = !!sf; document.getElementById('sofarToggle').classList.toggle('on', state.showSofar); }
+  }
   if (p.has('theme')) {
     var th = p.get('theme');
     if (th === 'dark' || th === 'light') {
@@ -1667,9 +1675,13 @@ function pushStateToURL() {
   if (state.activeMode !== urlDefaults.mode) params.set('mode', state.activeMode);
   if ((state.showHeatmap ? 1 : 0) !== urlDefaults.heatmap) params.set('heatmap', state.showHeatmap ? 1 : 0);
   if ((state.showOverlay ? 1 : 0) !== urlDefaults.overlay) params.set('overlay', state.showOverlay ? 1 : 0);
-  var currentTheme = state.isDark ? 'dark' : 'light';
+  if ((state.showMigration ? 1 : 0) !== urlDefaults.migration) params.set('migration', state.showMigration ? 1 : 0);
+  if ((state.showSofar ? 1 : 0) !== urlDefaults.sofar) params.set('sofar', state.showSofar ? 1 : 0);
+  // Keep params this page doesn't own (e.g. ?title=wave) and the #hash deep link
+  var cur = new URLSearchParams(window.location.search);
+  ['title'].forEach(function (k) { if (cur.has(k)) params.set(k, cur.get(k)); });
   var qs = params.toString();
-  history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : ''));
+  history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : '') + window.location.hash);
 }
 
 loadStateFromURL();
@@ -1708,10 +1720,10 @@ document.getElementById('overlayToggle').addEventListener('click', function() {
   state.showOverlay = !state.showOverlay; this.classList.toggle('on'); pushStateToURL();
 });
 document.getElementById('migrationToggle').addEventListener('click', function() {
-  state.showMigration = !state.showMigration; this.classList.toggle('on');
+  state.showMigration = !state.showMigration; this.classList.toggle('on'); pushStateToURL();
 });
 document.getElementById('sofarToggle').addEventListener('click', function() {
-  state.showSofar = !state.showSofar; this.classList.toggle('on');
+  state.showSofar = !state.showSofar; this.classList.toggle('on'); pushStateToURL();
 });
 
 var activeStatAnimations = {};
@@ -1949,6 +1961,8 @@ function zoneTable(levelVal) {
 // With only the inspector open, the other zones dim gently so the column stays readable.
 function focusZone() { return state.hoveredPhase || (window.oceanLab && oceanLab.openZone ? oceanLab.openZone() : 0); }
 function focusDim() { return state.hoveredPhase ? 0.35 : 0.6; }
+// Feature labels follow their layer chips: the sound channel with Sound, the light limits with Light
+function featOff(o) { return o.feat && ((o.r.key === 'C' && !state.showSofar) || (o.r.key === 'L' && !state.showHeatmap)); }
 function depthToColFrac(z, zt) {
   zt = zt || zoneTable();
   for (var i = 0; i < 5; i++) {
@@ -3554,6 +3568,7 @@ function updateOverlay3D() {
   (S3.recs || []).concat(S3.feats || []).sort(function (a, b) { return a.r.depth - b.r.depth; }).forEach(function (o) {
     var r = o.r;
     if (r.depth > maxD * 0.985 || small) { o.el.style.opacity = 0; o.el.style.pointerEvents = 'none'; return; }
+    if (featOff(o)) { o.el.style.opacity = 0; return; }
     var f = depthToColFrac(r.depth, zt), zi = zoneIndexOfFrac(f, zt);
     peelOffset(zi, off);
     v.set(best.r[0] * SLICE_W / 2 + off.x, yAtFrac(f, zi), best.r[1] * SLICE_D / 2 + off.z);
@@ -3989,6 +4004,7 @@ function updateFallbackOverlay(g) {
   F.recs.concat(F.feats).sort(function (a, b) { return a.r.depth - b.r.depth; }).forEach(function (o) {
     var r = o.r;
     if (r.depth > maxD * 0.985 || small) { o.el.style.opacity = 0; o.el.style.pointerEvents = 'none'; return; }
+    if (featOff(o)) { o.el.style.opacity = 0; return; }
     var f = depthToColFrac(r.depth, zt), zi = zoneIndexOfFrac(f, zt), qy = yF(f);
     var y = Math.max(qy, lastY + 22); lastY = y;
     o.el.style.transform = 'translate(' + (rxE + 8).toFixed(1) + 'px,' + (y - 9).toFixed(1) + 'px)';
