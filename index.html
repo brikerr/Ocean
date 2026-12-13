@@ -1032,7 +1032,7 @@
 </footer>
 
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- three.js is loaded on demand by boot3D(), when the Instruments come near or the tour starts -->
 <script>
 var state = {
   currentLevel: 1, targetLevel: 1,
@@ -2733,6 +2733,7 @@ function init3D() {
   // (tour, sound, lab) keeps working.
   if (typeof THREE === 'undefined') { initColumnFallback2D('three'); return; }
   if (!webglAvailable()) { initColumnFallback2D('webgl'); return; }
+  _proj = new THREE.Vector3(); _proj2 = new THREE.Vector3();
   try {
     renderer3d = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'default' });
   } catch (e) {
@@ -2741,13 +2742,20 @@ function init3D() {
     initColumnFallback2D('webgl');
     return;
   }
-  // If the GPU drops the context (driver reset, too many tabs), say so instead of going blank.
+  // If the GPU drops the context (driver reset, too many tabs), hide the dead canvas at once,
+  // and if it isn't given back within a moment, carry on with the drawn column in its place.
   renderer3d.domElement.addEventListener('webglcontextlost', function (ev) {
     ev.preventDefault();
+    set3DHidden(true);
     clearTimeout(window.__glLostT);
-    window.__glLostT = setTimeout(function () { show3DNotice('lost'); }, 2500);
+    window.__glLostT = setTimeout(function () {
+      if (renderer3d && renderer3d.getContext().isContextLost()) degradeTo2D('lost');
+    }, 2500);
   });
-  renderer3d.domElement.addEventListener('webglcontextrestored', function () { clearTimeout(window.__glLostT); hide3DNotice(); });
+  renderer3d.domElement.addEventListener('webglcontextrestored', function () {
+    clearTimeout(window.__glLostT);
+    if (renderer3d) { set3DHidden(false); hide3DNotice(); }
+  });
 
   scene3d = new THREE.Scene();
   camera3d = new THREE.PerspectiveCamera(34, 440 / 540, 0.1, 100);
@@ -3375,7 +3383,8 @@ function buildCreatures3D() {
   });
 }
 
-var _proj = new THREE.Vector3(), _proj2 = new THREE.Vector3();
+// Scratch vectors, made in init3D() once three.js is on the page (a top-level THREE call here would kill the whole script when the CDN is blocked)
+var _proj = null, _proj2 = null;
 function updateCreatures3D(dt) {
   var zt = S3.zt, mode = state.activeMode, off = new THREE.Vector3();
   var visibleIds = {};
@@ -3859,7 +3868,12 @@ function animate3D() {
 // ============================================================
 var columnFallback = null;
 
+var _webglOK = null;
 function webglAvailable() {
+  if (_webglOK !== null) return _webglOK;
+  return (_webglOK = probeWebGL());
+}
+function probeWebGL() {
   try {
     var c = document.createElement('canvas');
     var gl = window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'));
@@ -3873,12 +3887,40 @@ function webglAvailable() {
 function show3DNotice(why) {
   var viz = document.getElementById('canvasContainer'); if (!viz) return;
   var n = document.getElementById('gl-notice');
-  if (!n) { n = document.createElement('div'); n.id = 'gl-notice'; n.className = 'gl-notice'; viz.parentNode.insertBefore(n, viz); }
+  if (!n) { n = document.createElement('div'); n.id = 'gl-notice'; n.className = 'gl-notice'; n.setAttribute('role', 'status'); viz.parentNode.insertBefore(n, viz); }
   var msg = why === 'three' ? 'Showing a drawn column: the 3D library didn\u2019t load.'
-    : why === 'lost' ? 'The graphics card dropped the 3D view.'
+    : why === 'lost' ? 'Showing a drawn column: the graphics card dropped the 3D view.'
     : 'Showing a drawn column: WebGL is off or blocked for this site in this browser.';
-  n.innerHTML = '<span>' + msg + '</span><button type="button">Try again</button>';
+  // Reloading only helps once the cause is gone, so say what the cause usually is.
+  var help = why === 'three' ? 'An ad or privacy blocker, a network filter or being offline can stop it.'
+    : why === 'lost' ? 'Reloading usually brings it back; if it keeps happening, close other graphics-heavy tabs.'
+    : 'For the 3D view, turn on hardware acceleration (in Chrome: Settings \u203a System \u203a \u201cUse graphics acceleration when available\u201d), relaunch the browser, then try again.';
+  n.innerHTML = '<span>' + msg + ' <span class="gl-help">' + help + '</span></span><button type="button">Try again</button>';
   n.querySelector('button').onclick = function () { location.reload(); };
+}
+// While the GPU has dropped the context, keep the dead canvas and its labels out of sight.
+function set3DHidden(hidden) {
+  var v = hidden ? 'hidden' : '';
+  if (renderer3d) renderer3d.domElement.style.visibility = v;
+  if (S3 && S3.ov) S3.ov.style.visibility = v;
+  var bar = puck3dContainer.querySelector('.slice-bar'); if (bar) bar.style.visibility = v;
+  if (hidden && S3 && S3.card) { try { setHover3D(null); } catch (e) {} }
+}
+// Give up on the 3D slice (library missing, scene failed to build, context lost for good)
+// and draw the column instead, in place.
+function degradeTo2D(why) {
+  if (columnFallback) return;
+  if (S3 && S3.card && renderer3d) { try { setHover3D(null); } catch (e) {} }
+  if (renderer3d) {
+    var cv = renderer3d.domElement;
+    try { renderer3d.dispose(); } catch (e) {}
+    if (cv.parentNode) cv.parentNode.removeChild(cv);
+    renderer3d = null; // stops animate3D
+  }
+  puck3dContainer.querySelectorAll('.slice-overlay, .slice-bar').forEach(function (el) { el.remove(); });
+  puck3dContainer.classList.remove('slice3d');
+  S3 = null;
+  initColumnFallback2D(why);
 }
 function hide3DNotice() { var n = document.getElementById('gl-notice'); if (n) n.remove(); }
 
@@ -4197,7 +4239,43 @@ function drawColumnFallback() {
   ctx.restore();
 }
 
-init3D();
+// Start the column. The drawn column needs nothing extra, so it starts at once when WebGL is off.
+// With WebGL, three.js (600 KB) is fetched and the scene built only when the Instruments come
+// within about a screen and a half, or the tour starts, so neither blocks the page load.
+var THREE_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+var slice3DRequested = false;
+function start3D() {
+  try { init3D(); }
+  catch (e) { console.warn('3D column failed to start, using the drawn column:', e && e.message); degradeTo2D(typeof THREE === 'undefined' ? 'three' : 'webgl'); }
+}
+function load3D() {
+  if (slice3DRequested) return;
+  slice3DRequested = true;
+  if (typeof THREE !== 'undefined') { start3D(); return; }
+  var s = document.createElement('script');
+  s.src = THREE_SRC; s.async = true;
+  s.onload = start3D;
+  s.onerror = function () { degradeTo2D('three'); };
+  document.head.appendChild(s);
+}
+function boot3D() {
+  if (!webglAvailable()) { initColumnFallback2D('webgl'); return; }
+  // Reserve the 3D layout now, so the page doesn't shift when the scene arrives.
+  document.body.classList.add('slice-only');
+  var hint = puck3dContainer.querySelector('.rotate-hint');
+  if (hint) hint.innerHTML = '<span class="material-symbols-outlined">3d_rotation</span>Loading the 3D column\u2026';
+  if (!('IntersectionObserver' in window)) { load3D(); return; }
+  var near = new IntersectionObserver(function (es) {
+    if (es.some(function (e) { return e.isIntersecting; })) { near.disconnect(); load3D(); }
+  }, { rootMargin: '150% 0px' });
+  near.observe(document.getElementById('canvasContainer'));
+  // The tour can start from the top of the page and needs the scene before it gets here.
+  var tourWatch = new MutationObserver(function () {
+    if (document.body.classList.contains('tour-active')) { tourWatch.disconnect(); near.disconnect(); load3D(); }
+  });
+  tourWatch.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+}
+boot3D();
 // Layer chips report their on/off state to assistive tech too
 ['heatmapToggle', 'overlayToggle', 'migrationToggle', 'sofarToggle'].forEach(function (id) {
   var b = document.getElementById(id); if (!b) return;
@@ -4816,7 +4894,7 @@ tourChapters.forEach(function(ch) {
     if (typeof columnFallback !== 'undefined' && columnFallback && columnFallback.geo) {
       var g = columnFallback.geo, zt = g.zt;
       a = { x: g.cx + g.rx, y0: g.topY + zt.f[zi - 1] * g.totalH, y1: g.topY + zt.f[zi] * g.totalH };
-    } else if (typeof S3 !== 'undefined' && S3.anchors && S3.anchors[zi - 1]) a = S3.anchors[zi - 1];
+    } else if (typeof S3 !== 'undefined' && S3 && S3.anchors && S3.anchors[zi - 1]) a = S3.anchors[zi - 1];
     if (!a) return null;
     var pr = puck3dContainer.getBoundingClientRect(), cr = cont.getBoundingClientRect();
     var ox = pr.left - cr.left, oy = pr.top - cr.top;
