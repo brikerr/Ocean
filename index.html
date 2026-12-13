@@ -3568,6 +3568,7 @@ function buildOverlay3D() {
   for (var i = 0; i < 6; i++) { var t = document.createElement('div'); t.className = 's3-tick'; ov.appendChild(t); S3.ticks.push(t); }
   for (var z = 0; z < 5; z++) {
     var zl = document.createElement('button'); zl.type = 'button'; zl.className = 's3-zone'; zl.dataset.zone = z + 1;
+    zl.style.opacity = 0; setShown(zl, false); // hidden until the first layout fills and places it
     zl.addEventListener('click', function () { if (window.oceanLab) oceanLab.openInspector(+this.dataset.zone); });
     zl.addEventListener('mouseenter', function () { state.hoveredPhase = +this.dataset.zone; });
     zl.addEventListener('mouseleave', function () { state.hoveredPhase = 0; });
@@ -4181,6 +4182,7 @@ function buildFallbackOverlay(cv) {
   for (var i = 0; i < 6; i++) { var t = document.createElement('div'); t.className = 's3-tick'; ov.appendChild(t); F.ticks.push(t); }
   for (var z = 0; z < 5; z++) {
     var zl = document.createElement('button'); zl.type = 'button'; zl.className = 's3-zone'; zl.dataset.zone = z + 1;
+    zl.style.opacity = 0; setShown(zl, false); // hidden until the first layout fills and places it
     zl.addEventListener('click', function () { if (window.oceanLab) oceanLab.openInspector(+this.dataset.zone); });
     zl.addEventListener('mouseenter', function () { state.hoveredPhase = +this.dataset.zone; });
     zl.addEventListener('mouseleave', function () { state.hoveredPhase = 0; });
