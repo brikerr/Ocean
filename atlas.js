@@ -439,6 +439,11 @@
   }
 
   // ---------- Navigation ----------
+  function toWaterline() {
+    var hero = document.getElementById('surface');
+    var y = hero ? hero.getBoundingClientRect().bottom + scrollY - Math.min(190, innerHeight * 0.22) : 0;
+    scrollToY(Math.max(0, y), true);
+  }
   function scrollToY(y, smooth) { window.scrollTo({ top: y, behavior: smooth && !reduce.matches ? 'smooth' : 'auto' }); }
   function goTo(target) {
     if (!track) return;
@@ -657,7 +662,11 @@
       if (window.state) { state.hoveredPhase = +a.dataset.zone; }
       setTimeout(function () { if (window.oceanLab) oceanLab.openInspector(+a.dataset.zone); }, reduce.matches ? 0 : 700);
     });
-    track.querySelector('.at-surface').addEventListener('click', function () { scrollToY(sec.getBoundingClientRect().top + scrollY, true); });
+    track.querySelector('.at-surface').addEventListener('click', function () { toWaterline(); });
+    // Every "back up" link lands at the waterline: the wave and the gauge just below it
+    document.querySelectorAll('a.back-up, a.lab-link[href="#atlas"]').forEach(function (a) {
+      a.addEventListener('click', function (e) { e.preventDefault(); toWaterline(); });
+    });
     hudEls.lm.addEventListener('click', function () {
       var on = !sec.classList.contains('show-lm'); sec.classList.toggle('show-lm', on); hudEls.lm.setAttribute('aria-pressed', on);
     });
@@ -687,5 +696,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.OceanAtlas = { entries: E, goTo: goTo, glideTo: glideTo, top: function () { return trackTop(); }, depthAt: function (y) { return depthAt(y); }, zones: ZONES, waterAt: function (z) { return colorAt(z).map(Math.round); } };
+  window.OceanAtlas = { entries: E, toWaterline: toWaterline, goTo: goTo, glideTo: glideTo, top: function () { return trackTop(); }, depthAt: function (y) { return depthAt(y); }, zones: ZONES, waterAt: function (z) { return colorAt(z).map(Math.round); } };
 })();

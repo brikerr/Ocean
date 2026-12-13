@@ -953,8 +953,8 @@
     <div class="ctrl-group"><span class="ctrl-label">Layers</span><div class="chip-row">
     <button class="chip temp on" id="heatmapToggle" data-tooltip="Sunlight penetration from the surface. Fades exponentially with depth."><span class="material-symbols-outlined">light_mode</span>Light</button>
     <button class="chip overlay on" id="overlayToggle" data-tooltip="Bioluminescent organisms producing their own light. Peaks in the twilight zone."><span class="material-symbols-outlined">blur_on</span>Bio</button>
-    <button class="chip overlay" id="migrationToggle" data-tooltip="Diel vertical migration: organisms rise at night to feed and descend at dawn."><span class="material-symbols-outlined">swap_vert</span>Migration</button>
-    <button class="chip temp" id="sofarToggle" data-tooltip="SOFAR sound channel: a depth where sound speed is slowest, trapping whale calls for thousands of km."><span class="material-symbols-outlined">graphic_eq</span>Sound</button>
+    <button class="chip overlay on" id="migrationToggle" data-tooltip="Diel vertical migration: organisms rise at night to feed and descend at dawn."><span class="material-symbols-outlined">swap_vert</span>Migration</button>
+    <button class="chip temp on" id="sofarToggle" data-tooltip="SOFAR sound channel: a depth where sound speed is slowest, trapping whale calls for thousands of km."><span class="material-symbols-outlined">graphic_eq</span>Sound</button>
     </div></div>
     <div class="ctrl-sep"></div>
     <div class="ctrl-group"><span class="ctrl-label">Conditions</span>
@@ -1032,7 +1032,7 @@
 <script>
 var state = {
   currentLevel: 1, targetLevel: 1,
-  showHeatmap: true, showOverlay: true, showMigration: false, showSofar: false, tourRecords: null,
+  showHeatmap: true, showOverlay: true, showMigration: true, showSofar: true, tourRecords: null,
   migrationTime: 0, isNight: false,
   flowPulse: 0, overlayPhase: 0,
   isDark: false,
@@ -3881,9 +3881,111 @@ function initColumnFallback2D(why) {
     var dayY = 0.25 + Math.random() * 0.45, nightY = 0.80 + Math.random() * 0.15;
     columnFallback.migrators.push({ x: Math.random(), dayY: dayY, nightY: nightY, y: 0.5, phase: Math.random() * Math.PI * 2 });
   }
+  buildFallbackOverlay(cv);
   resizeColumnFallback();
   window.addEventListener('resize', resizeColumnFallback);
   requestAnimationFrame(drawColumnFallback);
+}
+
+// The drawn column gets the same labelling and interaction as the 3D slice:
+// zone labels with number and range, depth ticks, records and water features, hover to focus, click to inspect.
+function buildFallbackOverlay(cv) {
+  var ov = document.createElement('div'); ov.className = 'slice-overlay fb-overlay';
+  puck3dContainer.appendChild(ov);
+  var F = { ov: ov, ticks: [], zones: [], recs: [], feats: [], featMode: '' };
+  columnFallback.ov = F;
+  for (var i = 0; i < 6; i++) { var t = document.createElement('div'); t.className = 's3-tick'; ov.appendChild(t); F.ticks.push(t); }
+  for (var z = 0; z < 5; z++) {
+    var zl = document.createElement('button'); zl.type = 'button'; zl.className = 's3-zone'; zl.dataset.zone = z + 1;
+    zl.addEventListener('click', function () { if (window.oceanLab) oceanLab.openInspector(+this.dataset.zone); });
+    zl.addEventListener('mouseenter', function () { state.hoveredPhase = +this.dataset.zone; });
+    zl.addEventListener('mouseleave', function () { state.hoveredPhase = 0; });
+    ov.appendChild(zl); F.zones.push(zl);
+  }
+  F.minor = [100, 500, 2000, 3000, 5000, 8000, 10000].map(function (d) { var t = document.createElement('div'); t.className = 's3-tick minor'; t.textContent = fmtM(d); ov.appendChild(t); return { d: d, el: t }; });
+  F.recs = SLICE_RECORDS.map(function (r) {
+    var el = document.createElement('button'); el.type = 'button'; el.className = 's3-rec';
+    el.innerHTML = '<i></i><b>' + r.label + '</b><span>' + fmtM(r.depth) + '</span>';
+    el.addEventListener('click', function () { if (window.OceanAtlas) OceanAtlas.goTo(r.atlas || r.depth); });
+    ov.appendChild(el); return { r: r, el: el };
+  });
+  F.tag = document.createElement('div'); F.tag.className = 's3-tag'; ov.appendChild(F.tag);
+  // Pointer on the drawn column: hover a band to focus its zone, click to open the inspector
+  function zoneAt(e) {
+    var g = columnFallback.geo; if (!g) return 0;
+    var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (Math.abs(x - g.cx) > g.rx || y < g.topY - g.ry || y > g.baseY + g.ry) return 0;
+    var f = Math.max(0, Math.min(1, (y - g.topY) / g.totalH));
+    return { zone: zoneIndexOfFrac(f, g.zt) + 1, depth: colFracToDepth(f, g.zt), y: y, x: x };
+  }
+  cv.addEventListener('pointermove', function (e) {
+    var h = zoneAt(e);
+    state.hoveredPhase = h ? h.zone : 0;
+    cv.style.cursor = h ? 'pointer' : 'default';
+    F.hover = h || null;
+  });
+  cv.addEventListener('pointerleave', function () { state.hoveredPhase = 0; F.hover = null; cv.style.cursor = 'default'; });
+  cv.addEventListener('click', function (e) { var h = zoneAt(e); if (h && window.oceanLab) oceanLab.openInspector(h.zone); });
+}
+
+function updateFallbackOverlay(g) {
+  var F = columnFallback.ov; if (!F) return;
+  var zt = g.zt, mode = state.activeMode, cfg = modeConfigs[mode], hp = state.hoveredPhase;
+  var W = g.W, small = W < 420;
+  F.ov.classList.toggle('small', small);
+  var lx = g.cx - g.rx, rxE = g.cx + g.rx;
+  function yF(f) { return g.topY + f * g.totalH; }
+  for (var i = 0; i < 6; i++) {
+    var el = F.ticks[i], y = yF(zt.f[i]);
+    el.style.transform = 'translate(' + (lx - 6).toFixed(1) + 'px,' + (y - 6).toFixed(1) + 'px) translateX(-100%)';
+    el.textContent = i === 0 ? 'Surface' : fmtM(zt.d[i]);
+    var lit = hp > 0 && (i === hp - 1 || i === hp);
+    el.style.opacity = small ? 0 : (hp > 0 ? (lit ? 1 : 0.35) : 0.8);
+  }
+  var zys = [];
+  for (var z = 0; z < 5; z++) {
+    var zl = F.zones[z], ym = yF((zt.f[z] + zt.f[z + 1]) / 2);
+    zl.style.transform = 'translate(' + (lx - 58).toFixed(1) + 'px,' + (ym - 24).toFixed(1) + 'px) translateX(-100%)';
+    var zk = (z + 1) + '|' + cfg.zoneNames[z] + '|' + zt.d[z] + '|' + zt.d[z + 1];
+    if (zl.__k !== zk) { zl.__k = zk; zl.innerHTML = '<span>Zone ' + (z + 1) + ' &middot; ' + fmtM(zt.d[z]).replace(' ', ' ') + '–' + fmtM(zt.d[z + 1]).replace(' ', ' ') + '</span><b>' + cfg.zoneNames[z] + '</b>'; }
+    zys.push(ym);
+    var show = (zt.f[z + 1] - zt.f[z]) * g.totalH > 26;
+    zl.style.opacity = show ? (hp > 0 && hp !== z + 1 ? 0.35 : 1) : 0;
+    zl.style.pointerEvents = show ? 'auto' : 'none';
+  }
+  F.minor.forEach(function (m) {
+    var f = depthToColFrac(m.d, zt), y = yF(f);
+    m.el.style.transform = 'translate(' + (lx - 6).toFixed(1) + 'px,' + (y - 6).toFixed(1) + 'px) translateX(-100%)';
+    var clash = zys.some(function (zy) { return Math.abs(zy - y) < 36; }) || zt.f.some(function (bf) { return Math.abs(bf - f) * g.totalH < 16; });
+    m.el.style.opacity = small || clash || m.d > zt.d[5] ? 0 : (hp > 0 ? 0.25 : 0.55);
+  });
+  if (F.featMode !== mode && window.oceanLab && oceanLab.featureDepths) {
+    F.featMode = mode;
+    F.feats.forEach(function (o) { o.el.remove(); });
+    F.feats = oceanLab.featureDepths(mode).concat([{ label: 'Aphotic zone begins', depth: 1000, key: 'L' }]).map(function (r) {
+      var el = document.createElement('div'); el.className = 's3-rec s3-feat k-' + r.key;
+      el.innerHTML = '<i></i><b>' + r.label + '</b><span>' + fmtM(r.depth) + '</span>';
+      F.ov.appendChild(el); return { r: r, el: el, feat: true };
+    });
+  }
+  var lastY = -1e9, maxD = zt.d[5];
+  F.recs.concat(F.feats).sort(function (a, b) { return a.r.depth - b.r.depth; }).forEach(function (o) {
+    var r = o.r;
+    if (r.depth > maxD * 0.985 || small) { o.el.style.opacity = 0; o.el.style.pointerEvents = 'none'; return; }
+    var f = depthToColFrac(r.depth, zt), zi = zoneIndexOfFrac(f, zt), qy = yF(f);
+    var y = Math.max(qy, lastY + 22); lastY = y;
+    o.el.style.transform = 'translate(' + (rxE + 8).toFixed(1) + 'px,' + (y - 9).toFixed(1) + 'px)';
+    o.el.style.setProperty('--dy', (qy - y).toFixed(1) + 'px');
+    var lit = hp > 0 && zi + 1 === hp;
+    o.el.style.opacity = hp > 0 ? (lit ? 1 : 0.3) : (o.feat ? 0.7 : 0.95);
+    o.el.style.pointerEvents = o.feat ? 'none' : 'auto';
+  });
+  var h = F.hover;
+  if (h) {
+    F.tag.style.transform = 'translate(' + (h.x + 14).toFixed(1) + 'px,' + (h.y - 9).toFixed(1) + 'px)';
+    F.tag.textContent = Math.round(h.depth).toLocaleString('en-US') + ' m';
+    F.tag.style.opacity = 1;
+  } else F.tag.style.opacity = 0;
 }
 
 function resizeColumnFallback() {
@@ -3924,11 +4026,14 @@ function drawColumnFallback() {
   var textCol = dark ? '220,232,245' : '20,40,60';
 
   // Geometry: tall oblique cylinder, ellipse ratio 0.3, height scales with mode
-  var rx = Math.min(W * 0.22, 110);
+  var rx = Math.min(W * 0.16, 130);
   var ry = rx * 0.3;
-  var totalH = H * 0.70 * (p3d.height / 4.0);
-  var cx = W * 0.42, baseY = H * 0.88;
+  var totalH = H * 0.80 * (p3d.height / 4.0);
+  var cx = W * 0.44, baseY = H * 0.92;
   var topY = baseY - totalH;
+  var hpF = state.hoveredPhase;
+  f.geo = { cx: cx, rx: rx, ry: ry, topY: topY, baseY: baseY, totalH: totalH, W: W, zt: zoneTable(f.level) };
+  updateFallbackOverlay(f.geo);
   function yAt(frac) { return topY + frac * totalH; } // 0 = surface, 1 = floor
 
   // Ground grid rings
@@ -3948,7 +4053,7 @@ function drawColumnFallback() {
   for (var b = 4; b >= 0; b--) {
     var band = bands[b];
     if (band.y1 - band.y0 < 0.5) continue;
-    var pulse = 0.9 + 0.1 * Math.sin(f.t * 1.2 + band.i);
+    var pulse = (0.9 + 0.1 * Math.sin(f.t * 1.2 + band.i)) * (hpF > 0 ? (hpF === band.i + 1 ? 1.7 : 0.45) : 1);
     var grad = ctx.createLinearGradient(cx - rx, 0, cx + rx, 0);
     grad.addColorStop(0, hexA(colors[band.i], fillOps[band.i] * 0.7 * zm * pulse));
     grad.addColorStop(0.45, hexA(sat[band.i], fillOps[band.i] * 1.2 * zm * pulse));
@@ -3965,16 +4070,6 @@ function drawColumnFallback() {
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.ellipse(cx, band.y1, rx, ry, 0, 0, Math.PI); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(cx - rx, band.y0); ctx.lineTo(cx - rx, band.y1); ctx.moveTo(cx + rx, band.y0); ctx.lineTo(cx + rx, band.y1); ctx.stroke();
-    // Label to the right
-    var midY = (band.y0 + band.y1) / 2;
-    if (band.y1 - band.y0 > 11) {
-      ctx.fillStyle = 'rgba(' + textCol + ',' + (0.75 * Math.min(1, zm)) + ')';
-      ctx.font = '500 10px Geist, system-ui, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText(names[band.i], cx + rx + 12, midY + 3);
-      ctx.strokeStyle = hexA(edge, 0.45 * Math.min(1, zm));
-      ctx.beginPath(); ctx.moveTo(cx + rx + 2, midY); ctx.lineTo(cx + rx + 9, midY); ctx.stroke();
-    }
   }
 
   // Water surface disc
@@ -4086,6 +4181,12 @@ function drawColumnFallback() {
 }
 
 init3D();
+// Layer chips report their on/off state to assistive tech too
+['heatmapToggle', 'overlayToggle', 'migrationToggle', 'sofarToggle'].forEach(function (id) {
+  var b = document.getElementById(id); if (!b) return;
+  var sync = function () { b.setAttribute('aria-pressed', b.classList.contains('on') ? 'true' : 'false'); };
+  sync(); new MutationObserver(sync).observe(b, { attributes: true, attributeFilter: ['class'] });
+});
 
 // ============================================================
 // AMBIENT SOUND — Layered Web Audio API soundscape
