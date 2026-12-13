@@ -863,6 +863,10 @@
       <li><span class="material-symbols-outlined">straighten</span>Landmarks shows how far down familiar heights would reach</li>
     </ul>
   </div>
+  <div class="hero-gulls" aria-hidden="true">
+    <div class="gull g1"><div class="gull-bob"><svg viewBox="0 0 120 44" aria-hidden="true"><g class="gw gw-l"><path d="M60,22 C52,14 44,10 36,11 C26,12 16,17 6,24"/><path class="gd" d="M36,11 C32,15 30,18 29,20"/></g><g class="gw gw-r"><path d="M60,22 C68,14 76,10 84,11 C94,12 104,17 114,24"/><path class="gd" d="M84,11 C88,15 90,18 91,20"/></g><path d="M54,22 C57,26 63,26 66,22 M57,24.5 L56,29 M63,24.5 L64,29"/><path class="gh" d="M58,21.5 C59,19 61,19 62,21.5"/></svg></div></div>
+    <div class="gull g2"><div class="gull-bob"><svg viewBox="0 0 120 44" aria-hidden="true"><g class="gw gw-l"><path d="M60,22 C52,14 44,10 36,11 C26,12 16,17 6,24"/><path class="gd" d="M36,11 C32,15 30,18 29,20"/></g><g class="gw gw-r"><path d="M60,22 C68,14 76,10 84,11 C94,12 104,17 114,24"/><path class="gd" d="M84,11 C88,15 90,18 91,20"/></g><path d="M54,22 C57,26 63,26 66,22 M57,24.5 L56,29 M63,24.5 L64,29"/><path class="gh" d="M58,21.5 C59,19 61,19 62,21.5"/></svg></div></div>
+  </div>
   <svg class="hero-sea" viewBox="0 0 2880 140" preserveAspectRatio="none" aria-hidden="true">
     <path class="hs-back" d="M0,62 C120,48 240,48 360,62 S600,76 720,62 S960,48 1080,62 S1320,76 1440,62 S1680,48 1800,62 S2040,76 2160,62 S2400,48 2520,62 S2760,76 2880,62 V140 H0 Z"/>
     <path class="hs-front" d="M0,78 C160,64 320,64 480,78 S800,92 960,78 S1280,64 1440,78 S1760,92 1920,78 S2240,64 2400,78 S2720,92 2880,78 V140 H0 Z"/>
@@ -886,7 +890,6 @@
       <div class="at-hd light"><span class="k">Sunlight</span><span class="v" data-h="light">100%</span></div>
       <div class="at-hbtns">
         <button class="at-btn primary" type="button" data-h="dive"><span class="material-symbols-outlined">south</span><span class="lbl">Dive</span></button>
-        <button class="at-btn" type="button" data-h="surprise"><span class="material-symbols-outlined">casino</span><span class="lbl">Surprise me</span></button>
         <button class="at-btn" type="button" data-h="lm" aria-pressed="false"><span class="material-symbols-outlined">straighten</span><span class="lbl">Landmarks</span></button>
         <a class="at-btn" href="#instruments" data-h="inst" title="The water column in 3D, with all the instruments"><span class="material-symbols-outlined">view_in_ar</span><span class="lbl">3D view</span></a>
       </div>
@@ -2712,15 +2715,23 @@ function init3D() {
   // If Three.js failed to load or the browser has WebGL disabled (e.g. hardware
   // acceleration off), fall back to a 2D column so the rest of the page
   // (tour, sound, lab) keeps working.
-  if (typeof THREE === 'undefined' || !webglAvailable()) { initColumnFallback2D(); return; }
+  if (typeof THREE === 'undefined') { initColumnFallback2D('three'); return; }
+  if (!webglAvailable()) { initColumnFallback2D('webgl'); return; }
   try {
     renderer3d = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   } catch (e) {
     console.warn('WebGL renderer unavailable, using 2D column:', e && e.message);
     renderer3d = null;
-    initColumnFallback2D();
+    initColumnFallback2D('webgl');
     return;
   }
+  // If the GPU drops the context (driver reset, too many tabs), say so instead of going blank.
+  renderer3d.domElement.addEventListener('webglcontextlost', function (ev) {
+    ev.preventDefault();
+    clearTimeout(window.__glLostT);
+    window.__glLostT = setTimeout(function () { show3DNotice('lost'); }, 2500);
+  });
+  renderer3d.domElement.addEventListener('webglcontextrestored', function () { clearTimeout(window.__glLostT); hide3DNotice(); });
 
   scene3d = new THREE.Scene();
   camera3d = new THREE.PerspectiveCamera(34, 440 / 540, 0.1, 100);
@@ -3790,11 +3801,30 @@ var columnFallback = null;
 function webglAvailable() {
   try {
     var c = document.createElement('canvas');
-    return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl')));
+    var gl = window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'));
+    // Give the probe context back straight away so it doesn't count against the browser's limit.
+    if (gl && gl.getExtension('WEBGL_lose_context')) gl.getExtension('WEBGL_lose_context').loseContext();
+    return !!gl;
   } catch (e) { return false; }
 }
 
-function initColumnFallback2D() {
+// Tell the reader plainly when the 3D slice could not start, and why.
+function show3DNotice(why) {
+  var viz = document.getElementById('canvasContainer'); if (!viz) return;
+  var n = document.getElementById('gl-notice');
+  if (!n) { n = document.createElement('div'); n.id = 'gl-notice'; n.className = 'gl-notice'; viz.parentNode.insertBefore(n, viz); }
+  var msg = why === 'three'
+    ? 'The 3D library didn\u2019t load (a blocker or a network hiccup), so this is the flat version of the chart.'
+    : why === 'lost'
+    ? 'The graphics card dropped the 3D view, which can happen with many tabs open or after a driver reset.'
+    : 'This browser has WebGL switched off or blocked for this site, so this is the flat version of the chart. In Chrome, check that Settings \u203a System \u203a \u201cUse graphics acceleration when available\u201d is on, then relaunch.';
+  n.innerHTML = '<span class="material-symbols-outlined">view_in_ar_off</span><span>' + msg + '</span><button type="button">Try again</button>';
+  n.querySelector('button').onclick = function () { location.reload(); };
+}
+function hide3DNotice() { var n = document.getElementById('gl-notice'); if (n) n.remove(); }
+
+function initColumnFallback2D(why) {
+  show3DNotice(why || 'webgl');
   var cv = document.createElement('canvas');
   cv.className = 'column-fallback';
   cv.style.cursor = 'default';

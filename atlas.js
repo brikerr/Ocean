@@ -93,6 +93,48 @@
     }
     return stops[stops.length - 1].c;
   }
+  // ---------- Ink that keeps its contrast at every depth ----------
+  // Each role starts from its palette colour and is pushed toward near-black or white
+  // until it clears its WCAG target against every water colour the element sits on.
+  var EXT_D = [3, 12, 20], EXT_L = [255, 255, 255];
+  var ROLES = {
+    text:  { d: hex('#0a1a2a'), l: hex('#e8f1f8'), t: 7 },
+    t2:    { d: hex('#2e5574'), l: hex('#a6c1d5'), t: 4.6 },
+    muted: { d: hex('#47708f'), l: hex('#7299b5'), t: 4.6 },
+    ink:   { d: hex('#12324a'), l: hex('#cfe2f0'), t: 4.5 }
+  };
+  function mixc(a, b, t) { return a.map(function (v, k) { return v + (b[k] - v) * t; }); }
+  function minC(c, bgs) { var m = 99; bgs.forEach(function (b) { m = Math.min(m, contrast(c, b)); }); return m; }
+  function solve(base, ext, bgs, target) {
+    if (minC(base, bgs) >= target) return base;
+    if (minC(ext, bgs) < target) return ext;
+    var lo = 0, hi = 1;
+    for (var i = 0; i < 10; i++) { var m = (lo + hi) / 2; if (minC(mixc(base, ext, m), bgs) >= target) hi = m; else lo = m; }
+    return mixc(base, ext, hi);
+  }
+  function inksFor(z0, z1) {
+    var bgs = [];
+    for (var k = 0; k <= 6; k++) bgs.push(colorAt(z0 + (z1 - z0) * k / 6));
+    var light = minC(EXT_L, bgs) > minC(EXT_D, bgs);
+    var out = { light: light };
+    Object.keys(ROLES).forEach(function (r) { var R = ROLES[r]; out[r] = rgbStr(solve(light ? R.l : R.d, light ? EXT_L : EXT_D, bgs, R.t)); });
+    return out;
+  }
+  function applyInks(el, k) {
+    var st = el.style;
+    ['a', 'l', 'd'].forEach(function (p) {
+      st.setProperty('--' + p + '-text', k.text); st.setProperty('--' + p + '-t2', k.t2);
+      st.setProperty('--' + p + '-muted', k.muted); st.setProperty('--' + p + '-ink', k.ink);
+    });
+    el.classList.toggle('on-dark', k.light);
+  }
+  function inkByBox(el) {
+    var tr = track.getBoundingClientRect(), r = el.getBoundingClientRect();
+    var z0 = unfrac(Math.max(0, Math.min(1, (r.top - tr.top) / H))), z1 = unfrac(Math.max(0, Math.min(1, (r.bottom - tr.top) / H)));
+    applyInks(el, inksFor(z0, Math.max(z0, z1)));
+  }
+  function inkAt(el, z) { applyInks(el, inksFor(Math.max(0, z - 15), z + 15)); }
+
   function isDarkAt(z) { var c = colorAt(z); return contrast(c, INK_D) > contrast(c, INK_L); }
 
   // ---------- DOM ----------
@@ -169,7 +211,7 @@
         '<div><dt>Pressure</dt><dd>' + Math.round(1 + z.a / 10.06).toLocaleString('en-US') + '–' + Math.round(1 + b / 10.06).toLocaleString('en-US') + ' atm</dd></div>' +
         '<div><dt>Sunlight at top</dt><dd>' + L + '</dd></div>' +
         '<div><dt>Sound speed</dt><dd>' + Math.round(c[0]) + '–' + Math.round(c[1]) + ' m/s</dd></div>' +
-        '</dl><a class="at-zrlink" href="#instruments" data-zone="' + z.n + '">Open in the 3D view <span class="material-symbols-outlined">south</span></a>';
+        '</dl>';
     });
   }
 
@@ -249,12 +291,12 @@
     track.parentNode.style.background = 'linear-gradient(to bottom,' + g.join(',') + ')';
     track.style.setProperty('--floorc', rgbStr(stops[stops.length - 1].c));
     sec.style.setProperty('--topc', rgbStr(stops[0].c));
-    items.forEach(function (it) { it.el.classList.toggle('on-dark', isDarkAt(it.e.depth)); });
-    recs.forEach(function (r) { r.classList.toggle('on-dark', isDarkAt(+r.dataset.depth || 0)); });
-    ticks.forEach(function (t) { t.classList.toggle('on-dark', isDarkAt(+t.dataset.depth)); });
-    lmEls.forEach(function (l) { l.classList.toggle('on-dark', isDarkAt(+l.dataset.depth)); });
-    zoneEls.forEach(function (zb) { zb.classList.toggle('on-dark', isDarkAt(+zb.dataset.depth + 100)); });
-    zrEls.forEach(function (el) { el.classList.toggle('on-dark', isDarkAt(+el.dataset.depth)); });
+    items.forEach(function (it) { inkByBox(it.el); });
+    recs.forEach(function (r) { inkAt(r, +r.dataset.depth || 0); });
+    ticks.forEach(function (t) { inkAt(t, +t.dataset.depth); });
+    lmEls.forEach(function (l) { inkAt(l, +l.dataset.depth); });
+    zoneEls.forEach(function (zb) { zb.__inkZ = null; });
+    zrEls.forEach(function (el) { inkByBox(el); });
     buildMini();
     updateHud(true);
   }
@@ -266,6 +308,24 @@
 
   var hudEls = {};
   var lastHud = '';
+  // The gauge's numbers roll toward the depth you've scrolled to rather than jumping.
+  var hudTarget = 0, hudShown = 0, hudRaf = 0, hudT = 0;
+  function renderHudNums(z) {
+    var mode = window.state && state.activeMode || 'tropical';
+    var smp = window.oceanLab ? oceanLab.sample(mode, z) : { T: 4, L: 100 * Math.exp(-z / 43.4), P: 1 + z / 10.06 };
+    hudEls.depth.textContent = fmtM(z);
+    hudEls.press.textContent = Math.round(smp.P).toLocaleString('en-US') + ' atm';
+    hudEls.temp.textContent = smp.T.toFixed(1).replace('-', '−') + ' °C';
+    hudEls.light.textContent = smp.L >= 1 ? Math.round(smp.L) + '%' : smp.L >= 0.001 ? smp.L.toPrecision(1) + '%' : (z < 1000 ? 'trace' : 'none');
+  }
+  function tickHud(ts) {
+    var dt = hudT ? Math.min(0.1, (ts - hudT) / 1000) : 0.016; hudT = ts;
+    var d = hudTarget - hudShown;
+    hudShown += d * (1 - Math.exp(-dt * 7));
+    if (Math.abs(d) < 0.6) hudShown = hudTarget;
+    renderHudNums(hudShown);
+    if (hudShown !== hudTarget) hudRaf = requestAnimationFrame(tickHud); else { hudRaf = 0; hudT = 0; }
+  }
   function updateHud(force) {
     if (!hud) return;
     var r = track.getBoundingClientRect();
@@ -279,20 +339,20 @@
     root.classList.toggle('chrome-water', inWater);
     root.classList.toggle('chrome-deep', inWater && deepNow);
     if (!force && key === lastHud) return; lastHud = key;
-    var mode = window.state && state.activeMode || 'tropical';
-    var smp = window.oceanLab ? oceanLab.sample(mode, z) : { T: 4, L: 100 * Math.exp(-z / 43.4), P: 1 + z / 10.06 };
-    var zone = zoneOf(z);
-    hudEls.depth.textContent = fmtM(z);
-    hudEls.zone.textContent = zone.nick;
-    hudEls.press.textContent = Math.round(smp.P).toLocaleString('en-US') + ' atm';
-    hudEls.temp.textContent = smp.T.toFixed(1).replace('-', '−') + ' °C';
-    hudEls.light.textContent = smp.L >= 1 ? Math.round(smp.L) + '%' : smp.L >= 0.001 ? smp.L.toPrecision(1) + '%' : (z < 1000 ? 'trace' : 'none');
+    hudTarget = z; hudEls.zone.textContent = zoneOf(z).nick;
+    if (reduce.matches || force) { hudShown = z; renderHudNums(z); } else if (!hudRaf) hudRaf = requestAnimationFrame(tickHud);
     hudEls.bar.style.transform = 'scaleX(' + frac(z) + ')';
-    hud.classList.toggle('on-dark', deepNow);
+    applyInks(hud, inksFor(Math.max(0, z - 25), z + 25));
     root.style.setProperty('--water', rgbStr(colorAt(z)));
     moveMini(z);
-    var zl = r.top > 176 ? 0 : depthAt(200);
-    sec.classList.toggle('at-darknow', isDarkAt(zl));
+    // Zone labels are sticky, so ink each one for the water it is over right now.
+    zoneEls.forEach(function (zb) {
+      var lab = zb.firstElementChild; if (!lab) return;
+      var lr = lab.getBoundingClientRect(); if (lr.bottom < -50 || lr.top > innerHeight + 50) return;
+      var za = depthAt(lr.top), zbm = depthAt(lr.bottom);
+      if (zb.__inkZ != null && Math.abs(za - zb.__inkZ) < 6) return;
+      zb.__inkZ = za; applyInks(zb, inksFor(za, Math.max(za, zbm)));
+    });
     hud.style.setProperty('--hudbg', rgbStr(colorAt(z)));
   }
 
@@ -459,6 +519,14 @@
   }
 
   // ---------- Animation: only the plates on screen move ----------
+  function rollCard(el) {
+    if (!window.rollNumbers) return;
+    var i = zrEls.indexOf(el), prev = i > 0 ? zrEls[i - 1] : null;
+    [].forEach.call(el.querySelectorAll('dd'), function (dd, k) {
+      var p = prev && prev.querySelectorAll('dd')[k];
+      window.rollNumbers(dd, { from: p ? [p.textContent] : null, dur: 1300, delay: 250 + k * 110 });
+    });
+  }
   function setupObservers() {
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (en) { en.target.classList.toggle('live', en.isIntersecting); if (en.isIntersecting) en.target.classList.add('seen'); });
@@ -467,7 +535,7 @@
       it.el.style.setProperty('--ph', (-(i * 1.37) % 7).toFixed(2) + 's');
       io.observe(it.el);
     });
-    var zio = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) en.target.classList.add('seen'); }); }, { rootMargin: '0px 0px -12% 0px' });
+    var zio = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting && !en.target.classList.contains('seen')) { en.target.classList.add('seen'); rollCard(en.target); } }); }, { rootMargin: '0px 0px -12% 0px' });
     zrEls.forEach(function (el) { zio.observe(el); });
     new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (!visible) stopDive(); }, { rootMargin: '0px' }).observe(track);
   }
@@ -503,7 +571,6 @@
   function wireHud() {
     ['depth', 'zone', 'press', 'temp', 'light', 'bar', 'dive', 'surprise', 'lm'].forEach(function (k) { hudEls[k] = hud.querySelector('[data-h="' + k + '"]'); });
     hudEls.dive.addEventListener('click', function () { dive.on ? stopDive() : startDive(); });
-    hudEls.surprise.addEventListener('click', surprise);
     var hd = document.getElementById('heroDive'); if (hd) hd.addEventListener('click', function () { if (!dive.on) startDive(); });
     track.addEventListener('click', function (e) {
       var a = e.target.closest('.at-zrlink'); if (!a) return;
@@ -542,5 +609,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.OceanAtlas = { entries: E, goTo: goTo, glideTo: glideTo, top: function () { return trackTop(); }, depthAt: function (y) { return depthAt(y); }, zones: ZONES };
+  window.OceanAtlas = { entries: E, goTo: goTo, glideTo: glideTo, top: function () { return trackTop(); }, depthAt: function (y) { return depthAt(y); }, zones: ZONES, waterAt: function (z) { return colorAt(z).map(Math.round); } };
 })();

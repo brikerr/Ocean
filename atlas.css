@@ -88,7 +88,7 @@
 /* Ruler ticks and record labels */
 .at-tick { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
 .at-tick::before { content: ''; position: absolute; left: -4px; width: 8px; top: 0; border-top: 1px solid rgba(120, 165, 195, 0.5); }
-.at-tick span { position: absolute; right: 10px; top: -7px; font-family: var(--font-mono); font-size: 9.5px; color: var(--l-muted); white-space: nowrap; opacity: 0.85; }
+.at-tick span { position: absolute; right: 10px; top: -7px; font-family: var(--font-mono); font-size: 9.5px; color: var(--l-muted); white-space: nowrap; }
 .at-tick.on-dark span { color: var(--d-muted); }
 .at-rec { position: absolute; left: 0; top: 0; font-family: var(--font-mono); font-size: 10px; color: var(--l-t2); white-space: nowrap; }
 .at-rec b { font-weight: 500; text-transform: uppercase; letter-spacing: 1px; font-size: 9px; color: var(--l-muted); margin-right: 4px; }
@@ -101,9 +101,7 @@
 .at-zn { font-family: var(--font-mono); font-size: 10px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--l-muted); }
 .at-znick { font-family: var(--font-display); font-style: italic; font-size: clamp(22px, 2.2vw, 30px); line-height: 1.05; color: var(--l-text); }
 .at-zr { font-family: var(--font-mono); font-size: 10px; color: var(--l-muted); }
-.at-zn, .at-zr, .at-znick { transition: color 600ms; }
-.atlas.at-darknow .at-zn, .atlas.at-darknow .at-zr { color: var(--d-muted); }
-.atlas.at-darknow .at-znick { color: var(--d-text); }
+.at-zn, .at-zr, .at-znick { transition: color 200ms; }
 
 /* Landmarks: how far down familiar heights reach */
 .at-lm { position: absolute; top: 0; width: 1px; display: none; pointer-events: none; }
@@ -338,3 +336,32 @@ body.tour-atlas .at-hud { opacity: 0.35; pointer-events: none; transition: opaci
 body.slice-only .viz { min-height: min(84vh, 900px); }
 .s3-rec.compact span { display: none; }
 .s3-rec.compact b { font-size: 10.5px; }
+
+/* Zone cards, lightened: no panel, just a hairline and the figures */
+.at-zread, .at-zread.on-dark { background: none; border: 0; border-top: 1px solid color-mix(in srgb, var(--l-ink) 28%, transparent); border-radius: 0;
+  -webkit-backdrop-filter: none; backdrop-filter: none; padding: 10px 2px 0; }
+.at-zread dd { font-weight: 400; }
+
+/* Shown only when the 3D slice can't start */
+.gl-notice { display: flex; align-items: center; gap: 12px; max-width: 760px; margin: 0 auto 16px; padding: 10px 14px; border-radius: 12px;
+  border: 1px solid rgba(240, 168, 72, 0.45); background: rgba(240, 168, 72, 0.08); color: var(--text); font-size: 13px; line-height: 1.45; }
+.gl-notice .material-symbols-outlined { color: #f0a848; font-size: 20px; }
+.gl-notice button { margin-left: auto; flex: none; font: inherit; font-weight: 500; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: none; color: var(--text); cursor: pointer; }
+
+/* Gulls over the surface: slow, sparse, mostly gliding */
+.hero-gulls { position: absolute; inset: 0 0 auto 0; height: 42%; pointer-events: none; overflow: hidden; }
+.gull { position: absolute; left: 0; top: var(--gy); width: var(--gw); animation: gullCross var(--gt) linear infinite; animation-delay: var(--gd); }
+.gull svg { display: block; width: 100%; overflow: visible; }
+.gull path { fill: none; stroke: #12324a; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.gull .gd { opacity: 0.5; }
+.gull-bob { animation: gullBob 7s ease-in-out infinite; }
+.gw { transform-box: view-box; animation: gullFlap var(--gf) ease-in-out infinite; }
+.gw-l { transform-origin: 60px 22px; } .gw-r { transform-origin: 60px 22px; animation-name: gullFlapR; }
+.g1 { --gy: 26%; --gw: 58px; --gt: 78s; --gd: -30s; --gf: 9s; opacity: 0.85; }
+.g2 { --gy: 12%; --gw: 34px; --gt: 110s; --gd: -82s; --gf: 11s; opacity: 0.55; }
+@keyframes gullCross { from { transform: translateX(-12vw); } to { transform: translateX(112vw); } }
+@keyframes gullBob { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-9px) rotate(1.5deg); } }
+/* A couple of lazy wingbeats, then a long glide */
+@keyframes gullFlap { 0%, 22%, 100% { transform: rotate(0); } 4%, 13% { transform: rotate(-11deg) scaleY(0.8); } 8.5%, 17.5% { transform: rotate(9deg); } }
+@keyframes gullFlapR { 0%, 22%, 100% { transform: rotate(0); } 4%, 13% { transform: rotate(11deg) scaleY(0.8); } 8.5%, 17.5% { transform: rotate(-9deg); } }
+@media (prefers-reduced-motion: reduce) { .gull, .gull-bob, .gw { animation: none; } .g1 { transform: translateX(18vw); } .g2 { transform: translateX(72vw); } }
