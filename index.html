@@ -853,14 +853,7 @@
 <section class="hero" id="surface">
   <div class="hero-inner">
     <div class="eyebrow">Surface to hadal trench &middot; 0&ndash;10,935 m</div>
-    <h1 class="hero-title"><span>Ocean Depths</span></h1>
-    <svg class="hero-filter" width="0" height="0" aria-hidden="true" focusable="false"><filter id="heroWater" x="-5%" y="-20%" width="110%" height="140%" color-interpolation-filters="sRGB">
-      <feTurbulence type="fractalNoise" baseFrequency="0.004 0.016" numOctaves="1" seed="4" result="n">
-        <animate attributeName="baseFrequency" dur="16s" values="0.004 0.016;0.005 0.020;0.004 0.016" keyTimes="0;0.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" repeatCount="indefinite"/>
-      </feTurbulence>
-      <feGaussianBlur in="n" stdDeviation="8" result="nb"/>
-      <feDisplacementMap in="SourceGraphic" in2="nb" scale="7" xChannelSelector="R" yChannelSelector="G"/>
-    </filter></svg>
+    <h1 class="hero-title" aria-label="Ocean Depths"><span class="ht-words" aria-hidden="true">Ocean Depths</span></h1>
     <p class="hero-lede">A descent from the sunlit surface to the bottom of the Mariana Trench, past the animals, record dives and shipwrecks you would meet on the way down, each at its true depth.</p>
     <div class="hero-cta">
       <button class="at-btn primary" type="button" id="heroDive"><span class="material-symbols-outlined">south</span><span class="lbl">Dive</span></button>
@@ -2724,7 +2717,7 @@ function init3D() {
   if (typeof THREE === 'undefined') { initColumnFallback2D('three'); return; }
   if (!webglAvailable()) { initColumnFallback2D('webgl'); return; }
   try {
-    renderer3d = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+    renderer3d = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'default' });
   } catch (e) {
     console.warn('WebGL renderer unavailable, using 2D column:', e && e.message);
     renderer3d = null;
@@ -2741,7 +2734,7 @@ function init3D() {
 
   scene3d = new THREE.Scene();
   camera3d = new THREE.PerspectiveCamera(34, 440 / 540, 0.1, 100);
-  renderer3d.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer3d.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
   renderer3d.setClearColor(0x000000, 0);
   puck3dContainer.appendChild(renderer3d.domElement);
   puck3dContainer.classList.add('slice3d');
@@ -3778,12 +3771,17 @@ function setupDragControls() {
     dragStart3D.x = e.touches[0].clientX; dragStart3D.y = e.touches[0].clientY;
   }, { passive: true });
   el.addEventListener('touchend', function () { isDragging3D = false; }, { passive: true });
-  el.addEventListener('wheel', function (e) { e.preventDefault(); orbitRadius = Math.max(0.6, Math.min(1.6, orbitRadius + e.deltaY * 0.001)); }, { passive: false });
+  el.addEventListener('wheel', function (e) { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); orbitRadius = Math.max(0.6, Math.min(1.6, orbitRadius + e.deltaY * 0.001)); }, { passive: false });
 }
 
+// Only draw the slice while it can be seen (or the tour needs it): keeps the GPU idle
+// during the atlas descent, which is also what keeps Chrome from dropping the context.
+var slice3DVisible = true;
+if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { slice3DVisible = es[0].isIntersecting; }, { rootMargin: '200px 0px' }).observe(document.getElementById('canvasContainer'));
 function animate3D() {
   requestAnimationFrame(animate3D);
   if (!renderer3d) return;
+  if (!slice3DVisible && !document.body.classList.contains('tour-active')) return;
   clock3D += 1 / 60;
   updateIdleRotation();
   updateCamera3D();
@@ -3819,9 +3817,9 @@ function show3DNotice(why) {
   var viz = document.getElementById('canvasContainer'); if (!viz) return;
   var n = document.getElementById('gl-notice');
   if (!n) { n = document.createElement('div'); n.id = 'gl-notice'; n.className = 'gl-notice'; viz.parentNode.insertBefore(n, viz); }
-  var msg = why === 'three' ? 'Showing the flat chart: the 3D library didn\u2019t load.'
-    : why === 'lost' ? 'Showing the flat chart: the graphics card dropped the 3D view.'
-    : 'Showing the flat chart: WebGL is off or blocked in this browser.';
+  var msg = why === 'three' ? 'Showing a drawn column: the 3D library didn\u2019t load.'
+    : why === 'lost' ? 'The graphics card dropped the 3D view.'
+    : 'Showing a drawn column: WebGL is off or blocked for this site in this browser.';
   n.innerHTML = '<span>' + msg + '</span><button type="button">Try again</button>';
   n.querySelector('button').onclick = function () { location.reload(); };
 }

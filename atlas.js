@@ -96,7 +96,7 @@
   // ---------- Ink that keeps its contrast at every depth ----------
   // Each role starts from its palette colour and is pushed toward near-black or white
   // until it clears its WCAG target against every water colour the element sits on.
-  var EXT_D = [3, 12, 20], EXT_L = [255, 255, 255];
+  var EXT_D = [0, 5, 11], EXT_L = [255, 255, 255];
   var ROLES = {
     text:  { d: hex('#0a1a2a'), l: hex('#e8f1f8'), t: 7 },
     t2:    { d: hex('#2e5574'), l: hex('#a6c1d5'), t: 4.6 },
@@ -222,7 +222,7 @@
     H = mobile ? 15000 : Math.max(8600, Math.round(W * 7.4));
     var spine = mobile ? 30 : Math.round(W / 2);
     var itemW = mobile ? Math.min(W - 98, 380) : Math.min(300, Math.round(W * 0.25));
-    var off = mobile ? 26 : 64;
+    var off = mobile ? 26 : 92;
     track.style.setProperty('--spine', spine + 'px');
     track.style.setProperty('--itemw', itemW + 'px');
     // Measure
@@ -238,13 +238,25 @@
       el.dataset.depth = ZONES[i].a + 60;
       obst.push([y - 26, y + h + 26]);
     });
-    function clear(top, h) { for (var g = 0; g < 8; g++) { var hit = obst.find(function (o) { return top < o[1] && top + h > o[0]; }); if (!hit) return top; top = hit[1]; } return top; }
     // Sides
     var sides = { l: [], r: [] };
     items.forEach(function (it, i) { it.side = mobile ? 'r' : (i % 2 ? 'l' : 'r'); sides[it.side].push(it); });
+    // Record labels sit across the spine from their entry; keep that column clear around them
+    var sideObst = { l: [], r: [] };
+    items.forEach(function (it) {
+      if (!it.e.rec) return;
+      var yr = yOf(it.e.rec), col = mobile ? 'r' : (it.side === 'l' ? 'r' : 'l');
+      sideObst[col].push([yr - 22, yr + 22]);
+    });
+    var curSide = 'r';
+    function clear(top, h) {
+      var all = obst.concat(sideObst[curSide]);
+      for (var g = 0; g < 12; g++) { var hit = all.find(function (o) { return top < o[1] && top + h > o[0]; }); if (!hit) return top; top = hit[1]; }
+      return top;
+    }
     var bottom = H - 40;
     ['l', 'r'].forEach(function (s) {
-      var list = sides[s], gap = mobile ? 34 : 40, prev = 0;
+      var list = sides[s], gap = mobile ? 44 : 56, prev = 0; curSide = s;
       list.forEach(function (it) { it.want = yOf(it.e.depth) - it.anchor; it.top = clear(Math.max(it.want, prev), it.h); prev = it.top + it.h + gap; });
       var lim = bottom;
       for (var k = list.length - 1; k >= 0; k--) { var it = list[k]; if (it.top + it.h > lim) it.top = lim - it.h; lim = it.top - gap; }
@@ -291,7 +303,12 @@
     track.parentNode.style.background = 'linear-gradient(to bottom,' + g.join(',') + ')';
     track.style.setProperty('--floorc', rgbStr(stops[stops.length - 1].c));
     sec.style.setProperty('--topc', rgbStr(stops[0].c));
-    items.forEach(function (it) { inkByBox(it.el); });
+    // Ink each part of an entry for the water right behind it, so a tall entry that
+    // straddles the mid-tones still reads end to end.
+    items.forEach(function (it) {
+      inkByBox(it.el);
+      [].forEach.call(it.el.querySelectorAll('.at-art, .at-depth, h3, .at-sub, .at-fact, .at-meta, .at-cap > *'), function (c) { inkByBox(c); });
+    });
     recs.forEach(function (r) { inkAt(r, +r.dataset.depth || 0); });
     ticks.forEach(function (t) { inkAt(t, +t.dataset.depth); });
     lmEls.forEach(function (l) { inkAt(l, +l.dataset.depth); });
@@ -309,6 +326,7 @@
   var hudEls = {};
   var lastHud = '';
   // The gauge's numbers roll toward the depth you've scrolled to rather than jumping.
+  var heroSecEl = document.getElementById('surface');
   var hudTarget = 0, hudShown = 0, hudRaf = 0, hudT = 0;
   function renderHudNums(z) {
     var mode = window.state && state.activeMode || 'tropical';
@@ -326,6 +344,14 @@
     renderHudNums(hudShown);
     if (hudShown !== hudTarget) hudRaf = requestAnimationFrame(tickHud); else { hudRaf = 0; hudT = 0; }
   }
+  function fadeCards() {
+    zrEls.forEach(function (el, i) {
+      var next = zoneEls[i + 1];
+      var nt = next ? next.getBoundingClientRect().top : Infinity;
+      var f = Math.max(0, Math.min(1, (nt - innerHeight * 0.35) / (innerHeight * 0.3)));
+      el.style.setProperty('--zf', f.toFixed(3));
+    });
+  }
   function updateHud(force) {
     if (!hud) return;
     var r = track.getBoundingClientRect();
@@ -336,8 +362,11 @@
     var deepNow = isDarkAt(z), inWater = sr.top < 70 && sr.bottom > 68;
     hud.classList.toggle('gone', sr.bottom < 260);
     var root = document.documentElement;
-    root.classList.toggle('chrome-water', inWater);
-    root.classList.toggle('chrome-deep', inWater && deepNow);
+    var heroB = heroSecEl ? heroSecEl.getBoundingClientRect().bottom : 0, inHero = heroB > 68;
+    root.classList.toggle('chrome-water', inWater || inHero);
+    root.classList.toggle('chrome-deep', inWater && !inHero && deepNow);
+    if (inHero && !inWater) { root.style.setProperty('--water', '#f1f6fa'); root.style.setProperty('--chrome-ink', '#0a1a2a'); }
+    fadeCards();
     if (!force && key === lastHud) return; lastHud = key;
     hudTarget = z; hudEls.zone.textContent = zoneOf(z).nick;
     if (reduce.matches || force) { hudShown = z; renderHudNums(z); } else if (!hudRaf) hudRaf = requestAnimationFrame(tickHud);
@@ -350,6 +379,9 @@
     zoneEls.forEach(function (zb) {
       var lab = zb.firstElementChild; if (!lab) return;
       var lr = lab.getBoundingClientRect(); if (lr.bottom < -50 || lr.top > innerHeight + 50) return;
+      // The outgoing label fades as the next zone's label slides up to replace it.
+      var zr = zb.getBoundingClientRect();
+      zb.style.setProperty('--zf', Math.max(0, Math.min(1, (zr.bottom - lr.bottom - 24) / 180)).toFixed(3));
       var za = depthAt(lr.top), zbm = depthAt(lr.bottom);
       if (zb.__inkZ != null && Math.abs(za - zb.__inkZ) < 6) return;
       zb.__inkZ = za; applyInks(zb, inksFor(za, Math.max(za, zbm)));
@@ -383,8 +415,9 @@
     if (!window.state || typeof window.setTheme !== 'function') return;
     heroEl = heroEl || document.getElementById('instruments');
     // Light at the surface, dark once the instruments (on the seafloor) come into view
-    var want = heroEl ? heroEl.getBoundingClientRect().top < innerHeight * 0.92 : false;
-    if (state.isDark !== want) setTheme(want ? 'dark' : 'light');
+    // Depth sets the colour now; the page chrome stays dark (no theme swap, so no flash
+    // when the instruments arrive). The hero and atlas paint their own water.
+    if (!state.isDark) setTheme('dark');
   }
 
   // A slow, eased glide to an entry (used by the guided tour).
@@ -573,7 +606,9 @@
     ['depth', 'zone', 'press', 'temp', 'light', 'bar', 'dive', 'surprise', 'lm'].forEach(function (k) { hudEls[k] = hud.querySelector('[data-h="' + k + '"]'); });
     hudEls.dive.addEventListener('click', function () { dive.on ? stopDive() : startDive(); });
     // Hero motion (refraction, caustics, gulls, sun shafts) only runs while the hero is on screen.
-    var heroSec = document.getElementById('surface'), hf = document.querySelector('.hero-filter');
+    var heroSec = document.getElementById('surface'), hf = null;
+    var hw = document.querySelector('.ht-words');
+    if (hw && !hw.querySelector('.ht-ch')) hw.innerHTML = hw.textContent.split('').map(function (ch, i) { return '<span class="ht-ch" style="--i:' + i + '">' + ch + '</span>'; }).join('');
     if (heroSec) new IntersectionObserver(function (es) {
       var on = es[0].isIntersecting && !reduce.matches;
       heroSec.classList.toggle('paused', !on);

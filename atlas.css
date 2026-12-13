@@ -299,7 +299,9 @@ html.chrome-water .at-hud { border-top-color: transparent; }
 body.slice-only #extraction { visibility: hidden; pointer-events: none; }
 body.slice-only #puck3dContainer { left: 0; right: 0; top: 0; bottom: 28px; width: auto; height: auto; }
 body.slice-only.inspector-open #puck3dContainer { opacity: 1 !important; pointer-events: auto; }
-body.no-webgl #puck3dContainer { display: none; }
+/* Without WebGL, the drawn oblique column takes the slice's place, large */
+body.no-webgl #extraction { visibility: hidden; pointer-events: none; }
+body.no-webgl #puck3dContainer { left: 0; right: 0; top: 0; bottom: 28px; width: auto; height: auto; }
 
 /* The instruments sit at the bottom of the dive, on dark water: make the data glow */
 [data-theme="dark"] .lab-line { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--primary) 70%, transparent)); }

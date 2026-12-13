@@ -47,19 +47,20 @@
 .hero-cta { margin-top: var(--s4); }
 .hero-how { margin-top: var(--s4); gap: var(--s1) var(--s3); }
 
-/* The title sits just under a moving surface: a slow refraction, plus a band of
-   caustic light drifting through the ink. No WebGL needed. */
-.hero-filter { position: absolute; width: 0; height: 0; }
-.hero-title span {
-  display: inline-block; padding: 0 0.08em 0.12em;
-  background: linear-gradient(100deg, #0a1a2a 0%, #0a1a2a 38%, #2f6a8d 46%, #5fa3c4 50%, #2f6a8d 54%, #0a1a2a 62%, #0a1a2a 100%);
-  background-size: 260% 100%; background-position: 100% 0;
-  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-  filter: url(#heroWater);
-  animation: caustic 11s ease-in-out infinite;
+/* The title sits just under a moving surface: each letter rides a slow swell
+   (vector transforms, so edges stay crisp), and a band of caustic light drifts
+   through the ink. On the pale sky, the screen-blended light only shows on the letters. */
+.hero-title { position: relative; }
+.ht-words { display: inline-block; position: relative; padding: 0 0.06em 0.1em; }
+.ht-ch { display: inline-block; white-space: pre; animation: swell 6.5s ease-in-out infinite; animation-delay: calc(var(--i) * -0.42s); will-change: transform; }
+@keyframes swell { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-0.035em) rotate(-0.6deg); } 75% { transform: translateY(0.03em) rotate(0.5deg); } }
+.ht-words::after {
+  content: ''; position: absolute; inset: -0.1em -0.2em; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(100deg, transparent 0%, transparent 40%, rgba(70, 140, 180, 0.55) 47%, rgba(140, 200, 225, 0.75) 50%, rgba(70, 140, 180, 0.55) 53%, transparent 60%, transparent 100%);
+  background-size: 260% 100%; background-position: 100% 0; animation: caustic 11s ease-in-out infinite;
 }
 @keyframes caustic { 0% { background-position: 100% 0; } 55%, 100% { background-position: 0% 0; } }
-@media (prefers-reduced-motion: reduce) { .hero-title span { animation: none; filter: none; background: none; -webkit-text-fill-color: #0a1a2a; } }
+@media (prefers-reduced-motion: reduce) { .ht-ch, .ht-words::after { animation: none; } .ht-words::after { display: none; } }
 
 /* ---------- Header controls: tour on the left, sound on the right ---------- */
 .sound-btn {
@@ -177,4 +178,17 @@ body:not(.tour-active) .info-blurb { display: none !important; }
 }
 @keyframes sunShaft { from { transform: rotate(13deg) translateX(-2%); opacity: 0.6; } to { transform: rotate(19deg) translateX(3%); opacity: 0.9; } }
 @media (prefers-reduced-motion: reduce) { .hero::after { animation: none; } }
-.hero.paused *, .hero.paused::after { animation-play-state: paused !important; }
+.hero.paused *, .hero.paused *::after, .hero.paused::after { animation-play-state: paused !important; }
+
+/* Only the current zone reads at full strength: the outgoing label and card fade with scroll */
+.at-zonelabel { opacity: var(--zf, 1); }
+.at-zread > * { opacity: var(--zf, 1); }
+.at-zread { border-top-color: color-mix(in srgb, var(--l-ink) calc(28% * var(--zf, 1)), transparent); }
+
+/* Entries: more air between depth line, name, Latin name, fact and meta */
+.at-cap { padding-top: 6px; }
+.at-item h3 { margin: 14px 0 4px; }
+.at-sub { line-height: 1.35; }
+.at-fact { margin: 14px 0 16px; line-height: 1.62; }
+.at-meta { padding-top: 10px; }
+.at-rec { line-height: 1.3; }
