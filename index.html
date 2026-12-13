@@ -232,7 +232,7 @@
     pointer-events: auto;
     opacity: 0; animation: rise 800ms ease-in-out 500ms both;
   }
-  #puck3dContainer canvas { cursor: grab; }
+  #puck3dContainer canvas { cursor: grab; touch-action: pan-y; }
   #puck3dContainer canvas:active { cursor: grabbing; }
   .rotate-hint {
     position: absolute; bottom: -18px; left: 0; right: 0;
@@ -242,6 +242,9 @@
     animation: hintFade 6s ease-in-out 1.5s both; pointer-events: none;
   }
   .rotate-hint .material-symbols-outlined { font-size: 12px; }
+  .slice-overlay .s3-zone.inside { align-items: flex-start; text-align: left; text-shadow: 0 0 6px var(--bg), 0 0 12px var(--bg); }
+  .slice-overlay .s3-zone.inside b { font-size: 19px; }
+  @media (prefers-reduced-motion: reduce) { .rotate-hint { animation: none; opacity: 1; } }
   /* 3D slice overlay: labels projected from the scene, kept as HTML for crisp type */
   .slice-overlay { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
   .slice-overlay > div { position: absolute; left: 0; top: 0; white-space: nowrap; transition: opacity 220ms var(--ease); will-change: transform; }
@@ -255,13 +258,15 @@
   .s3-card-name { font-family: var(--font-display); font-style: italic; font-size: 19px; line-height: 1.1; }
   .s3-card-depth { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.04em; opacity: 0.75; margin-top: 3px; }
   .s3-card-fact { font-size: 12px; line-height: 1.4; margin-top: 6px; opacity: 0.9; }
-  .slice-overlay.small .s3-card { display: none; }
+  .gl-notice button { white-space: nowrap; flex: none; }
+  .s3-card-hint { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.04em; opacity: 0.75; }
+  .slice-overlay.small .s3-card:not(.tapped) { display: none; }
   .slice-bar { position: absolute; top: 0; right: 0; display: flex; gap: 6px; }
   .slice-btn { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; font-family: var(--font-body); font-size: 11px; font-weight: 500; color: var(--text-secondary); background: color-mix(in srgb, var(--bg) 75%, transparent); border: 1px solid var(--border); border-radius: var(--radius, 4px); cursor: pointer; transition: color 160ms var(--ease), border-color 160ms var(--ease); }
   .slice-btn:hover, .slice-btn[aria-pressed="true"] { color: var(--text); border-color: var(--border-hover); }
   .slice-btn .material-symbols-outlined { font-size: 15px; }
   @media (max-width: 600px) { .slice-bar .lbl { display: none; } .slice-btn { padding: 0 6px; } }
-  @keyframes hintFade { 0% { opacity: 0; } 12% { opacity: 0.5; } 70% { opacity: 0.5; } 100% { opacity: 0; } }
+  @keyframes hintFade { 0% { opacity: 0; } 12% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
 
   .info-blurb {
     position: absolute; bottom: 48px; left: 16px; max-width: 260px;
@@ -821,7 +826,9 @@
 
   /* DOCKED INSPECTOR: the readout sits beside the chart, tied to the selected band
      by a hairline leader; the hover tooltip shrinks to a one-line label. */
-  .inspector.docked { top: var(--dock-top, 8px); bottom: auto; left: var(--dock-left); right: auto; max-height: calc(100% - 16px); }
+  .inspector.docked { top: var(--dock-top, 8px); bottom: auto; left: var(--dock-left); right: auto; max-height: var(--dock-maxh, calc(100% - 16px)); }
+  .inspector.sheet { top: auto; left: 8px; right: 8px; width: auto; max-height: 55%; }
+  .inspector.sheet.sheet-top { top: var(--sheet-top, 8px); bottom: auto; }
   .insp-leader {
     position: absolute; z-index: 44; height: 1px; pointer-events: none; transform-origin: left center;
     background: linear-gradient(90deg, var(--primary), color-mix(in oklab, var(--primary) 35%, transparent));
@@ -1035,7 +1042,7 @@
 </footer>
 
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- three.js is loaded on demand by boot3D(), when the Instruments come near or the tour starts -->
 <script>
 var state = {
   currentLevel: 1, targetLevel: 1,
@@ -2775,6 +2782,7 @@ function init3D() {
   // (tour, sound, lab) keeps working.
   if (typeof THREE === 'undefined') { initColumnFallback2D('three'); return; }
   if (!webglAvailable()) { initColumnFallback2D('webgl'); return; }
+  _proj = new THREE.Vector3(); _proj2 = new THREE.Vector3();
   try {
     renderer3d = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'default' });
   } catch (e) {
@@ -2783,13 +2791,20 @@ function init3D() {
     initColumnFallback2D('webgl');
     return;
   }
-  // If the GPU drops the context (driver reset, too many tabs), say so instead of going blank.
+  // If the GPU drops the context (driver reset, too many tabs), hide the dead canvas at once,
+  // and if it isn't given back within a moment, carry on with the drawn column in its place.
   renderer3d.domElement.addEventListener('webglcontextlost', function (ev) {
     ev.preventDefault();
+    set3DHidden(true);
     clearTimeout(window.__glLostT);
-    window.__glLostT = setTimeout(function () { show3DNotice('lost'); }, 2500);
+    window.__glLostT = setTimeout(function () {
+      if (renderer3d && renderer3d.getContext().isContextLost()) degradeTo2D('lost');
+    }, 2500);
   });
-  renderer3d.domElement.addEventListener('webglcontextrestored', function () { clearTimeout(window.__glLostT); hide3DNotice(); });
+  renderer3d.domElement.addEventListener('webglcontextrestored', function () {
+    clearTimeout(window.__glLostT);
+    if (renderer3d) { set3DHidden(false); hide3DNotice(); }
+  });
 
   scene3d = new THREE.Scene();
   camera3d = new THREE.PerspectiveCamera(34, 440 / 540, 0.1, 100);
@@ -3022,14 +3037,14 @@ function fracFromZoneT(zt, zoneT) {
 }
 
 function updateParticles3D(dt) {
-  var zt = S3.zt, i, d, f, zi, a;
+  var zt = S3.zt, i, d, f, zi, a, mv = reduceMotion3D.matches ? 0 : 1;
   var off = new THREE.Vector3();
   // Snow
   var sm = layerMul3D('snow'), dens = getLevelValues(state.currentLevel).snowDensity;
   var nVis = Math.floor(S3.snow.n * (0.35 + 0.65 * dens));
   for (i = 0; i < S3.snow.n; i++) {
     d = S3.snow.data[i];
-    d.f += d.v; if (d.f > 1) { d.f -= 1; }
+    d.f += d.v * mv; if (d.f > 1) { d.f -= 1; }
     zi = zoneIndexOfFrac(d.f, zt); peelOffset(zi, off);
     S3.snow.pos.setXYZ(i, d.x + Math.sin(clock3D * 0.4 + i) * 0.01 + off.x, yAtFrac(d.f, zi), d.z + off.z);
     a = i < nVis ? 0.55 : 0;
@@ -3045,7 +3060,7 @@ function updateParticles3D(dt) {
   if (state.showOverlay) {
     for (i = 0; i < S3.bio.n; i++) {
       d = S3.bio.data[i];
-      d.x += d.dx; if (Math.abs(d.x) > SLICE_W * 0.47) d.dx = -d.dx;
+      d.x += d.dx * mv; if (Math.abs(d.x) > SLICE_W * 0.47) d.dx = -d.dx;
       f = fracFromZoneT(zt, d.zoneT); zi = zoneIndexOfFrac(f, zt); peelOffset(zi, off);
       S3.bio.pos.setXYZ(i, d.x + off.x, yAtFrac(f, zi) + Math.sin(clock3D * 0.5 + i) * 0.02, d.z + off.z);
       S3.bio.alpha.array[i] = 1;
@@ -3060,7 +3075,7 @@ function updateParticles3D(dt) {
     for (i = 0; i < S3.mig.n; i++) {
       d = S3.mig.data[i];
       var target = state.isNight ? fracFromZoneT(zt, d.night) : fracFromZoneT(zt, 1 + d.day);
-      d.cur += (target - d.cur) * 0.006 * d.lag;
+      d.cur += (target - d.cur) * (mv ? 0.006 * d.lag : 1);
       zi = zoneIndexOfFrac(d.cur, zt); peelOffset(zi, off);
       S3.mig.pos.setXYZ(i, d.x + Math.sin(clock3D * 0.7 + i) * 0.03 + off.x, yAtFrac(d.cur, zi), d.z + off.z);
       S3.mig.alpha.array[i] = 0.85;
@@ -3075,7 +3090,7 @@ function updateParticles3D(dt) {
   for (i = 0; i < S3.cur.data.length; i++) {
     d = S3.cur.data[i];
     var cl = currentLines[d.line];
-    d.x += cl.speed * gv.currentStrength * 0.0016; if (d.x > 1) d.x -= 1;
+    d.x += cl.speed * gv.currentStrength * 0.0016 * mv; if (d.x > 1) d.x -= 1;
     f = Math.min(0.995, cl.depthFrac + d.jitter); zi = zoneIndexOfFrac(f, zt); peelOffset(zi, off);
     var y = yAtFrac(f, zi);
     for (var k = 0; k < 3; k++) {
@@ -3097,7 +3112,7 @@ function updateParticles3D(dt) {
     var fTop = depthToColFrac(2200, zt), fBase = S3.ridgeTopFrac;
     for (i = 0; i < S3.plume.n; i++) {
       d = S3.plume.data[i];
-      d.t += d.v; if (d.t > 1) d.t -= 1;
+      d.t += d.v * mv; if (d.t > 1) d.t -= 1;
       f = fBase + (fTop - fBase) * Math.pow(d.t, 0.7);
       zi = zoneIndexOfFrac(f, zt); peelOffset(zi, off);
       var r = 0.03 + d.t * d.t * 0.55 * d.spread;
@@ -3417,7 +3432,8 @@ function buildCreatures3D() {
   });
 }
 
-var _proj = new THREE.Vector3(), _proj2 = new THREE.Vector3();
+// Scratch vectors, made in init3D() once three.js is on the page (a top-level THREE call here would kill the whole script when the CDN is blocked)
+var _proj = null, _proj2 = null;
 function updateCreatures3D(dt) {
   var zt = S3.zt, mode = state.activeMode, off = new THREE.Vector3();
   var visibleIds = {};
@@ -3431,7 +3447,7 @@ function updateCreatures3D(dt) {
     cr.glows.forEach(function (gs) { gs.visible = sp.visible; });
     if (!sp.visible) return;
     var targetDepth = creatureDepth(c) * (1 + cr.dOff);
-    cr.curDepth += (targetDepth - cr.curDepth) * (c.nightDepth ? 0.012 : 0.1);
+    cr.curDepth += (targetDepth - cr.curDepth) * (reduceMotion3D.matches ? 1 : c.nightDepth ? 0.012 : 0.1);
     var f = depthToColFrac(cr.curDepth, zt), zi = zoneIndexOfFrac(f, zt);
     if (c.fixed && S3.ridgeTopFrac != null) { f = S3.ridgeTopFrac; zi = zoneIndexOfFrac(f, zt); }
     peelOffset(zi, off);
@@ -3511,8 +3527,7 @@ function buildOverlay3D() {
     btn.querySelector('.lbl').textContent = S3.explodeTarget ? 'Join layers' : 'Separate layers';
     btn.querySelector('.material-symbols-outlined').textContent = S3.explodeTarget ? 'unfold_less' : 'unfold_more';
   });
-  var hint = puck3dContainer.querySelector('.rotate-hint');
-  if (hint) hint.innerHTML = '<span class="material-symbols-outlined">3d_rotation</span>Drag to orbit &middot; animals not to scale';
+  setColumnCopy();
 }
 
 function toScreen(v, w, h) {
@@ -3520,12 +3535,44 @@ function toScreen(v, w, h) {
   return { x: (_proj.x * 0.5 + 0.5) * w, y: (-_proj.y * 0.5 + 0.5) * h, behind: _proj.z > 1 };
 }
 function fmtM(z) { return z >= 1000 ? (z / 1000).toFixed(z % 1000 ? 1 : 0) + ' km' : Math.round(z) + ' m'; }
+// Overlay labels that can't be seen can't be focused or read either.
+function setShown(el, on) {
+  var t = on ? 0 : -1;
+  if (el.tabIndex !== t) el.tabIndex = t;
+  if (on) { if (el.hasAttribute('aria-hidden')) el.removeAttribute('aria-hidden'); }
+  else if (!el.hasAttribute('aria-hidden')) el.setAttribute('aria-hidden', 'true');
+}
+// Zone names sit left of the column (right-aligned, gap px from its edge). Where there is no
+// room for them (phones, narrow tablets) they move just inside the column's left edge instead.
+// Widths are measured once and re-measured when web fonts arrive (they change every label's width).
+var labelFontGen = 0;
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () { labelFontGen++; });
+function placeZoneLabel(zl, edgeX, y, gap) {
+  if (zl.__gen !== labelFontGen) { zl.__gen = labelFontGen; zl.__wdOut = 0; }
+  if (!zl.__wdOut) {
+    var was = zl.classList.contains('inside');
+    if (was) zl.classList.remove('inside');
+    zl.__wdOut = zl.offsetWidth;
+    if (was) zl.classList.add('inside');
+  }
+  var inside = edgeX - gap - zl.__wdOut < 4;
+  if (zl.classList.contains('inside') !== inside) zl.classList.toggle('inside', inside);
+  zl.style.transform = inside ? 'translate(' + (edgeX + 10).toFixed(1) + 'px,' + y.toFixed(1) + 'px)'
+    : 'translate(' + (edgeX - gap).toFixed(1) + 'px,' + y.toFixed(1) + 'px) translateX(-100%)';
+}
+// Depth ticks are right-aligned to the column's left edge; never let one run off the left of the box.
+function placeTick(el, x, y, text) {
+  if (el.__t !== text || el.__gen !== labelFontGen) { el.__gen = labelFontGen; el.__t = text; el.textContent = text; el.__wd = 0; }
+  if (!el.__wd) el.__wd = el.offsetWidth;
+  el.style.transform = 'translate(' + Math.max(x, el.__wd + 2).toFixed(1) + 'px,' + y.toFixed(1) + 'px) translateX(-100%)';
+}
 
 function updateOverlay3D() {
   var w = puck3dContainer.clientWidth, h = puck3dContainer.clientHeight;
   var zt = S3.zt, mode = state.activeMode, cfg = modeConfigs[mode], hp = focusZone(), dimO = focusDim();
   var small = w < 300;
   S3.ov.classList.toggle('small', small);
+  if (S3.ovW !== w) { S3.ovW = w; S3.zoneLbls.forEach(function (zl) { zl.__wdOut = 0; }); }
   // Choose the vertical edges that sit leftmost / rightmost on screen right now
   var corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]], v = new THREE.Vector3();
   var midY = S3.H / 2, best = { l: null, r: null, lx: Infinity, rx: -Infinity };
@@ -3544,8 +3591,7 @@ function updateOverlay3D() {
     var yTop = i < 5 ? yAtFrac(f, zi) : yAtFrac(1, 4);
     v.set(best.l[0] * SLICE_W / 2 + off.x, yTop, best.l[1] * SLICE_D / 2 + off.z);
     var p = toScreen(v, w, h);
-    el.style.transform = 'translate(' + (p.x - 6).toFixed(1) + 'px,' + (p.y - 6).toFixed(1) + 'px) translateX(-100%)';
-    el.textContent = i === 0 ? 'Surface' : fmtM(zt.d[i]);
+    placeTick(el, p.x - 6, p.y - 6, i === 0 ? 'Surface' : fmtM(zt.d[i]));
     var lit = hp > 0 && (i === hp - 1 || i === hp);
     el.style.opacity = small ? 0 : (hp > 0 ? (lit ? 1 : dimO) : 0.8);
   }
@@ -3564,12 +3610,13 @@ function updateOverlay3D() {
     var fm = (zt.f[z] + zt.f[z + 1]) / 2;
     v.set(best.l[0] * SLICE_W / 2 + off.x, yAtFrac(fm, z), best.l[1] * SLICE_D / 2 + off.z);
     var q = toScreen(v, w, h);
-    zl.style.transform = 'translate(' + (q.x - 58).toFixed(1) + 'px,' + (q.y - 22).toFixed(1) + 'px) translateX(-100%)';
     var zk = (z + 1) + '|' + cfg.zoneNames[z] + '|' + zt.d[z] + '|' + zt.d[z + 1];
-    if (zl.__k !== zk) { zl.__k = zk; zl.innerHTML = '<span>Zone ' + (z + 1) + ' &middot; ' + fmtM(zt.d[z]).replace(' ', '\u00a0') + '\u2013' + fmtM(zt.d[z + 1]).replace(' ', '\u00a0') + '</span><b>' + cfg.zoneNames[z] + '</b>'; }
+    if (zl.__k !== zk) { zl.__k = zk; zl.__wdOut = 0; zl.innerHTML = '<span>Zone ' + (z + 1) + ' &middot; ' + fmtM(zt.d[z]).replace(' ', '\u00a0') + '\u2013' + fmtM(zt.d[z + 1]).replace(' ', '\u00a0') + '</span><b>' + cfg.zoneNames[z] + '</b>'; }
+    placeZoneLabel(zl, q.x, q.y - 22, 58);
     zl.__y = q.y;
     var show = !small && (zt.f[z + 1] - zt.f[z]) > 0.035;
     zl.style.opacity = show ? (hp > 0 && hp !== z + 1 ? dimO : 1) : 0;
+    setShown(zl, show);
   }
   // Minor ticks on the left edge, hidden where a zone label sits
   (S3.minor || []).forEach(function (m) {
@@ -3577,7 +3624,7 @@ function updateOverlay3D() {
     peelOffset(zi, off);
     v.set(best.l[0] * SLICE_W / 2 + off.x, yAtFrac(f, zi), best.l[1] * SLICE_D / 2 + off.z);
     var p = toScreen(v, w, h);
-    m.el.style.transform = 'translate(' + (p.x - 6).toFixed(1) + 'px,' + (p.y - 6).toFixed(1) + 'px) translateX(-100%)';
+    placeTick(m.el, p.x - 6, p.y - 6, fmtM(m.d));
     var clash = S3.zoneLbls.some(function (zl) { return zl.__y != null && Math.abs(zl.__y - p.y) < 34; }) || zt.d.some(function (d) { return Math.abs(depthToColFrac(d, zt) - f) * h < 16; });
     m.el.style.opacity = small || clash || m.d > zt.d[5] ? 0 : (hp > 0 ? 0.25 : 0.55);
   });
@@ -3595,7 +3642,8 @@ function updateOverlay3D() {
   var lastY = -1e9, maxD = zt.d[5];
   (S3.recs || []).concat(S3.feats || []).sort(function (a, b) { return a.r.depth - b.r.depth; }).forEach(function (o) {
     var r = o.r;
-    if (r.depth > maxD * 0.985 || small) { o.el.style.opacity = 0; o.el.style.pointerEvents = 'none'; return; }
+    if (r.depth > maxD * 0.985 || small) { o.el.style.opacity = 0; o.el.style.pointerEvents = 'none'; if (!o.feat) setShown(o.el, false); return; }
+    if (!o.feat) setShown(o.el, true);
     var f = depthToColFrac(r.depth, zt), zi = zoneIndexOfFrac(f, zt);
     peelOffset(zi, off);
     v.set(best.r[0] * SLICE_W / 2 + off.x, yAtFrac(f, zi), best.r[1] * SLICE_D / 2 + off.z);
@@ -3607,7 +3655,8 @@ function updateOverlay3D() {
     o.el.style.setProperty('--dy', (q.y - y).toFixed(1) + 'px');
     // Lit when the marker belongs to the focused zone (boundaries included) or its label sits over that band
     var lit = hp > 0 && ((r.depth >= zt.d[hp - 1] && r.depth <= zt.d[hp]) || (S3.anchors && S3.anchors[hp - 1] && y >= Math.min(S3.anchors[hp - 1].y0, S3.anchors[hp - 1].y1) - 4 && y <= Math.max(S3.anchors[hp - 1].y0, S3.anchors[hp - 1].y1) + 4));
-    o.el.style.opacity = hp > 0 ? (lit ? 1 : 0.3) : (o.feat ? 0.7 : 0.95);
+    // Features stay fully opaque: the dashed rule and italic name already mark them as secondary (AA for the depth value)
+    o.el.style.opacity = hp > 0 ? (lit ? 1 : 0.3) : (o.feat ? 1 : 0.95);
     o.el.style.pointerEvents = o.feat ? 'none' : 'auto';
   });
   // Creature labels: hovered creature, near the linked depth, or in the hovered zone
@@ -3760,6 +3809,7 @@ function updateCamera3D() {
 }
 
 function updateIdleRotation() {
+  if (reduceMotion3D.matches) return; // no self-starting motion with prefers-reduced-motion
   if (isDragging3D || pointerIn3D) { lastDragTime = clock3D; return; }
   var since = clock3D - lastDragTime;
   if (since < 2.5) return;
@@ -3771,6 +3821,9 @@ function resize3D() {
   if (!renderer3d) return;
   var rect3d = puck3dContainer.getBoundingClientRect();
   if (rect3d.width === 0 || rect3d.height === 0) return;
+  // Browser zoom or a move to another monitor changes the pixel ratio
+  var pr = Math.min(window.devicePixelRatio || 1, 1.75);
+  if (renderer3d.getPixelRatio() !== pr) renderer3d.setPixelRatio(pr);
   renderer3d.setSize(rect3d.width, rect3d.height);
   camera3d.aspect = rect3d.width / rect3d.height;
   camera3d.updateProjectionMatrix();
@@ -3799,8 +3852,32 @@ function pick3D(clientX, clientY) {
   return null;
 }
 
-function setHover3D(h, e) {
+// Hover / tap cards, shared by the 3D slice and the drawn column.
+function critterCardHTML(c, tapped) {
+  var d = Math.round(creatureDepth(c));
+  return '<div class="s3-card-name">' + c.name + '</div><div class="s3-card-depth">~' + d.toLocaleString('en-US') + ' m &middot; ' + modeConfigs[state.activeMode].zoneNames[zoneOfDepth(d) - 1] + '</div><div class="s3-card-fact">' + c.fact + '</div>' +
+    (tapped ? '<div class="s3-card-fact s3-card-hint">Tap again for the zone inspector</div>' : '');
+}
+function zoneCardHTML(zone, depth) {
+  var sm = window.oceanLab ? oceanLab.sample(state.activeMode, depth) : null;
+  var lightTxt = sm ? (sm.L >= 1 ? Math.round(sm.L) + '%' : sm.L >= 1e-4 ? sm.L.toPrecision(1) + '%' : 'none') : '';
+  return '<div class="s3-card-name">' + modeConfigs[state.activeMode].zoneNames[zone - 1] + '</div><div class="s3-card-depth">' + Math.round(depth).toLocaleString('en-US') + ' m</div>' +
+    (sm ? '<dl class="s3-card-read"><div><dt>Temp</dt><dd>' + sm.T.toFixed(1).replace('-', '−') + ' °C</dd></div><div><dt>Oxygen</dt><dd>' + sm.O.toFixed(1) + ' ml/L</dd></div><div><dt>Pressure</dt><dd>' + Math.round(sm.P).toLocaleString('en-US') + ' atm</dd></div><div><dt>Light</dt><dd>' + lightTxt + '</dd></div></dl>' : '') +
+    '<div class="s3-card-fact">Click for the zone inspector</div>';
+}
+// Beside the pointer, flipped and clamped so it stays inside the box (phones included).
+function placeCard(card, x, y, W, H) {
+  var cw = card.offsetWidth || 220, ch = card.offsetHeight || 120;
+  var px = x + 14, py = y + 14;
+  if (px + cw > W - 4) px = x - cw - 14;
+  px = Math.max(4, Math.min(px, W - cw - 4));
+  if (py + ch > H - 4) py = Math.max(4, y - ch - 14);
+  card.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px)';
+}
+
+function setHover3D(h, e, tapped) {
   S3.hover = h;
+  S3.tapped = !!(h && tapped);
   var card = S3.card;
   if (!h) {
     if (state.linkSource === '3d') { state.linkDepth = null; state.linkCritter = null; state.linkSource = null; state.hoveredPhase = 0; }
@@ -3810,24 +3887,20 @@ function setHover3D(h, e) {
   }
   state.linkSource = '3d';
   if (h.kind === 'critter') {
-    var c = h.cr.c, d = Math.round(creatureDepth(c));
+    var c = h.cr.c;
     state.linkCritter = c.id; state.linkDepth = null;
-    state.hoveredPhase = zoneOfDepth(d);
-    card.innerHTML = '<div class="s3-card-name">' + c.name + '</div><div class="s3-card-depth">~' + d.toLocaleString('en-US') + ' m &middot; ' + modeConfigs[state.activeMode].zoneNames[zoneOfDepth(d) - 1] + '</div><div class="s3-card-fact">' + c.fact + '</div>';
+    state.hoveredPhase = zoneOfDepth(Math.round(creatureDepth(c)));
+    card.innerHTML = critterCardHTML(c, tapped);
+    card.classList.toggle('tapped', !!tapped);
     renderer3d.domElement.style.cursor = 'pointer';
   } else {
     state.linkCritter = null; state.linkDepth = h.depth; state.hoveredPhase = h.zone;
-    var sm = window.oceanLab ? oceanLab.sample(state.activeMode, h.depth) : null;
-    var lightTxt = sm ? (sm.L >= 1 ? Math.round(sm.L) + '%' : sm.L >= 1e-4 ? sm.L.toPrecision(1) + '%' : 'none') : '';
-    card.innerHTML = '<div class="s3-card-name">' + modeConfigs[state.activeMode].zoneNames[h.zone - 1] + '</div><div class="s3-card-depth">' + Math.round(h.depth).toLocaleString('en-US') + ' m</div>' +
-      (sm ? '<dl class="s3-card-read"><div><dt>Temp</dt><dd>' + sm.T.toFixed(1).replace('-', '−') + ' °C</dd></div><div><dt>Oxygen</dt><dd>' + sm.O.toFixed(1) + ' ml/L</dd></div><div><dt>Pressure</dt><dd>' + Math.round(sm.P).toLocaleString('en-US') + ' atm</dd></div><div><dt>Light</dt><dd>' + lightTxt + '</dd></div></dl>' : '') +
-      '<div class="s3-card-fact">Click for the zone inspector</div>';
+    card.innerHTML = zoneCardHTML(h.zone, h.depth);
+    card.classList.remove('tapped');
     renderer3d.domElement.style.cursor = 'pointer';
   }
   var r = puck3dContainer.getBoundingClientRect();
-  var x = e.clientX - r.left + 14, y = e.clientY - r.top + 14;
-  if (x + 220 > r.width) x = e.clientX - r.left - 234;
-  card.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+  placeCard(card, e.clientX - r.left, e.clientY - r.top, r.width, r.height);
   card.classList.add('visible');
 }
 
@@ -3844,15 +3917,24 @@ function setupDragControls() {
     if (dragDist3D > 4 && S3.hover) setHover3D(null);
   });
   window.addEventListener('mouseup', function () { isDragging3D = false; });
-  el.addEventListener('mousemove', function (e) {
-    if (isDragging3D || (typeof tour !== 'undefined' && tour.active)) return;
+  // Touch has no hover: a tap on an animal shows its card, a second tap (or a tap on the water) opens the inspector.
+  var lastTouch = false;
+  el.addEventListener('pointerdown', function (e) { lastTouch = e.pointerType === 'touch'; });
+  el.addEventListener('pointermove', function (e) {
+    if (e.pointerType === 'touch' || isDragging3D || (typeof tour !== 'undefined' && tour.active)) return;
     setHover3D(pick3D(e.clientX, e.clientY), e);
   });
+  window.addEventListener('scroll', function () { if (S3 && S3.tapped) setHover3D(null); }, { passive: true });
   el.addEventListener('mouseenter', function () { pointerIn3D = true; });
   el.addEventListener('mouseleave', function () { pointerIn3D = false; if (!isDragging3D) setHover3D(null); });
   el.addEventListener('click', function (e) {
     if (dragDist3D > 4 || (typeof tour !== 'undefined' && tour.active)) return;
     var h = pick3D(e.clientX, e.clientY);
+    if (lastTouch) {
+      if (!h) { setHover3D(null); return; }
+      var same = S3.hover && S3.hover.kind === 'critter' && S3.tapped && S3.hover.cr.c.id === (h.cr && h.cr.c.id);
+      if (h.kind === 'critter' && !same) { setHover3D(h, e, true); return; }
+    }
     if (h && window.oceanLab) {
       var zone = h.kind === 'layer' ? h.zone : zoneOfDepth(creatureDepth(h.cr.c));
       setHover3D(null);
@@ -3860,14 +3942,28 @@ function setupDragControls() {
     }
   });
   el.addEventListener('dblclick', function () { orbitTheta = 0.62; orbitPhi = 1.2; orbitRadius = 1; });
+  // Touch: the canvas is touch-action: pan-y, so a vertical swipe scrolls the page and never tilts the
+  // column; a mostly sideways drag turns it. The axis is decided once per gesture.
+  var touch0 = { x: 0, y: 0 }, touchAxis = null;
   el.addEventListener('touchstart', function (e) {
-    if (e.touches.length === 1) { isDragging3D = true; dragStart3D.x = e.touches[0].clientX; dragStart3D.y = e.touches[0].clientY; }
+    if (e.touches.length !== 1) { isDragging3D = false; return; }
+    touchAxis = null; dragDist3D = 0;
+    touch0.x = dragStart3D.x = e.touches[0].clientX; touch0.y = dragStart3D.y = e.touches[0].clientY;
+    isDragging3D = true;
   }, { passive: true });
   el.addEventListener('touchmove', function (e) {
     if (!isDragging3D || e.touches.length !== 1) return;
-    orbitTheta -= (e.touches[0].clientX - dragStart3D.x) * 0.008;
-    orbitPhi = Math.max(0.35, Math.min(1.5, orbitPhi - (e.touches[0].clientY - dragStart3D.y) * 0.006));
-    dragStart3D.x = e.touches[0].clientX; dragStart3D.y = e.touches[0].clientY;
+    var tx = e.touches[0].clientX, ty = e.touches[0].clientY;
+    if (!touchAxis) {
+      var ax = Math.abs(tx - touch0.x), ay = Math.abs(ty - touch0.y);
+      if (ax < 8 && ay < 8) return;
+      touchAxis = ax > ay ? 'x' : 'y';
+      if (touchAxis === 'y') { isDragging3D = false; return; }
+      if (S3.tapped) setHover3D(null);
+    }
+    dragDist3D += Math.abs(tx - dragStart3D.x);
+    orbitTheta -= (tx - dragStart3D.x) * 0.008;
+    dragStart3D.x = tx; dragStart3D.y = ty;
   }, { passive: true });
   el.addEventListener('touchend', function () { isDragging3D = false; }, { passive: true });
   el.addEventListener('wheel', function (e) { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); orbitRadius = Math.max(0.6, Math.min(1.6, orbitRadius + e.deltaY * 0.001)); }, { passive: false });
@@ -3876,12 +3972,14 @@ function setupDragControls() {
 // Only draw the slice while it can be seen (or the tour needs it): keeps the GPU idle
 // during the atlas descent, which is also what keeps Chrome from dropping the context.
 var slice3DVisible = true;
+// With prefers-reduced-motion the column holds still: no idle orbit, no drifting snow, animals or waves.
+var reduceMotion3D = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { slice3DVisible = es[0].isIntersecting; }, { rootMargin: '200px 0px' }).observe(document.getElementById('canvasContainer'));
 function animate3D() {
   requestAnimationFrame(animate3D);
   if (!renderer3d) return;
   if (!slice3DVisible && !document.body.classList.contains('tour-active')) return;
-  clock3D += 1 / 60;
+  if (!reduceMotion3D.matches) clock3D += 1 / 60;
   updateIdleRotation();
   updateCamera3D();
   updateSliceLayout();
@@ -3901,7 +3999,12 @@ function animate3D() {
 // ============================================================
 var columnFallback = null;
 
+var _webglOK = null;
 function webglAvailable() {
+  if (_webglOK !== null) return _webglOK;
+  return (_webglOK = probeWebGL());
+}
+function probeWebGL() {
   try {
     var c = document.createElement('canvas');
     var gl = window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'));
@@ -3915,13 +4018,60 @@ function webglAvailable() {
 function show3DNotice(why) {
   var viz = document.getElementById('canvasContainer'); if (!viz) return;
   var n = document.getElementById('gl-notice');
-  if (!n) { n = document.createElement('div'); n.id = 'gl-notice'; n.className = 'gl-notice'; viz.parentNode.insertBefore(n, viz); }
+  if (!n) { n = document.createElement('div'); n.id = 'gl-notice'; n.className = 'gl-notice'; n.setAttribute('role', 'status'); viz.parentNode.insertBefore(n, viz); }
   var msg = why === 'three' ? 'Showing a drawn column: the 3D library didn\u2019t load.'
-    : why === 'lost' ? 'The graphics card dropped the 3D view.'
+    : why === 'lost' ? 'Showing a drawn column: the graphics card dropped the 3D view.'
     : 'Showing a drawn column: WebGL is off or blocked for this site in this browser.';
-  n.innerHTML = '<span>' + msg + '</span><button type="button">Try again</button>';
+  // Reloading only helps once the cause is gone, so say what the cause usually is.
+  var help = why === 'three' ? 'An ad or privacy blocker, a network filter or being offline can stop it.'
+    : why === 'lost' ? 'Reloading usually brings it back; if it keeps happening, close other graphics-heavy tabs.'
+    : 'For the 3D view, turn on hardware acceleration (in Chrome: Settings \u203a System), relaunch the browser and try again.';
+  n.innerHTML = '<span>' + msg + ' <span class="gl-help">' + help + '</span></span><button type="button">Try again</button>';
   n.querySelector('button').onclick = function () { location.reload(); };
 }
+// While the GPU has dropped the context, keep the dead canvas and its labels out of sight.
+function set3DHidden(hidden) {
+  var v = hidden ? 'hidden' : '';
+  if (renderer3d) renderer3d.domElement.style.visibility = v;
+  if (S3 && S3.ov) S3.ov.style.visibility = v;
+  var bar = puck3dContainer.querySelector('.slice-bar'); if (bar) bar.style.visibility = v;
+  if (hidden && S3 && S3.card) { try { setHover3D(null); } catch (e) {} }
+}
+// Give up on the 3D slice (library missing, scene failed to build, context lost for good)
+// and draw the column instead, in place.
+function degradeTo2D(why) {
+  if (columnFallback) return;
+  if (S3 && S3.card && renderer3d) { try { setHover3D(null); } catch (e) {} }
+  if (renderer3d) {
+    var cv = renderer3d.domElement;
+    try { renderer3d.dispose(); } catch (e) {}
+    if (cv.parentNode) cv.parentNode.removeChild(cv);
+    renderer3d = null; // stops animate3D
+  }
+  puck3dContainer.querySelectorAll('.slice-overlay, .slice-bar').forEach(function (el) { el.remove(); });
+  puck3dContainer.classList.remove('slice3d');
+  S3 = null;
+  initColumnFallback2D(why);
+}
+// The column's instructions match what it can do (3D or drawn) and how it is used (mouse or touch).
+var touchOnly = window.matchMedia ? matchMedia('(hover: none)') : { matches: false };
+function setColumnCopy() {
+  var drawn = !!columnFallback, touch = touchOnly.matches;
+  var lede = document.querySelector('#instruments .section-lede');
+  if (lede) lede.textContent = drawn
+    ? 'The whole descent as one column of water. ' + (touch ? 'Tap a zone to open the inspector, or an animal for its card.' : 'Hover a zone for its readings, click one to open the inspector.')
+    : 'The whole descent as one block of water. ' + (touch ? 'Drag sideways to turn it, tap a zone to open the inspector, or an animal for its card.' : 'Drag to turn it, hover a zone for its readings, click one to open the inspector.');
+  var hint = puck3dContainer.querySelector('.rotate-hint');
+  if (hint) hint.innerHTML = drawn ? '<span class="material-symbols-outlined">layers</span>Water column &middot; animals not to scale'
+    : '<span class="material-symbols-outlined">3d_rotation</span>' + (touch ? 'Drag sideways to orbit' : 'Drag to orbit') + ' &middot; animals not to scale';
+  // The atlas gauge's shortcut promises a 3D view; without WebGL it leads to the drawn column.
+  var gb = document.querySelector('.at-btn[data-h="inst"]');
+  if (gb && drawn) {
+    gb.title = 'The water column, with all the instruments';
+    var gl = gb.querySelector('.lbl'); if (gl) gl.textContent = 'Column';
+  }
+}
+if (touchOnly.addEventListener) touchOnly.addEventListener('change', function () { if (columnFallback || S3) setColumnCopy(); });
 function hide3DNotice() { var n = document.getElementById('gl-notice'); if (n) n.remove(); }
 
 function initColumnFallback2D(why) {
@@ -3933,8 +4083,7 @@ function initColumnFallback2D(why) {
   puck3dContainer.insertBefore(cv, puck3dContainer.firstChild);
   puck3dContainer.classList.add('no-webgl');
   document.body.classList.add('no-webgl');
-  var hint = puck3dContainer.querySelector('.rotate-hint');
-  if (hint) hint.innerHTML = '<span class="material-symbols-outlined">layers</span>Water column';
+  setColumnCopy();
   for (var i = 0; i < 50; i++) columnFallback.snow.push({ x: Math.random(), y: Math.random(), v: 0.0012 + Math.random() * 0.0018 });
   for (var j = 0; j < 30; j++) {
     var dayY = 0.25 + Math.random() * 0.45, nightY = 0.80 + Math.random() * 0.15;
@@ -3943,6 +4092,8 @@ function initColumnFallback2D(why) {
   buildFallbackOverlay(cv);
   resizeColumnFallback();
   window.addEventListener('resize', resizeColumnFallback);
+  // Container-only size changes (fonts, the blurb moving, the inspector) too
+  if ('ResizeObserver' in window) new ResizeObserver(resizeColumnFallback).observe(puck3dContainer);
   requestAnimationFrame(drawColumnFallback);
 }
 
@@ -3969,22 +4120,54 @@ function buildFallbackOverlay(cv) {
     ov.appendChild(el); return { r: r, el: el };
   });
   F.tag = document.createElement('div'); F.tag.className = 's3-tag'; ov.appendChild(F.tag);
-  // Pointer on the drawn column: hover a band to focus its zone, click to open the inspector
-  function zoneAt(e) {
-    var g = columnFallback.geo; if (!g) return 0;
+  F.card = document.createElement('div'); F.card.className = 's3-card'; ov.appendChild(F.card);
+  F.critLbls = {};
+  CREATURES.forEach(function (c) { var l = document.createElement('div'); l.className = 's3-crit'; l.textContent = c.name; ov.appendChild(l); F.critLbls[c.id] = l; });
+  // Pointer on the drawn column: hover an animal or a band for its card, click to open the inspector.
+  // Touch: a tap on an animal shows its card, a second tap (or a tap on the water) opens the inspector.
+  function hitAt(e) {
+    var g = columnFallback.geo; if (!g) return null;
     var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    if (Math.abs(x - g.cx) > g.rx || y < g.topY - g.ry || y > g.baseY + g.ry) return 0;
+    var hits = columnFallback.critHits || [];
+    for (var i = hits.length - 1; i >= 0; i--) {
+      var k = hits[i];
+      if (Math.abs(x - k.x) < k.w / 2 && Math.abs(y - k.y) < k.h / 2 + 3) return { kind: 'critter', c: k.c, x: x, y: y };
+    }
+    if (Math.abs(x - g.cx) > g.rx || y < g.topY - g.ry || y > g.baseY + g.ry) return null;
     var f = Math.max(0, Math.min(1, (y - g.topY) / g.totalH));
-    return { zone: zoneIndexOfFrac(f, g.zt) + 1, depth: colFracToDepth(f, g.zt), y: y, x: x };
+    return { kind: 'layer', zone: zoneIndexOfFrac(f, g.zt) + 1, depth: colFracToDepth(f, g.zt), y: y, x: x };
   }
-  cv.addEventListener('pointermove', function (e) {
-    var h = zoneAt(e);
-    state.hoveredPhase = h ? h.zone : 0;
-    cv.style.cursor = h ? 'pointer' : 'default';
-    F.hover = h || null;
+  function setHover(h, tapped) {
+    F.hover = h; F.tapped = !!(h && tapped);
+    if (!h) {
+      if (state.linkSource === 'fb') { state.linkCritter = null; state.linkSource = null; }
+      state.hoveredPhase = 0; cv.style.cursor = 'default';
+      F.card.classList.remove('visible');
+      return;
+    }
+    var crit = h.kind === 'critter';
+    state.hoveredPhase = crit ? zoneOfDepth(Math.round(creatureDepth(h.c))) : h.zone;
+    if (crit) { state.linkCritter = h.c.id; state.linkSource = 'fb'; }
+    else if (state.linkSource === 'fb') { state.linkCritter = null; state.linkSource = null; }
+    cv.style.cursor = 'pointer';
+    F.card.innerHTML = crit ? critterCardHTML(h.c, tapped) : zoneCardHTML(h.zone, h.depth);
+    F.card.classList.toggle('tapped', F.tapped);
+    placeCard(F.card, h.x, h.y, cv.clientWidth, cv.clientHeight);
+    F.card.classList.add('visible');
+  }
+  var lastTouch = false;
+  cv.addEventListener('pointerdown', function (e) { lastTouch = e.pointerType === 'touch'; });
+  cv.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') setHover(hitAt(e)); });
+  cv.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') setHover(null); });
+  window.addEventListener('scroll', function () { if (F.tapped) setHover(null); }, { passive: true });
+  cv.addEventListener('click', function (e) {
+    var h = hitAt(e);
+    if (!h) { if (lastTouch) setHover(null); return; }
+    if (lastTouch && h.kind === 'critter' && !(F.tapped && F.hover && F.hover.kind === 'critter' && F.hover.c.id === h.c.id)) { setHover(h, true); return; }
+    var zone = h.kind === 'layer' ? h.zone : zoneOfDepth(Math.round(creatureDepth(h.c)));
+    setHover(null);
+    if (window.oceanLab) oceanLab.openInspector(zone);
   });
-  cv.addEventListener('pointerleave', function () { state.hoveredPhase = 0; F.hover = null; cv.style.cursor = 'default'; });
-  cv.addEventListener('click', function (e) { var h = zoneAt(e); if (h && window.oceanLab) oceanLab.openInspector(h.zone); });
 }
 
 function updateFallbackOverlay(g) {
@@ -3992,29 +4175,31 @@ function updateFallbackOverlay(g) {
   var zt = g.zt, mode = state.activeMode, cfg = modeConfigs[mode], hp = focusZone(), dimO = focusDim();
   var W = g.W, small = W < 420;
   F.ov.classList.toggle('small', small);
+  if (F.ovW !== W) { F.ovW = W; F.zones.forEach(function (zl) { zl.__wdOut = 0; }); }
   var lx = g.cx - g.rx, rxE = g.cx + g.rx;
   function yF(f) { return g.topY + f * g.totalH; }
   for (var i = 0; i < 6; i++) {
     var el = F.ticks[i], y = yF(zt.f[i]);
-    el.style.transform = 'translate(' + (lx - 6).toFixed(1) + 'px,' + (y - 6).toFixed(1) + 'px) translateX(-100%)';
-    el.textContent = i === 0 ? 'Surface' : fmtM(zt.d[i]);
+    placeTick(el, lx - 6, y - 6, i === 0 ? 'Surface' : fmtM(zt.d[i]));
     var lit = hp > 0 && (i === hp - 1 || i === hp);
     el.style.opacity = small ? 0 : (hp > 0 ? (lit ? 1 : dimO) : 0.8);
   }
   var zys = [];
   for (var z = 0; z < 5; z++) {
     var zl = F.zones[z], ym = yF((zt.f[z] + zt.f[z + 1]) / 2);
-    zl.style.transform = 'translate(' + (lx - 58).toFixed(1) + 'px,' + (ym - 24).toFixed(1) + 'px) translateX(-100%)';
     var zk = (z + 1) + '|' + cfg.zoneNames[z] + '|' + zt.d[z] + '|' + zt.d[z + 1];
-    if (zl.__k !== zk) { zl.__k = zk; zl.innerHTML = '<span>Zone ' + (z + 1) + ' &middot; ' + fmtM(zt.d[z]).replace(' ', ' ') + '–' + fmtM(zt.d[z + 1]).replace(' ', ' ') + '</span><b>' + cfg.zoneNames[z] + '</b>'; }
+    if (zl.__k !== zk) { zl.__k = zk; zl.__wdOut = 0; zl.innerHTML = '<span>Zone ' + (z + 1) + ' &middot; ' + fmtM(zt.d[z]).replace(' ', ' ') + '–' + fmtM(zt.d[z + 1]).replace(' ', ' ') + '</span><b>' + cfg.zoneNames[z] + '</b>'; }
+    // ticks are hidden on small screens, so the names can sit closer to the column there
+    placeZoneLabel(zl, lx, ym - 24, small ? 14 : 58);
     zys.push(ym);
     var show = (zt.f[z + 1] - zt.f[z]) * g.totalH > 26;
     zl.style.opacity = show ? (hp > 0 && hp !== z + 1 ? dimO : 1) : 0;
     zl.style.pointerEvents = show ? 'auto' : 'none';
+    setShown(zl, show);
   }
   F.minor.forEach(function (m) {
     var f = depthToColFrac(m.d, zt), y = yF(f);
-    m.el.style.transform = 'translate(' + (lx - 6).toFixed(1) + 'px,' + (y - 6).toFixed(1) + 'px) translateX(-100%)';
+    placeTick(m.el, lx - 6, y - 6, fmtM(m.d));
     var clash = zys.some(function (zy) { return Math.abs(zy - y) < 36; }) || zt.f.some(function (bf) { return Math.abs(bf - f) * g.totalH < 16; });
     m.el.style.opacity = small || clash || m.d > zt.d[5] ? 0 : (hp > 0 ? 0.25 : 0.55);
   });
@@ -4030,17 +4215,19 @@ function updateFallbackOverlay(g) {
   var lastY = -1e9, maxD = zt.d[5];
   F.recs.concat(F.feats).sort(function (a, b) { return a.r.depth - b.r.depth; }).forEach(function (o) {
     var r = o.r;
-    if (r.depth > maxD * 0.985 || small) { o.el.style.opacity = 0; o.el.style.pointerEvents = 'none'; return; }
+    if (r.depth > maxD * 0.985 || small) { o.el.style.opacity = 0; o.el.style.pointerEvents = 'none'; if (!o.feat) setShown(o.el, false); return; }
+    if (!o.feat) setShown(o.el, true);
     var f = depthToColFrac(r.depth, zt), zi = zoneIndexOfFrac(f, zt), qy = yF(f);
     var y = Math.max(qy, lastY + 22); lastY = y;
     o.el.style.transform = 'translate(' + (rxE + 8).toFixed(1) + 'px,' + (y - 9).toFixed(1) + 'px)';
     o.el.style.setProperty('--dy', (qy - y).toFixed(1) + 'px');
     var lit = hp > 0 && ((r.depth >= zt.d[hp - 1] && r.depth <= zt.d[hp]) || (y >= yF(zt.f[hp - 1]) - 4 && y <= yF(zt.f[hp]) + 4));
-    o.el.style.opacity = hp > 0 ? (lit ? 1 : 0.3) : (o.feat ? 0.7 : 0.95);
+    // Features stay fully opaque: the dashed rule and italic name already mark them as secondary (AA for the depth value)
+    o.el.style.opacity = hp > 0 ? (lit ? 1 : 0.3) : (o.feat ? 1 : 0.95);
     o.el.style.pointerEvents = o.feat ? 'none' : 'auto';
   });
   var h = F.hover;
-  if (h) {
+  if (h && small && h.kind === 'layer') {
     F.tag.style.transform = 'translate(' + (h.x + 14).toFixed(1) + 'px,' + (h.y - 9).toFixed(1) + 'px)';
     F.tag.textContent = Math.round(h.depth).toLocaleString('en-US') + ' m';
     F.tag.style.opacity = 1;
@@ -4062,15 +4249,97 @@ function hexA(hex, a) {
   return 'rgba(' + ((hex >> 16) & 255) + ',' + ((hex >> 8) & 255) + ',' + (hex & 255) + ',' + Math.max(0, Math.min(1, a)) + ')';
 }
 
+// Creature glyphs for the drawn column, rendered once per glyph, direction and ink
+var FB_GLYPHS = {};
+function fbGlyph(c, flip, ink) {
+  var k = c.glyph + (flip ? 'L' : 'R') + (c.colored ? 'C' : ink);
+  if (FB_GLYPHS[k]) return FB_GLYPHS[k];
+  var cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
+  var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.strokeStyle = '#fff';
+  if (flip) { g.translate(256, 0); g.scale(-1, 1); }
+  drawCreatureGlyph(c.glyph, g);
+  if (!c.colored) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = ink; g.fillRect(0, 0, 256, 128); }
+  return (FB_GLYPHS[k] = cv);
+}
+function drawFallbackCreatures(f, ctx, cx, rx, yAt, zoneMul, still) {
+  var zt = f.geo.zt, on = {}, hp = focusZone(), link = state.linkDepth, linkCrit = state.linkCritter;
+  creaturesForMode(state.activeMode).forEach(function (c) { on[c.id] = true; });
+  if (!f.critters) {
+    f.critters = [];
+    CREATURES.forEach(function (c, ci) {
+      for (var m = 0; m < Math.min(c.school || 1, 3); m++) f.critters.push({
+        c: c, x0: (((ci * 0.37 + m * 0.13) % 1) - 0.5) * 1.1, amp: c.fixed ? 0 : (c.drift ? 0.06 : 0.22 + (ci % 3) * 0.05),
+        speed: c.drift ? 0.05 : 0.06 + ((ci * 7) % 5) * 0.012, ph: ci * 1.7 + m * 0.6, dOff: m ? (((ci * 13 + m * 7) % 10) - 5) / 60 : 0,
+        cur: c.depth, vis: 0, hl: 1, scale: m ? 0.85 : 1, lead: m === 0
+      });
+    });
+  }
+  var ink = state.isDark ? '#d8e8f4' : '#14324a', glowCol = t3('crema');
+  var labels = f.ov && f.ov.critLbls, showLabels = f.geo.W >= 300, placed = [], shown = {};
+  f.critHits = [];
+  f.critters.forEach(function (cr) {
+    var c = cr.c;
+    cr.vis += ((on[c.id] ? 1 : 0) - cr.vis) * (still ? 1 : 0.08);
+    if (cr.vis < 0.02) return;
+    cr.cur += (creatureDepth(c) * (1 + cr.dOff) - cr.cur) * (still ? 1 : c.nightDepth ? 0.012 : 0.1);
+    var fr = Math.min(0.99, depthToColFrac(cr.cur, zt)), zi = zoneIndexOfFrac(fr, zt);
+    var t = f.t * cr.speed + cr.ph;
+    var tg = 1;
+    if (linkCrit) tg = linkCrit === c.id ? 1.6 : 0.3;
+    else if (link != null) tg = Math.abs(fr - depthToColFrac(link, zt)) < 0.06 ? 1.5 : 0.35;
+    else if (hp > 0) tg = (zi + 1) === hp ? 1.3 : 0.3;
+    cr.hl += (tg - cr.hl) * (still ? 1 : 0.12);
+    var w = Math.max(14, c.size * rx * 0.62) * cr.scale * (1 + Math.max(0, cr.hl - 1) * 0.25), h = w / 2;
+    var x = cx + (cr.x0 + Math.sin(t) * cr.amp) * rx;
+    x = Math.max(cx - rx + w * 0.55, Math.min(cx + rx - w * 0.55, x));
+    var y = yAt(fr) + Math.sin(f.t * 0.8 + cr.ph) * 1.2 - (c.fixed ? h * 0.4 : 0);
+    var dir = c.fixed || c.drift ? 1 : (Math.cos(t) >= 0 ? 1 : -1);
+    var a = Math.min(1, 0.8 * Math.min(1, cr.hl)) * cr.vis * zoneMul;
+    ctx.globalAlpha = a;
+    ctx.drawImage(fbGlyph(c, dir < 0, ink), x - w / 2, y - h / 2, w, h);
+    if (c.glow && state.showOverlay) {
+      ctx.fillStyle = hexA(glowCol, 0.9);
+      c.glow.forEach(function (gp, gi) {
+        var pulse = 0.6 + 0.4 * Math.sin(f.t * 2.2 + gi + cr.ph);
+        var gx = (gp[0] / 256 - 0.5) * w * dir, gy = (gp[1] / 128 - 0.5) * h;
+        ctx.globalAlpha = a * pulse;
+        ctx.beginPath(); ctx.arc(x + gx, y + gy, 1.6, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+    ctx.globalAlpha = 1;
+    if (!cr.lead || cr.vis < 0.5) return;
+    f.critHits.push({ c: c, x: x, y: y, w: Math.max(w, 18), h: Math.max(h, 14) });
+    // Name labels for the animals in focus, as in the 3D slice
+    if (!labels) return;
+    var hov = f.ov.hover && f.ov.hover.kind === 'critter' && f.ov.hover.c.id === c.id;
+    var show = showLabels && cr.hl > 1.15 && !hov;
+    shown[c.id] = true;
+    var l = labels[c.id], lw = c.name.length * 5.6 + 12, ly = y - h / 2 - 14;
+    if (show) {
+      for (var guard = 0; guard < 6; guard++) {
+        if (!placed.some(function (o) { return Math.abs(o.x - x) < (o.w + lw) / 2 && Math.abs(o.y - ly) < 15; })) break;
+        ly -= 15;
+      }
+      placed.push({ x: x, y: ly, w: lw });
+    }
+    l.style.transform = 'translate(' + x.toFixed(1) + 'px,' + ly.toFixed(1) + 'px) translateX(-50%)';
+    l.style.opacity = show ? 1 : 0;
+  });
+  if (labels) CREATURES.forEach(function (c) { if (!shown[c.id]) labels[c.id].style.opacity = 0; });
+}
+
 function drawColumnFallback() {
   requestAnimationFrame(drawColumnFallback);
   var f = columnFallback; if (!f) return;
+  // Same gate as the 3D slice: no painting while the column is off-screen (unless the tour needs it)
+  if (!slice3DVisible && !document.body.classList.contains('tour-active')) return;
+  var still = reduceMotion3D.matches;
   var ctx = f.ctx, dpr = f.dpr || 1;
   var W = f.canvas.width / dpr, H = f.canvas.height / dpr;
   if (W < 2 || H < 2) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
-  f.t += 1 / 60;
+  if (!still) f.t += 1 / 60;
   f.level += (state.currentLevel - f.level) * 0.08;
 
   var cfg = modeConfigs[state.activeMode];
@@ -4088,7 +4357,8 @@ function drawColumnFallback() {
   var rx = Math.min(W * 0.16, 130);
   var ry = rx * 0.3;
   var totalH = H * 0.80 * (p3d.height / 4.0);
-  var cx = W * 0.44, baseY = H * 0.92;
+  // On narrow boxes the records on the right are hidden, so move the column right to make room for the zone names
+  var cx = W < 420 ? W * 0.64 : W * 0.44, baseY = H * 0.92;
   var topY = baseY - totalH;
   var hpF = focusZone(), dimF = focusDim();
   f.geo = { cx: cx, rx: rx, ry: ry, topY: topY, baseY: baseY, totalH: totalH, W: W, zt: zoneTable(f.level) };
@@ -4181,7 +4451,7 @@ function drawColumnFallback() {
   // Bioluminescence glow in the mesopelagic
   if (state.showOverlay) {
     var bm = mul('biolum');
-    var ph = state.overlayPhase, eased = ph * ph * (3 - 2 * ph);
+    var ph = still ? 0.35 : state.overlayPhase, eased = ph * ph * (3 - 2 * ph);
     var my = (yAt(ends[0]) + yAt(ends[1])) / 2;
     var br = rx * (0.4 + eased * 0.8);
     var bg = ctx.createRadialGradient(cx, my, 0, cx, my, br);
@@ -4206,7 +4476,7 @@ function drawColumnFallback() {
 
   // Marine snow drifting down, darkening with depth
   var snm = mul('snow');
-  var snowSpeed = 1 + f.level * 0.4;
+  var snowSpeed = still ? 0 : 1 + f.level * 0.4;
   f.snow.forEach(function(p) {
     p.y += p.v * snowSpeed;
     if (p.y > 1) { p.y = 0; p.x = Math.random(); }
@@ -4222,11 +4492,14 @@ function drawColumnFallback() {
     f.migrators.forEach(function(m) {
       // dayY/nightY are heights above the floor (as in the 3D view)
       var target = state.isNight ? m.nightY : m.dayY;
-      m.y += (target - m.y) * 0.006;
+      m.y += (target - m.y) * (still ? 1 : 0.006);
       var mx = cx + (m.x * 2 - 1) * rx * 0.75 + Math.sin(f.t * 0.5 + m.phase) * 3;
       ctx.beginPath(); ctx.arc(mx, yAt(1 - m.y), 1.8, 0, Math.PI * 2); ctx.fill();
     });
   }
+
+  // Marine life, as in the 3D slice: the same animals at the depths where they live
+  drawFallbackCreatures(f, ctx, cx, rx, yAt, Math.max(mul('zones'), 0.6), still);
 
   // Linked depth from the flat chart
   if (state.linkDepth != null) {
@@ -4239,7 +4512,44 @@ function drawColumnFallback() {
   ctx.restore();
 }
 
-init3D();
+// Start the column. The drawn column needs nothing extra, so it starts at once when WebGL is off.
+// With WebGL, three.js (600 KB) is fetched and the scene built only when the Instruments come
+// within about a screen and a half, or the tour starts, so neither blocks the page load.
+var THREE_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+var slice3DRequested = false;
+function start3D() {
+  try { init3D(); }
+  catch (e) { console.warn('3D column failed to start, using the drawn column:', e && e.message); degradeTo2D(typeof THREE === 'undefined' ? 'three' : 'webgl'); }
+}
+function load3D() {
+  if (slice3DRequested) return;
+  slice3DRequested = true;
+  if (typeof THREE !== 'undefined') { start3D(); return; }
+  var s = document.createElement('script');
+  s.src = THREE_SRC; s.async = true;
+  s.onload = start3D;
+  s.onerror = function () { degradeTo2D('three'); };
+  document.head.appendChild(s);
+}
+function boot3D() {
+  if (!webglAvailable()) { initColumnFallback2D('webgl'); return; }
+  // Reserve the 3D layout now, so the page doesn't shift when the scene arrives.
+  document.body.classList.add('slice-only');
+  setColumnCopy();
+  var hint = puck3dContainer.querySelector('.rotate-hint');
+  if (hint) hint.innerHTML = '<span class="material-symbols-outlined">3d_rotation</span>Loading the 3D column\u2026';
+  if (!('IntersectionObserver' in window)) { load3D(); return; }
+  var near = new IntersectionObserver(function (es) {
+    if (es.some(function (e) { return e.isIntersecting; })) { near.disconnect(); load3D(); }
+  }, { rootMargin: '150% 0px' });
+  near.observe(document.getElementById('canvasContainer'));
+  // The tour can start from the top of the page and needs the scene before it gets here.
+  var tourWatch = new MutationObserver(function () {
+    if (document.body.classList.contains('tour-active')) { tourWatch.disconnect(); near.disconnect(); load3D(); }
+  });
+  tourWatch.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+}
+boot3D();
 // Layer chips report their on/off state to assistive tech too
 ['heatmapToggle', 'overlayToggle', 'migrationToggle', 'sofarToggle'].forEach(function (id) {
   var b = document.getElementById(id); if (!b) return;
@@ -4858,7 +5168,7 @@ tourChapters.forEach(function(ch) {
     if (typeof columnFallback !== 'undefined' && columnFallback && columnFallback.geo) {
       var g = columnFallback.geo, zt = g.zt;
       a = { x: g.cx + g.rx, y0: g.topY + zt.f[zi - 1] * g.totalH, y1: g.topY + zt.f[zi] * g.totalH };
-    } else if (typeof S3 !== 'undefined' && S3.anchors && S3.anchors[zi - 1]) a = S3.anchors[zi - 1];
+    } else if (typeof S3 !== 'undefined' && S3 && S3.anchors && S3.anchors[zi - 1]) a = S3.anchors[zi - 1];
     if (!a) return null;
     var pr = puck3dContainer.getBoundingClientRect(), cr = cont.getBoundingClientRect();
     var ox = pr.left - cr.left, oy = pr.top - cr.top;
@@ -4867,14 +5177,31 @@ tourChapters.forEach(function(ch) {
   }
   function place() {
     var open = box.classList.contains('open');
-    function off() { leader.classList.toggle('on', false); bracket.classList.toggle('on', false); if (box.classList.contains('docked')) box.classList.remove('docked'); }
-    if (!open || mobile.matches || typeof state === 'undefined') { off(); return; }
+    // sheet: no room to dock beside the column (e.g. 768 portrait), so sit along the bottom like on phones
+    function off(sheet) { leader.classList.toggle('on', false); bracket.classList.toggle('on', false); if (box.classList.contains('docked')) box.classList.remove('docked'); if (open && box.classList.contains('sheet') !== !!sheet) box.classList.toggle('sheet', !!sheet); }
+    if (!open || mobile.matches || typeof state === 'undefined') { off(false); return; }
     var g = geo(); if (!g) return;
     var cw = cont.clientWidth, ch = cont.clientHeight, w = box.offsetWidth || 300;
     var left = g.dockX;
     if (left + w > cw - 8) left = cw - 8 - w;
-    if (left < g.ax + 24) { off(); return; }
-    var h = box.offsetHeight, top = Math.max(8, Math.min(ch - h - 8, g.ay - h / 2));
+    if (left < g.ax + 24) {
+      off(true);
+      // keep the selected zone in view: the sheet goes to the top (below the slice's controls) for the lower zones
+      var up = g.ay > ch * 0.5, bar0 = puck3dContainer.querySelector('.slice-bar');
+      var t0 = 8; if (bar0 && bar0.offsetParent) t0 = Math.max(8, bar0.getBoundingClientRect().bottom - cont.getBoundingClientRect().top + 8);
+      box.style.setProperty('--sheet-top', t0 + 'px');
+      if (box.classList.contains('sheet-top') !== up) box.classList.toggle('sheet-top', up);
+      return;
+    }
+    if (box.classList.contains('sheet')) { box.classList.remove('sheet'); w = box.offsetWidth || 300; }
+    // Never cover the slice's own controls ("Separate layers")
+    var minTop = 8, bar = puck3dContainer.querySelector('.slice-bar');
+    if (bar && bar.offsetParent && bar.style.visibility !== 'hidden') {
+      var br = bar.getBoundingClientRect(), cr0 = cont.getBoundingClientRect();
+      if (left < br.right - cr0.left && left + w > br.left - cr0.left) minTop = Math.max(8, br.bottom - cr0.top + 8);
+    }
+    box.style.setProperty('--dock-maxh', (ch - minTop - 8) + 'px');
+    var h = box.offsetHeight, top = Math.max(minTop, Math.min(ch - h - 8, g.ay - h / 2));
     box.style.setProperty('--dock-left', left + 'px'); box.style.setProperty('--dock-top', top + 'px');
     if (!box.classList.contains('docked')) box.classList.add('docked');
     var ly = Math.max(top + 20, Math.min(top + h - 20, g.ay));
