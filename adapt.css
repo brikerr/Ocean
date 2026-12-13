@@ -119,28 +119,11 @@ html, body { overflow-x: clip; }
      to cover them, and stay below the fixed header (z 49) */
   body.inspector-open .instruments .viz { z-index: 48; }
 }
-/* Portrait phones: the gauge is one row (depth, zone, three icon buttons), not two */
-@media (max-width: 480px) and (orientation: portrait) {
-  .at-hud { flex-wrap: nowrap; gap: 10px; padding: 8px 8px 8px 14px; }
-  .at-mini, .at-hd.light { display: none; }
-  .at-hd.zone { flex: 1 1 auto; }
-  .at-hd.zone .v { white-space: normal; font-size: 15px; line-height: 1.1; }
-  .at-hbtns { width: auto; margin-left: auto; flex: none; gap: 4px; }
-  .at-hbtns .at-btn { flex: none; width: 40px; min-height: 40px; height: 40px; padding: 0; justify-content: center; }
-  .at-hbtns .at-btn .material-symbols-outlined { display: inline; font-size: 19px; }
-  .at-hbtns .at-btn .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
-@media (max-width: 480px) and (orientation: portrait) and (pointer: coarse) {
-  .at-hbtns .at-btn { width: 44px; min-height: 44px; height: 44px; }
-}
-
 /* ---------- Landscape phones: short screens ---------- */
 @media (max-height: 500px) and (orientation: landscape) {
   .at-hudwrap { top: 68px; }
-  .at-hud { flex-wrap: nowrap; padding: 6px 10px; gap: 12px; }
+  .at-hud { padding: 6px 10px; gap: 8px; }
   .at-hd.light { display: none; }
-  .at-hbtns { width: auto; margin-left: auto; }
-  .at-hbtns .at-btn { flex: none; }
   .at-hd .k { display: none; }
   .at-mini { display: none; }
   .instruments .viz { height: clamp(300px, calc(100svh - 80px), 900px); }

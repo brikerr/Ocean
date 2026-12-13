@@ -20,8 +20,8 @@
     { id: 'manta', kind: 'plate', name: 'Giant manta ray', sub: 'Mobula birostris', depth: 150, size: 7, sizeLabel: '7 m wide', fact: 'Filter-feeds near the surface, yet tagged mantas have dived past 1,000 m.' },
     { id: 'one-percent', kind: 'note', name: '1% of sunlight left', depth: 200, fact: 'Photosynthesis stops here. The twilight zone begins.' },
     { id: 'freedive', kind: 'note', name: 'Deepest free dive', when: 'Herbert Nitsch · 2007', depth: 214, fact: 'One breath, riding a weighted sled down and a lift bag back up.' },
-    { id: 'uboat', kind: 'note', name: 'WWII submarine limit', when: 'Type VII U-boat · 1940s', depth: 250, fact: 'Tested to about 220 m. Somewhere around 250–300 m the hull would be crushed.' },
-    { id: 'scuba', kind: 'note', name: 'Deepest scuba dive', when: 'Ahmed Gabr · 2014', depth: 332, fact: 'Twelve minutes down in the Red Sea, then about 14 hours of stops coming back up.' },
+    { id: 'uboat', kind: 'plate', event: true, name: 'WWII submarine', sub: 'Type VII U-boat · 1940s', depth: 250, meta: 'Depth comparison', sizeLabel: '250 m', fact: 'An illustration of a wartime submarine in the twilight zone. The depth is illustrative.' },
+    { id: 'scuba', kind: 'plate', event: true, name: 'Deepest scuba dive', sub: 'Ahmed Gabr · 18 Sep 2014', depth: 332, meta: 'Record depth', sizeLabel: '332.35 m', fact: 'In the Red Sea off Dahab, Egypt, Ahmed Gabr reached 332.35 m. The descent took about 12 minutes and the return took nearly 14 hours.' },
     { id: 'narwhal', kind: 'plate', name: 'Narwhal', sub: 'Monodon monoceros', depth: 450, size: 4.5, fact: 'The tusk is a tooth. In winter it dives to the floor of Baffin Bay, often past 1,500 m.' },
     { id: 'lantern', kind: 'plate', name: 'Lanternfish', sub: 'Family Myctophidae', depth: 550, size: 0.08, fact: 'Hides at 400–700 m by day and rises to feed at night: the largest migration on Earth.' },
     { id: 'vampire', kind: 'plate', name: 'Vampire squid', sub: 'Vampyroteuthis infernalis', depth: 750, size: 0.3, fact: 'Lives in the oxygen minimum zone and lights its arm tips to confuse predators.' },
@@ -30,7 +30,7 @@
     { id: 'last-light', kind: 'note', name: 'The last of the sunlight', depth: 1000, fact: 'Below here, every glimmer of light is made by something alive.' },
     { id: 'shark', kind: 'plate', name: 'Greenland shark', sub: 'Somniosus microcephalus', depth: 1100, size: 5, fact: 'Cruises cold water to 2,200 m at walking pace and may live 400 years.' },
     { id: 'whale', kind: 'plate', name: 'Sperm whale', sub: 'Physeter macrocephalus', depth: 1200, size: 16, rec: 2250, recLabel: 'Record dive', fact: 'Hunts squid in total darkness, finding them by sound.' },
-    { id: 'jelly', kind: 'plate', name: 'Atolla jellyfish', sub: 'Atolla wyvillei', depth: 1400, size: 0.15, fact: 'Flashes a ring of blue light to call in bigger predators: a burglar alarm.' },
+    { id: 'jelly', kind: 'plate', name: 'Atolla jellyfish', sub: 'Atolla wyvillei', depth: 1400, size: 0.15, fact: 'A ring of blue light may attract a larger predator and interrupt an attack.' },
     { id: 'angler', kind: 'plate', name: 'Humpback anglerfish', sub: 'Melanocetus johnsonii', depth: 2000, size: 0.18, fact: 'Lures prey with a glowing tip full of bacteria.' },
     { id: 'worms', kind: 'plate', name: 'Giant tube worms', sub: 'Riftia pachyptila', depth: 2500, size: 2, fact: 'No mouth and no gut: bacteria inside them live off the vent chemicals.' },
     { id: 'gulper', kind: 'plate', name: 'Gulper eel', sub: 'Eurypharynx pelecanoides', depth: 2600, size: 0.75, fact: 'A mouth bigger than its body, and a glowing tail tip.' },
@@ -165,7 +165,7 @@
         html += '<article class="at-item at-plateitem' + (e.event ? ' at-event' : '') + '" id="atlas-' + e.id + '" data-id="' + e.id + '">' +
           '<div class="at-art">' + plateSVG(e.id) + '</div>' +
           '<div class="at-cap">' + head + '<h3>' + e.name + '</h3><p class="at-sub">' + e.sub + '</p><p class="at-fact">' + e.fact + '</p>' +
-          '<div class="at-meta"><span>' + (e.event ? 'Event' : 'Size') + '</span><span>' + U(fmtSize(e)) + '</span></div></div></article>';
+          '<div class="at-meta"><span>' + (e.meta || (e.event ? 'Event' : 'Size')) + '</span><span>' + U(fmtSize(e)) + '</span></div></div></article>';
       } else {
         html += '<article class="at-item at-note" id="atlas-' + e.id + '" data-id="' + e.id + '">' + head +
           '<h3>' + e.name + '</h3>' + (e.when ? '<p class="at-sub">' + e.when + '</p>' : '') + '<p class="at-fact">' + e.fact + '</p></article>';
@@ -869,5 +869,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.OceanAtlas = { entries: E, toWaterline: toWaterline, goTo: goTo, glideTo: glideTo, cancelGlide: cancelGlide, top: function () { return trackTop(); }, depthAt: function (y) { return depthAt(y); }, zones: ZONES, waterAt: function (z) { return colorAt(z).map(Math.round); } };
+  window.OceanAtlas = { stopDive: stopDive, entries: E, toWaterline: toWaterline, goTo: goTo, glideTo: glideTo, cancelGlide: cancelGlide, top: function () { return trackTop(); }, depthAt: function (y) { return depthAt(y); }, zones: ZONES, waterAt: function (z) { return colorAt(z).map(Math.round); } };
 })();

@@ -1,0 +1,228 @@
+@font-face{font-family:StudyGeist;src:url(geist.woff2) format('woff2');font-weight:100 900}
+.studyView,.enlarge,.studyModal{font:400 14px StudyGeist, sans-serif;letter-spacing:-.02em}
+.studyModal{--ink:#122c40;--panel:#e5f3fbaa;--rev:#f2f8fc;--edge:#18394f3b;--soft:#08294012}
+.studyModal.deep{--ink:#e4f2fd;--rev:#0b1e2c;--panel:#11273ce0;--edge:#c4e4ff40;--soft:#cfeaff14}
+.studySet{display:flex;align-items:center;padding:3px;border:1px solid var(--edge);border-radius:40px;gap:1px;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.studySet button,.studyModal button,.studyView{border:none;color:inherit;background:transparent;cursor:pointer;font:inherit;letter-spacing:inherit;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:7px;height:34px;padding:0 14px;transition:background-color .18s,color .18s}
+.studySet button:hover,.studyModal button:hover{background:var(--soft)}
+.studySet button[aria-pressed=true]{background:var(--ink);color:var(--rev)}
+.studySet svg,.studyModal svg,.enlarge svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}
+body:not(.tour-active) .chrome-mark,body.tour-active .enlarge{display:none!important}
+.hasModel canvas,.studyView{position:absolute;inset:0;width:100%;height:100%;padding:0}
+.hasModel canvas{pointer-events:none}
+.hasModel.show3d .at-plate{visibility:hidden}
+/* Keep the drawing area measurable. Its first frame enables the interactive layer. */
+.hasModel:not(.show3d) canvas{visibility:hidden}
+.hasModel:not(.show3d) .studyView{visibility:hidden}
+.at-art.hasModel{aspect-ratio:3/2}
+.at-art.hasModel .at-plate{visibility:hidden}
+.at-art.hasModel canvas{display:block}
+.studyView{border-radius:12px;cursor:zoom-in;color:var(--a-ink);outline-offset:2px}
+.enlarge{position:absolute;bottom:11px;right:4px;border:1px solid color-mix(in srgb,currentColor 36%,transparent);border-radius:50%;width:32px;height:32px;display:grid;place-items:center}
+.studyView:hover .enlarge{background:#ffffff30;transform:scale(1.08)}
+.at-left .enlarge{left:4px;right:auto}
+.studyModal{width:100vw;max-width:none;height:100dvh;max-height:none;position:fixed;inset:0;margin:0;border:0;color:var(--ink);background:radial-gradient(ellipse at 48% 21%,#d7e9f2,#9fc2d8);padding:0;overflow:hidden}
+.studyModal[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.studyModal.deep{background:radial-gradient(ellipse at 43% 10%,#203a50,#091521 75%)}
+.studyModal::backdrop{background:#0c1826}
+.studyHead,.studyFoot{width:100%;display:flex;justify-content:space-between;align-items:center;padding:22px clamp(16px,4vw,70px);gap:16px}
+.studyHead .studySet{margin:auto}
+.studyModal .circle{width:42px;height:42px;padding:0;border:1px solid var(--edge)}
+.studyModal .circle svg{width:20px;height:20px}
+.studyModal .viewArea{width:100%;height:100%;min-height:0;display:block;touch-action:none;cursor:grab}
+.studyModal .viewArea:active{cursor:grabbing}
+.studyModal h2{font:400 clamp(34px,4vw,58px)/1.06 var(--font-display);margin:5px 0;letter-spacing:-.025em}
+.studyModal .depthLine{font:12px var(--font-mono);text-transform:uppercase;letter-spacing:.09em}
+.studyFoot{align-items:end;padding-bottom:max(28px,env(safe-area-inset-bottom))}
+.studyMeta{max-width:480px}
+.studyMeta p{font-size:15px;line-height:1.55}
+.studyActions{display:flex;align-items:center;gap:9px;white-space:nowrap}
+.studyActions span{margin-right:9px}
+.studyModal .reset{border:1px solid var(--edge);height:42px}
+.studyModal input{accent-color:var(--ink);width:100px}
+@media(max-width:950px){
+ body:not(.tour-active) #tourStartBtn{width:36px;padding:0;display:grid;place-items:center;left:12px}
+ body:not(.tour-active) #tourStartBtn:after{display:none}
+ .studyFoot{flex-direction:column;align-items:center;text-align:center}
+ .studyHead{gap:8px}
+}
+@media(max-width:720px){
+ .studyModal .studySet button{padding:0 10px;font-size:13px}
+ .studyHead{padding:14px 12px}
+ .studyActions{gap:6px;font-size:13px}
+ .studyActions span{margin-right:3px}
+ .studyModal input{width:76px}
+ .studyFoot{padding:8px 18px max(20px,env(safe-area-inset-bottom))}
+ .studyMeta p{font-size:14px}
+ .studyModal h2{font-size:35px}
+}
+@media(max-width:400px){.studyActions span{display:none}.studyModal .studySet button{padding:0 8px}}
+@media(max-width:355px){.studySet button svg{display:none}}
+@media(max-height:520px){.studyModal .studyMeta p,.studyActions span{display:none}.studyFoot{flex-direction:row;text-align:left;padding:6px 16px}.studyModal h2{font-size:23px}.studyHead{padding:8px 16px}}
+
+/* The original icon font can be unavailable in file previews. */
+.material-symbols-outlined{max-width:1.3em;overflow:hidden;white-space:nowrap;vertical-align:middle}
+html.icon-fallback .material-symbols-outlined{font-size:0!important;max-width:none}
+html.icon-fallback .material-symbols-outlined:before{content:attr(data-mark);font:normal 16px/1.05 system-ui}
+@media(max-width:740px){.studyModal .studyHead .studySet{margin:0}}
+
+/* Atlas viewer */
+.hero {padding:78px 20px 123px;min-height:100svh}
+
+
+.hero .hero-title{font-size:clamp(58px,8vw,114px);margin:14px 0 18px}
+.hero-sea{pointer-events:none}
+.hero-gulls{display:none}
+.hero .hero-cta{margin-top:22px}
+.studyModal .stage{min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}
+.studyModal.reading .stage{grid-template-columns:minmax(0,1fr) clamp(344px,31vw,510px)}
+.studyModal .viewArea{min-width:0;outline-offset:-5px}
+.studyModal .viewArea:focus:not(:focus-visible){outline:none}
+.studyModal .viewArea:focus-visible{outline:1px solid var(--edge)}
+.studyModal .studyHead .studySet{margin:0 auto 0 0}
+.studyModal #more{height:42px;gap:9px;border:1px solid var(--edge);padding:0 18px}
+#more[aria-expanded=true]{background:var(--ink);color:var(--rev)}
+.studyModal .studyHead{gap:12px}
+.studyMeta p{font-size:16px;max-width:54ch}
+#reading{align-self:center;max-height:100%;overflow:auto;overscroll-behavior:contain;padding:12px clamp(22px,3.5vw,68px) 12px clamp(20px,2.3vw,48px);border-left:1px solid var(--edge);scrollbar-width:thin;text-wrap:pretty}
+#reading[hidden]{display:none}
+#noteTitle{font:400 clamp(32px,3.1vw,54px)/1.04 var(--font-display);letter-spacing:-.028em;margin:12px 0 18px}
+#reading p{font:400 16px/1.57 StudyGeist,sans-serif;letter-spacing:-.016em;margin:0 0 16px}
+#reading #inspect{font-weight:540}
+#reading #source{color:inherit;text-underline-offset:4px;font:14px/1.5 StudyGeist,sans-serif}
+.compare{margin-top:23px;padding-top:18px;border-top:1px solid var(--edge);display:flex;align-items:flex-start;flex-direction:column;gap:5px}
+.compare span,.noteName{font:12px/1.4 var(--font-mono);letter-spacing:.09em;text-transform:uppercase}
+#related{font-size:16px;padding:0;text-decoration:underline;text-underline-offset:5px;text-align:left;height:auto;min-height:32px;border-radius:0}
+.studyModal.reading .studyMeta p{display:none}
+.studyView .enlarge{transition:transform .17s ease,background-color .17s ease}
+@media(max-width:780px){
+
+ .hero .hero-cta .at-btn{font-size:14px;padding:0 14px}
+ .studyModal.reading .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,44%) minmax(0,56%)}
+ #reading{height:100%;width:100%;border-left:0;border-top:1px solid var(--edge);padding:19px 6vw 32px}
+ #reading h3{font-size:32px;margin:8px 0 12px}
+ .studyModal.reading .studyMeta{display:none}
+ .studyModal.reading .studyFoot{padding-top:12px;border-top:1px solid var(--edge)}
+ .studyModal .studyHead{gap:8px}
+ .studyModal #more{padding:0 12px;font-size:14px;height:40px;white-space:nowrap}
+ .studyModal #more svg{display:none}
+ .studyModal .studyHead .studySet button{padding:0 9px;font-size:13px}
+ .studyModal .studyHead .studySet svg{display:none}
+ .studyModal .studyHead .circle{width:38px;height:38px;flex-shrink:0}
+ .studyModal .depthLine{font-size:11px;line-height:1.45}
+ .studyModal .studyMeta p{font-size:15px}
+ .studyModal h2{font-size:clamp(28px,7.9vw,38px)}
+}
+@media(max-width:380px){
+ .studyModal .studyHead{padding:12px 7px;gap:4px}
+ .studyModal .studyHead .studySet button{font-size:12px;padding:0 7px}
+ .studyModal #more{padding:0 9px;font-size:13px}
+ .hero{padding-inline:12px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .studyModal.reading .stage{grid-template-columns:minmax(0,1fr) minmax(260px,44%);grid-template-rows:minmax(0,1fr)}
+ #reading{border-top:0;border-left:1px solid var(--edge);padding:6px 16px}
+ .studyModal.reading .studyFoot{justify-content:center}
+ .studyModal .studyFoot{flex-direction:row;gap:4px}
+ .studyModal h2{font-size:21px}
+ .studyModal .depthLine{display:none}
+ .studyModal .studyHead{padding-block:6px}
+}
+
+.specSize{margin:0 0 17px;font:14px/1.4 StudyGeist,sans-serif;opacity:.84}
+#reading #noteTitle{margin-bottom:10px}
+#reading .noteName{overflow-wrap:anywhere}
+#reading #source{display:inline-block;padding:5px 0}
+#reading a:focus-visible,#reading button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.studyModal .studyHead,.studyModal .studyFoot,.studyModal .stage{min-width:0}
+.studyModal[open]{grid-template-columns:minmax(0,1fr)}
+.studyModal .stage{grid-template-rows:minmax(0,1fr)}
+.hasModel.show3d .at-plate *{animation:none!important}
+@media (max-width:780px) and (orientation:portrait){.studyModal.reading .stage{grid-template-rows:minmax(0,44%) minmax(0,56%)}}
+
+/* The view from the surface */
+.hero{background:linear-gradient(180deg,#f9f6f0 0%,#eaf3f9 42%,#e5eff6 100%)}
+.hero-inner{width:100%;max-width:1000px}
+#heroModel{position:relative;pointer-events:none;flex:none;width:min(94vw,106svh,990px);aspect-ratio:3.05;margin:0 auto clamp(12px,2vw,30px)}
+#heroModel canvas{position:absolute;height:auto;aspect-ratio:1.68;pointer-events:none;visibility:hidden}
+#heroModel.show3d canvas{visibility:visible}
+#gullLead{width:17%;left:38%;top:37%;opacity:.82}
+#gullFar{width:8%;left:27%;top:24%;opacity:.57}
+#gullNear{width:12%;left:58%;top:51%;opacity:.71}
+@media(max-width:640px){
+ #heroModel{aspect-ratio:2.35;margin-bottom:21px}
+ #gullLead{width:23%;left:33%;top:37%;opacity:.82}
+ #gullFar{width:11%;left:17%;top:23%;opacity:.57}
+ #gullNear{width:16%;left:62%;top:51%;opacity:.71}
+}
+.at-art{aspect-ratio:3/2}
+#atlas-uboat .at-art,#atlas-scuba .at-art{min-height:1px}
+
+/* Extended field notes */
+#reading{min-height:0;box-sizing:border-box;scrollbar-gutter:stable}
+#reading .fieldNote{border-top:1px solid var(--edge);margin:21px 0;padding-top:18px}
+#reading .fieldNote h4{margin:0 0 10px;font:400 clamp(25px,2.2vw,35px)/1.08 var(--font-display);letter-spacing:-.019em;text-wrap:balance}
+#reading .references{display:grid;gap:4px;justify-items:start}
+#reading .references span{font:12px/1.4 var(--font-mono);letter-spacing:.09em;text-transform:uppercase;margin-bottom:3px}
+#reading .references a{font:14px/1.45 StudyGeist,sans-serif;color:inherit;text-decoration-thickness:1px;text-underline-offset:4px;padding:5px 0;overflow-wrap:anywhere}
+#reading .references a[hidden]{display:none}
+#reading .references a::after{content:" ↗";display:inline-block;padding-left:5px;text-decoration:none}
+#reading .references a:hover{text-decoration-thickness:2px}
+
+/* Keep the rendering mode alongside the gauge actions as the water darkens. */
+.at-hbtns{align-items:center;flex:none;white-space:nowrap}
+.at-hbtns .studySet{
+ --ink:var(--h-text);--rev:var(--hudbg,var(--bg));
+ --edge:var(--h-line);--soft:color-mix(in srgb,var(--h-text) 8%,transparent);
+ background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;
+ margin-left:6px;padding:2px;flex:none;
+ font:500 12.5px var(--font-body);letter-spacing:normal;
+}
+.at-hbtns .studySet button{height:28px;padding:0 11px;gap:6px}
+.at-hbtns .studySet button:focus-visible{outline:2px solid var(--h-text);outline-offset:1px}
+.at-hbtns .studySet svg{width:16px;height:16px}
+@media(pointer:coarse){
+ .at-hbtns .studySet button{height:38px}
+}
+@media(max-width:1360px){
+ .at-hud{gap:12px}
+ .at-hd.zone .v{min-width:0}
+ .at-hbtns .at-btn{padding-inline:10px}
+ .at-hbtns .studySet button{padding-inline:9px}
+}
+/* Let the controls share a second line before they can crowd the readings. */
+@media(max-width:1220px){
+ .at-hud{flex-wrap:wrap;gap:8px 14px;padding:9px 12px}
+ .at-hbtns{width:100%;margin-left:0}
+ .at-hbtns .at-btn{flex:0 1 auto;justify-content:center}
+ .at-hbtns .studySet{margin-left:auto}
+ .at-hd.zone{flex:1}
+ .at-trackwrap{margin-top:132px}
+}
+@media(max-width:660px){
+ .at-hudwrap{padding-inline:12px}
+ .at-hud{gap:8px;padding:9px 10px}
+ .at-hd.light,.at-mini{display:none}
+ .at-hd.zone .v{white-space:normal;line-height:1.1}
+ .at-hbtns{gap:5px}
+ .at-hbtns .at-btn{flex:none;width:40px;height:40px;padding:0}
+ .at-hbtns .at-btn .material-symbols-outlined{display:inline;font-size:19px}
+ .at-hbtns .at-btn .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .at-hbtns .studySet button{height:34px}
+ .at-trackwrap{margin-top:108px}
+}
+@media(max-width:660px) and (pointer:coarse){
+ .at-hbtns .at-btn{width:44px;height:44px}
+ .at-hbtns .studySet button{height:38px}
+}
+@media(max-width:425px){
+ .at-hbtns .studySet svg{display:none}
+ .at-hbtns .studySet button{padding-inline:9px;font-size:12px}
+}
+@media(max-width:360px){
+ .at-hudwrap{padding-inline:8px}
+ .at-hud{padding-inline:7px}
+ .at-hbtns{gap:3px}
+ .at-hbtns .studySet button{padding-inline:6px}
+}
+
