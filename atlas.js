@@ -15,11 +15,12 @@
   var E = [
     { id: 'turtle', kind: 'plate', name: 'Green sea turtle', sub: 'Chelonia mydas', depth: 30, size: 1.1, fact: 'Grazes seagrass in the sunlit shallows; most dives stay above 40 m.' },
     { id: 'scuba-limit', kind: 'note', name: 'Recreational scuba limit', depth: 40, fact: 'Below 40 m, nitrogen narcosis and long decompression stops take over.' },
-    { id: 'penguin', kind: 'plate', name: 'Emperor penguin', sub: 'Aptenodytes forsteri', depth: 60, size: 1.2, rec: 564, recLabel: 'Deepest dive', fact: 'Hunts fish and krill under the sea ice, holding its breath for up to 20 minutes.' },
+    { id: 'penguin', kind: 'plate', name: 'Emperor penguin', sub: 'Aptenodytes forsteri', depth: 60, size: 1.2, rec: 564, recLabel: 'Deepest dive', fact: 'Hunts fish and krill under the sea ice, holding its breath for over 20 minutes.' },
     { id: 'tuna', kind: 'plate', name: 'Yellowfin tuna', sub: 'Thunnus albacares', depth: 90, size: 2, fact: 'A surface-layer sprinter that keeps mostly above the thermocline.' },
     { id: 'manta', kind: 'plate', name: 'Giant manta ray', sub: 'Mobula birostris', depth: 150, size: 7, sizeLabel: '7 m wide', fact: 'Filter-feeds near the surface, yet tagged mantas have dived past 1,000 m.' },
     { id: 'one-percent', kind: 'note', name: '1% of sunlight left', depth: 200, fact: 'Photosynthesis stops here. The twilight zone begins.' },
     { id: 'freedive', kind: 'note', name: 'Deepest free dive', when: 'Herbert Nitsch · 2007', depth: 214, fact: 'One breath, riding a weighted sled down and a lift bag back up.' },
+    { id: 'uboat', kind: 'note', name: 'WWII submarine limit', when: 'Type VII U-boat · 1940s', depth: 250, fact: 'Tested to about 220 m. Somewhere around 250–300 m the hull would be crushed.' },
     { id: 'scuba', kind: 'note', name: 'Deepest scuba dive', when: 'Ahmed Gabr · 2014', depth: 332, fact: 'Twelve minutes down in the Red Sea, then about 14 hours of stops coming back up.' },
     { id: 'narwhal', kind: 'plate', name: 'Narwhal', sub: 'Monodon monoceros', depth: 450, size: 4.5, fact: 'The tusk is a tooth. In winter it dives to the floor of Baffin Bay, often past 1,500 m.' },
     { id: 'lantern', kind: 'plate', name: 'Lanternfish', sub: 'Family Myctophidae', depth: 550, size: 0.08, fact: 'Hides at 400–700 m by day and rises to feed at night: the largest migration on Earth.' },
@@ -33,16 +34,17 @@
     { id: 'angler', kind: 'plate', name: 'Humpback anglerfish', sub: 'Melanocetus johnsonii', depth: 2000, size: 0.18, fact: 'Lures prey with a glowing tip full of bacteria.' },
     { id: 'worms', kind: 'plate', name: 'Giant tube worms', sub: 'Riftia pachyptila', depth: 2500, size: 2, fact: 'No mouth and no gut: bacteria inside them live off the vent chemicals.' },
     { id: 'gulper', kind: 'plate', name: 'Gulper eel', sub: 'Eurypharynx pelecanoides', depth: 2600, size: 0.75, fact: 'A mouth bigger than its body, and a glowing tail tip.' },
-    { id: 'beaked', kind: 'note', name: 'Deepest dive by a mammal', when: 'Cuvier’s beaked whale · 2014', depth: 2992, fact: 'Tagged off California. Another dive lasted 137 minutes on one breath.' },
+    { id: 'beaked', kind: 'note', name: 'Deepest dive by a mammal', when: 'Cuvier’s beaked whale · 2014', depth: 2992, fact: 'Tagged off California in 2014. In 2020 another stayed down 3 hours 42 minutes on one breath.' },
     { id: 'titanic', kind: 'plate', event: true, name: 'RMS Titanic', sub: 'Bow section · found 1985', depth: 3800, size: 269, sizeLabel: '269 m ship', fact: 'Settled upright on the abyssal plain, 600 m from her stern.' },
     { id: 'dumbo', kind: 'plate', name: 'Dumbo octopus', sub: 'Grimpoteuthis sp.', depth: 3900, size: 0.25, rec: 6957, recLabel: 'Deepest octopus filmed', fact: 'Flaps ear-like fins to hover just above the seafloor.' },
     { id: 'abyssal-plain', kind: 'note', name: 'The abyssal plain', depth: 4000, fact: 'Most of the seafloor on Earth lies between 3,000 and 6,000 m, in total darkness.' },
     { id: 'grenadier', kind: 'plate', name: 'Abyssal grenadier', sub: 'Coryphaenoides armatus', depth: 4800, size: 1, fact: 'A rattail scavenger, among the first to arrive at anything that sinks.' },
     { id: 'alvin', kind: 'plate', event: true, name: 'DSV Alvin', sub: 'Research submersible · 1964–', depth: 6500, size: 7, sizeLabel: '7 m', fact: 'Rated to 6,500 m since 2022. In 1986 it took the first people to see the Titanic.' },
-    { id: 'snail', kind: 'plate', name: 'Hadal snailfish', sub: 'Pseudoliparis swirei', depth: 7800, size: 0.25, rec: 8336, recLabel: 'Deepest fish filmed', fact: 'Soft, scaleless and translucent: built for crushing pressure, not against it.' },
+    { id: 'roberts', kind: 'plate', event: true, name: 'USS Samuel B. Roberts', sub: 'Deepest known shipwreck · found 2022', depth: 6865, size: 93, sizeLabel: '93 m ship', fact: 'A destroyer escort sunk off Samar in 1944, found by Victor Vescovo in Limiting Factor.' },
+    { id: 'snail', kind: 'plate', name: 'Hadal snailfish', sub: 'Pseudoliparis swirei', depth: 7800, size: 0.25, rec: 8336, recLabel: 'Deepest fish filmed, a related snailfish (2022)', fact: 'Soft, scaleless and translucent: built for crushing pressure, not against it. Known to about 8,000 m.' },
     { id: 'amphipod', kind: 'plate', name: 'Trench amphipod', sub: 'Hirondellea gigas', depth: 10500, size: 0.04, fact: 'Scavenges the floor of the Mariana Trench and can digest sunken wood.' },
     { id: 'cameron', kind: 'note', name: 'First solo dive to the bottom', when: 'James Cameron · 2012', depth: 10908, fact: 'Deepsea Challenger, a vertical sub he helped design.' },
-    { id: 'trieste', kind: 'plate', event: true, name: 'Trieste', sub: 'Bathyscaphe · 23 Jan 1960', depth: 10916, size: 18, sizeLabel: '18 m', fact: 'Piccard and Walsh reach the floor of the Challenger Deep, the first people ever.' },
+    { id: 'trieste', kind: 'plate', event: true, name: 'Trieste', sub: 'Bathyscaphe · 23 Jan 1960', depth: 10916, size: 18, sizeLabel: '18 m', fact: 'Piccard and Walsh reached the floor of the Challenger Deep, the first people ever.' },
     { id: 'vescovo', kind: 'note', name: 'Limiting Factor', when: 'Victor Vescovo · 2019', depth: 10925, fact: 'The first sub built to dive the deepest point again and again.' },
     { id: 'challenger', kind: 'note', name: 'Challenger Deep', depth: 10935, fact: 'The deepest known point on Earth, in the Mariana Trench.' }
   ];
@@ -65,7 +67,13 @@
   function frac(z) { for (var i = 0; i < 5; i++) if (z <= BK[i + 1] || i === 4) return FR[i] + (FR[i + 1] - FR[i]) * Math.min(1, Math.max(0, (z - BK[i]) / (BK[i + 1] - BK[i]))); return 1; }
   function unfrac(f) { for (var i = 0; i < 5; i++) if (f <= FR[i + 1] || i === 4) return BK[i] + (BK[i + 1] - BK[i]) * Math.min(1, Math.max(0, (f - FR[i]) / (FR[i + 1] - FR[i]))); return FLOOR; }
   function zoneOf(z) { for (var i = 0; i < 5; i++) if (z < ZONES[i].b) return ZONES[i]; return ZONES[4]; }
+  // Same pressure model as lab.js sample().P
+  function atm(z) { return 1 + z / 10.06 + 2.2e-7 * z * z; }
   function fmtM(z) { return Math.round(z).toLocaleString('en-US') + ' m'; }
+  // House style for ranges: 200–1,000 m (closed en dash, unit once, en-US separators)
+  function fmtR(a, b) { return Math.round(a).toLocaleString('en-US') + '–' + fmtM(b); }
+  // Wrap units so uppercase labels keep them lowercase (.u in type.css)
+  function U(html) { return String(html).replace(/(\d)\s?(km|cm|m)\b/g, '$1<span class="u"> $2</span>'); }
   function fmtSize(e) {
     if (e.sizeLabel) return e.sizeLabel;
     var s = e.size; if (s == null) return '';
@@ -157,7 +165,7 @@
         html += '<article class="at-item at-plateitem' + (e.event ? ' at-event' : '') + '" id="atlas-' + e.id + '" data-id="' + e.id + '">' +
           '<div class="at-art">' + plateSVG(e.id) + '</div>' +
           '<div class="at-cap">' + head + '<h3>' + e.name + '</h3><p class="at-sub">' + e.sub + '</p><p class="at-fact">' + e.fact + '</p>' +
-          '<div class="at-meta"><span>' + (e.event ? 'Event' : 'Size') + '</span><span>' + fmtSize(e) + '</span></div></div></article>';
+          '<div class="at-meta"><span>' + (e.event ? 'Event' : 'Size') + '</span><span>' + U(fmtSize(e)) + '</span></div></div></article>';
       } else {
         html += '<article class="at-item at-note" id="atlas-' + e.id + '" data-id="' + e.id + '">' + head +
           '<h3>' + e.name + '</h3>' + (e.when ? '<p class="at-sub">' + e.when + '</p>' : '') + '<p class="at-fact">' + e.fact + '</p></article>';
@@ -165,9 +173,9 @@
     });
     ZONES.forEach(function (z) { html += '<div class="at-zread" data-z="' + z.n + '"></div>'; });
     ZONES.forEach(function (z) {
-      html += '<div class="at-zoneblock" data-z="' + z.n + '"><div class="at-zonelabel"><span class="at-zn">0' + z.n + ' · ' + z.name + '</span><span class="at-znick">' + z.nick + '</span><span class="at-zr">' + fmtM(z.a) + ' – ' + fmtM(z.b === 11000 ? 10935 : z.b) + '</span></div></div>';
+      html += '<div class="at-zoneblock" data-z="' + z.n + '"><div class="at-zonelabel"><span class="at-zn">0' + z.n + ' · ' + z.name + '</span><span class="at-znick">' + z.nick + '</span><span class="at-zr">' + fmtR(z.a, z.b === 11000 ? 10935 : z.b) + '</span></div></div>';
     });
-    [0, 50, 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000, 11000].forEach(function (d) {
+    [0, 50, 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000].forEach(function (d) {
       html += '<div class="at-tick" data-d="' + d + '"><span>' + (d >= 1000 ? (d / 1000) + ' km' : d + ' m') + '</span></div>';
     });
     E.filter(function (e) { return e.rec; }).forEach(function (e) {
@@ -176,7 +184,7 @@
     LANDMARKS.forEach(function (l, i) {
       html += '<div class="at-lm" data-i="' + i + '"><div class="at-lmbar"></div><div class="at-lmlabel"><b>' + l.name + '</b>' + fmtM(l.depth) + (l.verb ? ' ' + l.verb : '') + (l.note ? '<i>' + l.note + '</i>' : '') + '</div></div>';
     });
-    html += '<div class="at-floor"><span>Challenger Deep · 10,935 m · about 1,100 atm</span><div class="at-floorbtns"><button class="at-btn at-surface" type="button"><span class="material-symbols-outlined">north</span>Back to the surface</button><a class="at-tocol" href="#instruments"><span>Explore the water column in 3D</span><i></i></a></div></div>';
+    html += '<div class="at-floor"><span>Challenger Deep · ' + U('10,935 m') + ' · about 1,100 atm</span><div class="at-floorbtns"><button class="at-btn at-surface" type="button"><span class="material-symbols-outlined">north</span>Back to the surface</button><a class="at-tocol" href="#instruments"><span>Explore the water column in 3D</span><i></i></a></div></div>';
     track.insertAdjacentHTML('beforeend', html);
     leaders = document.createElementNS(NS, 'svg'); leaders.setAttribute('class', 'at-leaders'); track.insertBefore(leaders, track.firstChild);
     items = [].slice.call(track.querySelectorAll('.at-item')).map(function (el, i) { return { el: el, e: E[i] }; });
@@ -199,18 +207,18 @@
     zrEls.forEach(function (el, i) {
       var z = ZONES[i], b = z.b === 11000 ? 10935 : z.b;
       var T = [], O = [], C = [];
-      for (var k = 0; k <= 24; k++) { var d = z.a + (b - z.a) * k / 24; var s = window.oceanLab ? oceanLab.sample(mode, d) : { T: 4, O: 4, C: 1500, L: 0, P: 1 + d / 10.06 }; T.push(s.T); O.push(s.O); C.push(s.C); }
+      for (var k = 0; k <= 24; k++) { var d = z.a + (b - z.a) * k / 24; var s = window.oceanLab ? oceanLab.sample(mode, d) : { T: 4, O: 4, C: 1500, L: 0, P: atm(d) }; T.push(s.T); O.push(s.O); C.push(s.C); }
       var top = window.oceanLab ? oceanLab.sample(mode, z.a) : { L: 0 };
       var L = top.L >= 1 ? Math.round(top.L) + '%' : top.L >= 1e-4 ? top.L.toPrecision(1) + '%' : 'none';
       var mm = function (a) { return [Math.min.apply(null, a), Math.max.apply(null, a)]; };
       var t = mm(T), o = mm(O), c = mm(C);
-      el.innerHTML = '<div class="at-zrhead"><span>Zone ' + z.n + ' · ' + z.name + '</span><span>' + fmtM(z.a) + ' – ' + fmtM(b) + ' · ' + names[mode] + '</span></div>' +
+      el.innerHTML = '<div class="at-zrhead"><span>Zone ' + z.n + ' · ' + z.name + '</span><span>' + U(fmtR(z.a, b)) + ' · ' + names[mode] + '</span></div>' +
         '<dl>' +
         '<div><dt>Temperature</dt><dd>' + rng(t[0], t[1], 1, ' °C') + '</dd></div>' +
         '<div><dt>Oxygen</dt><dd>' + rng(o[0], o[1], 1, ' ml/L') + '</dd></div>' +
-        '<div><dt>Pressure</dt><dd>' + Math.round(1 + z.a / 10.06).toLocaleString('en-US') + '–' + Math.round(1 + b / 10.06).toLocaleString('en-US') + ' atm</dd></div>' +
-        '<div><dt>Sunlight at top</dt><dd>' + L + '</dd></div>' +
-        '<div><dt>Sound speed</dt><dd>' + Math.round(c[0]) + '–' + Math.round(c[1]) + ' m/s</dd></div>' +
+        '<div><dt>Pressure</dt><dd>' + Math.round(atm(z.a)).toLocaleString('en-US') + '–' + Math.round(atm(b)).toLocaleString('en-US') + ' atm</dd></div>' +
+        '<div><dt>Light at top</dt><dd>' + L + '</dd></div>' +
+        '<div><dt>Sound speed</dt><dd>' + Math.round(c[0]).toLocaleString('en-US') + '–' + Math.round(c[1]).toLocaleString('en-US') + ' m/s</dd></div>' +
         '</dl>';
     });
   }
@@ -228,39 +236,60 @@
     // Measure
     items.forEach(function (it) { it.el.style.width = (it.e.kind === 'note' ? Math.round(itemW * 0.86) : itemW) + 'px'; });
     items.forEach(function (it) { it.h = it.el.offsetHeight; it.anchor = it.e.kind === 'plate' ? Math.round(it.el.querySelector('.at-art').offsetHeight / 2) : 10; });
-    // Zone readouts sit across the spine at each boundary; items flow around them
-    var obst = [];
-    var zrW = mobile ? W - 44 : Math.min(640, W - 80);
-    zrEls.forEach(function (el, i) {
-      el.style.width = zrW + 'px';
-      var y = i === 0 ? 70 : yOf(ZONES[i].a) + 22, h = el.offsetHeight;
-      el.style.transform = 'translate(' + (mobile ? 22 : Math.round((W - zrW) / 2)) + 'px,' + y + 'px)';
-      el.dataset.depth = ZONES[i].a + 60;
-      obst.push([y - 26, y + h + 26]);
-    });
-    // Sides
-    var sides = { l: [], r: [] };
-    items.forEach(function (it, i) { it.side = mobile ? 'r' : (i % 2 ? 'l' : 'r'); sides[it.side].push(it); });
+    // Zone readouts sit across the spine at each boundary; items flow around them.
+    // Each entry stays inside its own zone: below its zone's readout and above the next
+    // one. Entries alternate sides but take the other side when that keeps them nearer
+    // their depth; when a zone is too crowded for that, the next readout moves down.
+    var zrW = mobile ? W - 44 : Math.min(640, W - 80), zrH = [], obst = [];
+    zrEls.forEach(function (el, i) { el.style.width = zrW + 'px'; zrH[i] = el.offsetHeight; });
+    function zrDefault(i) { return i === 0 ? 70 : yOf(ZONES[i].a) + 22; }
+    function placeZr(i, y) {
+      zrEls[i].style.transform = 'translate(' + (mobile ? 22 : Math.round((W - zrW) / 2)) + 'px,' + y + 'px)';
+      zrEls[i].dataset.depth = ZONES[i].a + 60;
+      obst[i] = [y - 26, y + zrH[i] + 26];
+    }
+    function zi(z) { for (var i = 0; i < 5; i++) if (z < ZONES[i].b) return i; return 4; }
     // Record labels sit across the spine from their entry; keep that column clear around them
     var sideObst = { l: [], r: [] };
-    items.forEach(function (it) {
-      if (!it.e.rec) return;
-      var yr = yOf(it.e.rec), col = mobile ? 'r' : (it.side === 'l' ? 'r' : 'l');
-      sideObst[col].push([yr - 22, yr + 22]);
-    });
-    var curSide = 'r';
-    function clear(top, h) {
-      var all = obst.concat(sideObst[curSide]);
-      for (var g = 0; g < 12; g++) { var hit = all.find(function (o) { return top < o[1] && top + h > o[0]; }); if (!hit) return top; top = hit[1]; }
+    function hits(top, h, list) { return list.find(function (o) { return top < o[1] && top + h > o[0]; }); }
+    function clear(top, h, s) {
+      var all = obst.concat(sideObst[s]);
+      for (var g = 0; g < 12; g++) { var hit = hits(top, h, all); if (!hit) return top; top = hit[1]; }
       return top;
     }
-    var bottom = H - 40;
-    ['l', 'r'].forEach(function (s) {
-      var list = sides[s], gap = mobile ? 44 : 56, prev = 0; curSide = s;
-      list.forEach(function (it) { it.want = yOf(it.e.depth) - it.anchor; it.top = clear(Math.max(it.want, prev), it.h); prev = it.top + it.h + gap; });
-      var lim = bottom;
-      for (var k = list.length - 1; k >= 0; k--) { var it = list[k]; if (it.top + it.h > lim) it.top = lim - it.h; lim = it.top - gap; }
-    });
+    var bottom = H - 40, gap = mobile ? 44 : 56, last = 'l', lowest = 0;
+    var byZone = [[], [], [], [], []];
+    items.forEach(function (it) { it.want = yOf(it.e.depth) - it.anchor; byZone[zi(it.e.depth)].push(it); });
+    for (var i = 0; i < 5; i++) {
+      placeZr(i, Math.max(zrDefault(i), i ? lowest + 30 : 0));
+      var floorY = i < 4 ? zrDefault(i + 1) - 26 : bottom, ceilY = obst[i][1];
+      var list = byZone[i], prev = { l: ceilY, r: ceilY };
+      list.forEach(function (it) {
+        var over = function (t) { return Math.max(0, t + it.h - floorY); };
+        var pick = mobile ? 'r' : (last === 'l' ? 'r' : 'l');
+        var top = clear(Math.max(it.want, prev[pick]), it.h, pick);
+        if (!mobile) {
+          var o = pick === 'l' ? 'r' : 'l', top2 = clear(Math.max(it.want, prev[o]), it.h, o);
+          if (over(top2) < over(top) || (over(top2) === over(top) && top2 < top - 120)) { pick = o; top = top2; }
+        }
+        it.side = pick; it.top = top; last = pick; prev[pick] = top + it.h + gap;
+        if (it.e.rec) { var yr = yOf(it.e.rec); sideObst[mobile ? 'r' : (pick === 'l' ? 'r' : 'l')].push([yr - 22, yr + 22]); }
+      });
+      // Bottom-up: lift entries that would cross into the next zone, keeping their order.
+      // If they no longer fit between the two readouts, keep them where they were.
+      var saved = list.map(function (it) { return it.top; }), ok = true;
+      ['l', 'r'].forEach(function (s) {
+        var lim = floorY;
+        for (var k = list.length - 1; k >= 0; k--) {
+          var it = list[k]; if (it.side !== s) continue;
+          if (it.top + it.h > lim) { it.top = lim - it.h; if (it.top < ceilY || hits(it.top, it.h, sideObst[s])) ok = false; }
+          lim = it.top - gap;
+        }
+      });
+      if (!ok) list.forEach(function (it, k) { it.top = saved[k]; });
+      lowest = ceilY;
+      list.forEach(function (it) { lowest = Math.max(lowest, it.top + it.h); });
+    }
     var maxB = 0;
     items.forEach(function (it) {
       var x = it.side === 'r' ? spine + off : spine - off - it.el.offsetWidth;
@@ -288,7 +317,12 @@
     });
     leaders.setAttribute('width', W); leaders.setAttribute('height', track.offsetHeight);
     leaders.innerHTML = '<path class="at-spine" d="M' + spine + ',0 L' + spine + ',' + H + '"/><path class="at-lead" d="' + d + '"/>' + rd + dots;
-    ticks.forEach(function (t) { var z = +t.dataset.d; t.style.transform = 'translate(' + spine + 'px,' + yOf(z) + 'px)'; t.dataset.depth = z; });
+    // A left-hand entry's leader leaves the spine right where a tick label sits at its depth; the entry
+    // already shows that depth, so the tick keeps its mark and drops the label.
+    ticks.forEach(function (t) {
+      var z = +t.dataset.d, y = yOf(z); t.style.transform = 'translate(' + spine + 'px,' + y + 'px)'; t.dataset.depth = z;
+      t.classList.toggle('at-tick-quiet', items.some(function (it) { return it.side === 'l' && Math.abs(yOf(it.e.depth) - y) < 12; }));
+    });
     zoneEls.forEach(function (zb, i) { var z = ZONES[i]; zb.style.top = yOf(z.a) + 'px'; zb.style.height = (yOf(z.b) - yOf(z.a)) + 'px'; zb.dataset.depth = z.a + 1; });
     lmEls.forEach(function (lm, i) { var l = LANDMARKS[i]; lm.style.height = yOf(l.depth) + 'px'; lm.style.right = (mobile ? 6 + i * 10 : 22 + i * 26) + 'px'; lm.dataset.depth = l.depth; });
     track.querySelector('.at-floor').style.top = H + 'px';
@@ -312,11 +346,19 @@
       inkByBox(it.el);
       [].forEach.call(it.el.querySelectorAll('.at-art, .at-depth, h3, .at-sub, .at-fact, .at-meta, .at-cap > *'), function (c) { inkByBox(c); });
     });
-    recs.forEach(function (r) { inkAt(r, +r.dataset.depth || 0); });
+    // Record labels sit on a chip of the water's colour, so a passing leader goes behind them
+    recs.forEach(function (r) { var z = +r.dataset.depth || 0; inkAt(r, z); r.style.background = rgbStr(colorAt(z)); });
     ticks.forEach(function (t) { inkAt(t, +t.dataset.depth); });
     lmEls.forEach(function (l) { inkAt(l, +l.dataset.depth); });
     zoneEls.forEach(function (zb) { zb.__inkZ = null; });
-    zrEls.forEach(function (el) { inkByBox(el); });
+    // Each readout gets a backing in the water's own colour, so the spine and leaders
+    // pass behind its figures instead of striking through them.
+    zrEls.forEach(function (el) {
+      inkByBox(el);
+      var tr = track.getBoundingClientRect(), r = el.getBoundingClientRect(), cs = [];
+      for (var k = 0; k <= 2; k++) cs.push(rgbStr(colorAt(unfrac(Math.max(0, Math.min(1, (r.top - 6 + (r.height + 14) * k / 2 - tr.top) / H))))));
+      el.style.setProperty('--zr-bg', 'linear-gradient(to bottom,' + cs.join(',') + ')');
+    });
     buildMini();
     updateHud(true);
   }
@@ -328,13 +370,15 @@
 
   var hudEls = {};
   var startBand = function () {}; // set by wireHud: (re)starts the title's light band
+  var metaTheme = document.querySelector('meta[name="theme-color"]');
   var lastHud = '';
   // The gauge's numbers roll toward the depth you've scrolled to rather than jumping.
   var heroSecEl = document.getElementById('surface');
   var hudTarget = 0, hudShown = 0, hudRaf = 0, hudT = 0;
   function renderHudNums(z) {
+    z = Math.min(z, 10935); // the scale runs on to 11 km; the ocean stops at the Challenger Deep
     var mode = window.state && state.activeMode || 'tropical';
-    var smp = window.oceanLab ? oceanLab.sample(mode, z) : { T: 4, L: 100 * Math.exp(-z / 43.4), P: 1 + z / 10.06 };
+    var smp = window.oceanLab ? oceanLab.sample(mode, z) : { T: 4, L: 100 * Math.exp(-z / 43.4), P: atm(z) };
     hudEls.depth.textContent = fmtM(z);
     hudEls.press.textContent = Math.round(smp.P).toLocaleString('en-US') + ' atm';
     hudEls.temp.textContent = smp.T.toFixed(1).replace('-', '−') + ' °C';
@@ -389,7 +433,8 @@
     if (reduce.matches || force) { hudShown = z; renderHudNums(z); } else if (!hudRaf) hudRaf = requestAnimationFrame(tickHud);
     hudEls.bar.style.transform = 'scaleX(' + frac(z) + ')';
     applyInks(hud, inksFor(Math.max(0, z - 25), z + 25));
-    setRootVar('--water', rgbStr(colorAt(z)));
+    var wc = rgbStr(colorAt(z)); setRootVar('--water', wc);
+    if (metaTheme && metaTheme.__c !== wc) { metaTheme.__c = wc; metaTheme.setAttribute('content', wc); } // browser chrome follows the water
     var zt = Math.max(0, dAt(34)); setRootVar('--chrome-ink', inksFor(Math.max(0, zt - 30), zt + 30).text);
     moveMini(z);
     labs.forEach(function (o) {
@@ -441,6 +486,17 @@
     if (ins) document.documentElement.classList.toggle('over-inst', ins.getBoundingClientRect().top < 70);
   }
 
+  // Where to scroll for an entry: centre the screen on its depth on the spine, so the
+  // gauge reads the entry's own depth and zone; shift only as far as it takes to keep
+  // the card (or its first 380 px) on screen, and never out of the entry's zone.
+  function scrollFor(it) {
+    var c = yOf(it.e.depth), half = innerHeight / 2, t = it.top, b = it.top + Math.min(it.h, 380);
+    if (b > c + half - 40) c = b - half + 40;
+    if (t < c - half + 110) c = t + half - 110;
+    var z = ZONES[zoneOf(it.e.depth).n - 1];
+    c = Math.max(yOf(z.a) + 2, Math.min(yOf(Math.min(z.b, 10935)) - 2, c));
+    return trackTop() + c - viewMid();
+  }
   // A slow, eased glide to an entry (used by the guided tour).
   var glide = null;
   function cancelGlide() { glide = null; }
@@ -453,7 +509,7 @@
   }
   function glideTo(target, ms) {
     var it = typeof target === 'string' ? items.find(function (x) { return x.e.id === target; }) : null;
-    var y = it ? trackTop() + it.top + Math.min(it.h, 260) / 2 - viewMid() : (typeof target === 'number' ? target : trackTop() - 100);
+    var y = it ? scrollFor(it) : (typeof target === 'number' ? target : trackTop() - 100);
     stopDive();
     var y0 = scrollY, t0 = performance.now(), d = reduce.matches ? 0 : (ms || 2600);
     var id = {}; glide = id;
@@ -482,7 +538,7 @@
     }
     if (!it) return;
     stopDive(); cancelGlide();
-    scrollToY(trackTop() + it.top + Math.min(it.h, 260) / 2 - viewMid(), true);
+    scrollToY(scrollFor(it), true);
     flash(it);
   }
   function flash(it) {
@@ -622,7 +678,7 @@
   }
 
   // ---------- Links from the main view ----------
-  var RECORD_MAP = { 40: 'scuba-limit', 332: 'scuba', 2250: 'whale', 3800: 'titanic', 6500: 'alvin', 8336: 'snail', 10916: 'trieste' };
+  var RECORD_MAP = { 40: 'scuba-limit', 250: 'uboat', 332: 'scuba', 2250: 'whale', 3800: 'titanic', 6500: 'alvin', 8336: 'snail', 10916: 'trieste' };
   function markAt(e) {
     var cv = document.getElementById('extraction'); if (!cv || !window.state || !state.recordMarks) return null;
     var r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;

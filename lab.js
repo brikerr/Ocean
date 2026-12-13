@@ -9,7 +9,7 @@
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
   var MODES = ['tropical', 'polar', 'upwelling', 'ventField'];
-  var MODE_NAMES = { tropical: 'Tropical', polar: 'Polar', upwelling: 'Upwelling', ventField: 'Vent Field' };
+  var MODE_NAMES = { tropical: 'Tropical', polar: 'Polar', upwelling: 'Upwelling', ventField: 'Vent field' };
 
   function g(z, mu, sd) { return Math.exp(-Math.pow((z - mu) / sd, 2)); }
 
@@ -56,7 +56,9 @@
       L: 100 * Math.exp(-z * Math.log(100) / p.zEu),
       C: soundSpeed(T, S, z),
       D: sigma(T, S),
-      P: 1 + z / 10.06
+      // ~1 atm per 10 m, plus a small term for seawater compressing and g rising with depth
+      // (about 1,114 atm at the Challenger Deep; the Five Deeps CTD measured ~1,112 atm).
+      P: 1 + z / 10.06 + 2.2e-7 * z * z
     };
   }
 
@@ -90,11 +92,10 @@
 
   // ---------- Formatting ----------
   function fmtDepth(z) { return z >= 1000 ? (z / 1000).toFixed(z >= 10000 ? 1 : (z % 1000 ? 1 : 0)).replace(/\.0$/, '') + ' km' : Math.round(z) + ' m'; }
+  // House style: 200–1,000 m (closed en dash, unit once, en-US separators); the 11 km floor is the Challenger Deep.
   function fmtRange(a, b) {
-    var km = b >= 1000;
-    var fa = km ? (a / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 }) : a;
-    var fb = km ? (b / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 }) : b;
-    return fa + '\u2013' + fb + (km ? ' km' : ' m');
+    a = Math.round(a); b = Math.min(10935, Math.round(b));
+    return a.toLocaleString('en-US') + '\u2013' + b.toLocaleString('en-US') + ' m';
   }
   function fmtNum(v, d) { return v.toFixed(d).replace('-', '−'); }
   function fmtLight(v) {
@@ -216,13 +217,19 @@
           class: zi % 2 ? 'lab-band alt' : 'lab-band' }, gp);
       }
       // grid + ticks
-      var ticks = p.log ? [-10, -6, -2, 2] : niceTicks(lo, hi, cellW < 110 ? 2 : 3);
+      var ticks = p.log ? [-8, -4, 0, 2] : niceTicks(lo, hi, cellW < 110 ? 2 : 3);
+      // Drop a tick whose label would come within 12 px of the one before it
+      var lastR = -Infinity;
       ticks.forEach(function (t) {
         var x = p.log ? x0 + (t - lo) / (hi - lo) * cellW : xs(t);
         if (x < x0 - 0.5 || x > x0 + cellW + 0.5) return;
+        var label = p.log ? (t >= 0 ? Math.pow(10, t) + '' : '10' + String(t).replace('-', '⁻').replace(/\d/g, function (d) { return '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]; })) : fmtNum(t, Math.abs(t) < 10 && t % 1 ? 1 : (p.key === 'S' && t % 1 ? 1 : 0));
+        var anchor = x - x0 < 12 ? 'start' : x0 + cellW - x < 12 ? 'end' : 'middle', w = label.length * 5.6;
+        var l = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
+        if (l < lastR + 12) return;
+        lastR = l + w;
         el('line', { x1: x, x2: x, y1: py0, y2: py1, class: 'lab-grid' }, gp);
-        txt(p.log ? (t >= 0 ? Math.pow(10, t) + '' : '10' + String(t).replace('-', '⁻').replace(/\d/g, function (d) { return '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]; })) : fmtNum(t, Math.abs(t) < 10 && t % 1 ? 1 : (p.key === 'S' && t % 1 ? 1 : 0)),
-          { x: x, y: py1 + 15, class: 'lab-tick', 'text-anchor': x - x0 < 12 ? 'start' : x0 + cellW - x < 12 ? 'end' : 'middle' }, gp);
+        txt(label, { x: x, y: py1 + 15, class: 'lab-tick', 'text-anchor': anchor }, gp);
       });
       el('line', { x1: x0, x2: x0 + cellW, y1: py1, y2: py1, class: 'lab-axis' }, gp);
       // header
@@ -243,8 +250,10 @@
         var d = cur[f.i], fx = xs(d[p.key]), fy = ys(d.z);
         el('circle', { cx: fx, cy: fy, r: 3.5, class: 'lab-feat' }, gp);
         var right = fx < x0 + cellW * 0.55;
-        txt(f.label, { x: right ? fx + 7 : fx - 7, y: fy - 5, class: 'lab-flabel', 'text-anchor': right ? 'start' : 'end' }, gp);
-        txt(fmtDepth(d.z), { x: right ? fx + 7 : fx - 7, y: fy + 8, class: 'lab-fdepth', 'text-anchor': right ? 'start' : 'end' }, gp);
+        txt(f.label, { x: right ? fx + 10 : fx - 10, y: fy - 5, class: 'lab-flabel', 'text-anchor': right ? 'start' : 'end' }, gp);
+        // Label the depth from the finer search the column uses, so both read the same figure
+        var fd = featureDepths(mode).filter(function (x) { return x.label === f.label && x.key === f.key; })[0];
+        txt(fmtDepth(fd ? fd.depth : d.z), { x: right ? fx + 10 : fx - 10, y: fy + 9, class: 'lab-fdepth', 'text-anchor': right ? 'start' : 'end' }, gp);
       });
 
       // depth labels on the first panel of each row
@@ -378,7 +387,7 @@
       return;
     }
     r.innerHTML = (pinned ? '<span class="lab-pin">Pinned</span>' : '') + '<span><b>' + fmtDepth(s.z) + '</b></span>' +
-      '<span>Pressure <b>' + Math.round(s.P).toLocaleString() + ' atm</b></span>' +
+      '<span>Pressure <b>' + Math.round(s.P).toLocaleString('en-US') + ' atm</b></span>' +
       PANELS.map(function (p) { return '<span>' + p.title + ' <b>' + p.fmt(s[p.key]) + '</b></span>'; }).join('');
   }
 
@@ -453,7 +462,7 @@
     for (var k = 0; k <= 96; k++) { var hh = k / 96 * 24; d += (k ? 'L' : 'M') + (padL + hh / 24 * pw).toFixed(1) + ',' + (padT + migDepth(mode, hh) / zMax * ph).toFixed(1); }
     el('path', { d: d, class: 'lab-dsl' }, svg);
     var mid = padT + migDepth(mode, 12) / zMax * ph;
-    txt('Deep scattering layer', { x: padL + pw / 2, y: mid - 16, class: 'lab-flabel', 'text-anchor': 'middle' }, svg);
+    var dslLabel = txt('Deep scattering layer', { x: padL + pw / 2, y: mid - 16, class: 'lab-flabel', 'text-anchor': 'middle' }, svg);
 
     // "now" marker synced to the column's day/night cycle
     var now = el('line', { y1: padT, y2: padT + ph, class: 'lab-now', style: 'display:none' }, svg);
@@ -472,6 +481,7 @@
     var sLine = el('line', { y1: padT, y2: padT + ph, class: 'lab-scrub' }, scrub);
     var sKnob = el('circle', { r: 5, class: 'lab-scrubknob' }, scrub);
     var sLab = el('text', { class: 'lab-val', 'text-anchor': 'middle' }, scrub);
+    svg.appendChild(dslLabel); // above the time cursor and scrubber, which pass behind its halo
     var hit = el('rect', { x: padL, y: padT, width: pw, height: ph, fill: 'transparent', style: 'cursor:ew-resize' }, svg);
     function hhmm(h) { var hh = Math.floor(h), mm = Math.floor((h - hh) * 60); return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm; }
     function place(h, z) {
@@ -515,7 +525,7 @@
   // T–S DIAGRAM
   // ============================================================
   var WATER_MASSES = [
-    { name: 'Tropical surface', S: 35.3, T: 26, side: -1 },
+    { name: 'Tropical surface', S: 35.3, T: 26, side: -1, dy: -15 },
     { name: 'Antarctic Intermediate', S: 34.3, T: 4.5, side: -1 },
     { name: 'North Atlantic Deep', S: 34.95, T: 2.8, side: 1 },
     { name: 'Antarctic Bottom', S: 34.66, T: -0.3, side: 1 },
@@ -553,14 +563,16 @@
       txt(s.toFixed(1), { x: xs(s), y: H - 12, class: 'lab-tick', 'text-anchor': 'middle' }, svg);
     });
     txt('Salinity (psu)', { x: padL + pw, y: H - 1, class: 'lab-punit', 'text-anchor': 'end' }, svg);
+    txt('Temperature (°C)', { x: padL + 4, y: padT + 4, class: 'lab-punit', 'text-anchor': 'start' }, svg);
     [0, 10, 20].forEach(function (t) {
       txt(t + '°', { x: padL - 6, y: ys(t) + 3, class: 'lab-tick', 'text-anchor': 'end' }, svg);
     });
     el('line', { x1: padL, x2: padL + pw, y1: padT + ph, y2: padT + ph, class: 'lab-axis' }, svg);
     // water masses
+    var wmLabels = [];
     WATER_MASSES.forEach(function (wm) {
       el('circle', { cx: xs(wm.S), cy: ys(wm.T), r: 10, class: 'lab-wm' }, svg);
-      txt(wm.name, { x: xs(wm.S) + wm.side * 14, y: ys(wm.T) + 3.5, class: 'lab-wmlabel', 'text-anchor': wm.side > 0 ? 'start' : 'end' }, svg);
+      wmLabels.push(txt(wm.name, { x: xs(wm.S) + wm.side * 14, y: ys(wm.T) + 3.5 + (wm.dy || 0), class: 'lab-wmlabel', 'text-anchor': wm.side > 0 ? 'start' : 'end' }, svg));
     });
     // ghost + current curves
     MODES.forEach(function (m) {
@@ -571,6 +583,7 @@
     var cur = profileSamples(mode, zd);
     var curD = cur.map(function (p, i) { return (i ? 'L' : 'M') + xs(p.S).toFixed(1) + ',' + ys(p.T).toFixed(1); }).join('');
     el('path', { d: curD, class: 'lab-line draw', pathLength: 1 }, svg);
+    wmLabels.forEach(function (n) { svg.appendChild(n); }); // names sit above the curves, on a halo
     // linked marker: follows the profile crosshair, and hovering the curve drives it
     var mk = el('circle', { r: 5.5, class: 'lab-tsmark', style: 'display:none' }, svg);
     var mkLabel = el('text', { class: 'lab-val', style: 'display:none' }, svg);
@@ -607,7 +620,7 @@
   // ============================================================
   var inspector = { open: 0 };
   function zoneStats(mode, zi) {
-    var zd = zoneDepths(mode), a = zd[zi - 1], b = zd[zi];
+    var zd = zoneDepths(mode), a = zd[zi - 1], b = Math.min(zd[zi], 10935); // the 11 km floor is the Challenger Deep
     var pts = [];
     for (var k = 0; k <= 60; k++) pts.push(sample(mode, a + (b - a) * k / 60));
     function range(key) {
@@ -633,18 +646,18 @@
     inspector.open = zi; startWatch();
     var mode = state.activeMode, cfg = modeConfigs[mode], info = cfg.phaseInfo[zi];
     var st = zoneStats(mode, zi);
-    function r(v, d) { return fmtNum(v[0], d) + '–' + fmtNum(v[1], d); }
+    function r(v, d) { var lo = fmtNum(v[0], d), hi = fmtNum(v[1], d); return lo === hi ? lo : lo + '–' + hi; }
     var rows = [
       ['Temperature', r(st.T, 1) + ' °C', spark(st.pts, 'T', 64, 40)],
       ['Oxygen', r(st.O, 1) + ' ml/L', spark(st.pts, 'O', 64, 40)],
       ['Salinity', r(st.S, 2) + ' psu', spark(st.pts, 'S', 64, 40)],
-      ['Sound speed', Math.round(st.C[0]) + '–' + Math.round(st.C[1]) + ' m/s', spark(st.pts, 'C', 64, 40)],
-      ['Pressure', Math.round(st.P[0]).toLocaleString() + '–' + Math.round(st.P[1]).toLocaleString() + ' atm', ''],
+      ['Sound speed', Math.round(st.C[0]).toLocaleString('en-US') + '–' + Math.round(st.C[1]).toLocaleString('en-US') + ' m/s', spark(st.pts, 'C', 64, 40)],
+      ['Pressure', Math.round(st.P[0]).toLocaleString('en-US') + '–' + Math.round(st.P[1]).toLocaleString('en-US') + ' atm', ''],
       ['Light at top', fmtLight(st.L[0]), '']
     ];
     box.innerHTML =
       '<button class="insp-close" aria-label="Close inspector"><span class="material-symbols-outlined">close</span></button>' +
-      '<div class="eyebrow">Zone ' + zi + ' &middot; ' + fmtRange(st.a, st.b) + '</div>' +
+      '<div class="eyebrow">Zone ' + zi + ' &middot; ' + fmtRange(st.a, st.b).replace(' m', '<span class="u"> m</span>') + '</div>' +
       '<h3>' + info.title.split(' — ')[0] + '</h3>' +
       '<p class="insp-sub">' + (info.title.split(' — ')[1] || '') + ' &middot; ' + MODE_NAMES[mode] + '</p>' +
       '<dl class="insp-metrics">' + rows.map(function (row) {
@@ -652,7 +665,7 @@
       }).join('') + '</dl>' +
       '<ul class="insp-items">' + info.items.slice(0, 3).map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' +
       '<div class="insp-links"><a href="#lab" class="insp-link">Full profiles in the lab <span class="material-symbols-outlined">south</span></a>' +
-      '<a href="#atlas" class="insp-link" data-atlas-depth="' + Math.round(st.a + (st.b - st.a) * 0.25) + '">Who lives here <span class="material-symbols-outlined">south</span></a></div>';
+      '<a href="#atlas" class="insp-link" data-atlas-depth="' + Math.round(st.a + (st.b - st.a) * 0.25) + '">Who lives here <span class="material-symbols-outlined">north</span></a></div>';
     box.classList.add('open');
     document.body.classList.add('inspector-open');
     box.querySelector('.insp-close').addEventListener('click', closeInspector);
