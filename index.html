@@ -299,6 +299,10 @@
   body.tour-active .info-blurb p { font-size: 11px; line-height: 1.65; }
   .tour-char { display: inline; opacity: 0; filter: blur(3px); transition: opacity 200ms ease-out, filter 280ms ease-out; }
   .tour-char.revealed { opacity: 1; filter: blur(0); }
+  .tour-word { display: inline-block; opacity: 0; animation: tourWord 420ms cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes tourWord { from { opacity: 0; transform: translateY(4px); filter: blur(2px); } to { opacity: 1; transform: none; filter: blur(0); } }
+  @media (prefers-reduced-motion: reduce) { .tour-word { animation: none; opacity: 1; } }
+  body.tour-paused .tour-word { animation-play-state: paused; }
 
   .tour-controls {
     position: absolute; bottom: 60px; right: 16px;
@@ -4596,11 +4600,11 @@ function tourNextChapter() {
   var chars = chapter.caption.split('');
   var chapterTitle = tourChapterTitles[tour.currentChapter] || 'Guided Tour';
   blurbEl.innerHTML = '<h3>' + chapterTitle + '</h3><p>' +
-    chars.map(function(ch, i) {
-      if (ch === ' ') return '<span class="tour-char" data-ci="' + i + '"> </span>';
-      return '<span class="tour-char" data-ci="' + i + '">' + ch + '</span>';
-    }).join('') + '</p>';
-  tour.charEls = blurbEl.querySelectorAll('.tour-char');
+    // Words fade in at reading pace, ahead of the narration, on their own clock
+    chapter.caption.split(/\s+/).map(function(w, i) {
+      return '<span class="tour-word" style="animation-delay:' + (120 + i * 55) + 'ms">' + w + '</span>';
+    }).join(' ') + '</p>';
+  tour.charEls = [];
   tour.audioDuration = 0;
   var wordCount = chapter.caption.split(/\s+/).length;
   var fallbackDuration = Math.max(8, (wordCount / 140) * 60 + 2);
@@ -4694,7 +4698,13 @@ function tourSkip() {
   tourNextChapter();
 }
 
-document.getElementById('tourStartBtn').addEventListener('click', tourStart);
+document.getElementById('tourStartBtn').addEventListener('click', function () { if (tour.active) tourEnd(); else tourStart(); });
+// While the tour plays, the header button becomes Stop tour (Esc works too)
+new MutationObserver(function () {
+  var b = document.getElementById('tourStartBtn'), on = document.body.classList.contains('tour-active');
+  b.setAttribute('aria-label', on ? 'Stop guided tour' : 'Start guided tour');
+  b.querySelector('.material-symbols-outlined').textContent = on ? 'stop_circle' : 'auto_stories';
+}).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 document.getElementById('tourPauseBtn').addEventListener('click', tourTogglePause);
 document.getElementById('tourSkipBtn').addEventListener('click', tourSkip);
 document.getElementById('tourExitBtn').addEventListener('click', tourEnd);

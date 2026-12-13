@@ -257,3 +257,8 @@ html.over-inst .chrome-band { -webkit-backdrop-filter: none; backdrop-filter: no
 .chip-row .chip::after { content: ''; width: 6px; height: 6px; border-radius: 50%; margin-left: 3px; border: 1px solid currentColor; opacity: 0.6; }
 .chip-row .chip.on.temp::after { background: var(--tertiary); border-color: var(--tertiary); opacity: 1; box-shadow: 0 0 6px var(--tertiary); }
 .chip-row .chip.on.overlay::after { background: var(--secondary); border-color: var(--secondary); opacity: 1; box-shadow: 0 0 6px var(--secondary); }
+
+/* Guided tour: no transcript box, just narration. The header button turns into Stop tour. */
+body.tour-active .info-blurb { display: none !important; }
+body.tour-active .tour-btn-fixed { opacity: 1 !important; pointer-events: auto !important; }
+body.tour-active .tour-btn-fixed::after { content: 'Stop tour'; }
