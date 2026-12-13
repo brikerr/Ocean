@@ -56,7 +56,9 @@
       L: 100 * Math.exp(-z * Math.log(100) / p.zEu),
       C: soundSpeed(T, S, z),
       D: sigma(T, S),
-      P: 1 + z / 10.06
+      // ~1 atm per 10 m, plus a small term for seawater compressing and g rising with depth
+      // (about 1,114 atm at the Challenger Deep; the Five Deeps CTD measured ~1,112 atm).
+      P: 1 + z / 10.06 + 2.2e-7 * z * z
     };
   }
 
