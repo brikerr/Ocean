@@ -590,7 +590,7 @@
     transition: opacity 260ms var(--ease), transform 260ms var(--ease);
   }
   .inspector.open { opacity: 1; transform: none; pointer-events: auto; }
-  body.inspector-open #puck3dContainer { opacity: 0.08 !important; pointer-events: none; transition: opacity 260ms; }
+  body.inspector-open #puck3dContainer { opacity: 1; }
   .inspector h3 { font-family: var(--font-display); font-weight: 400; font-style: italic; font-size: 28px; line-height: 1.05; letter-spacing: -0.01em; margin: 6px 0 4px; color: var(--text); }
   .insp-sub { font-size: 12px; color: var(--text-secondary); margin-bottom: 16px; }
   .insp-close {
@@ -1945,6 +1945,10 @@ function zoneTable(levelVal) {
   var c = modeConfigs[state.activeMode];
   return { f: [0, gv.zone1End, gv.zone2End, gv.zone3End, gv.zone4End, 1], d: [0, c.depth1, c.depth2, c.depth3, c.depth4, c.depth5] };
 }
+// The zone in focus: the one under the pointer, else the one open in the inspector.
+// With only the inspector open, the other zones dim gently so the column stays readable.
+function focusZone() { return state.hoveredPhase || (window.oceanLab && oceanLab.openZone ? oceanLab.openZone() : 0); }
+function focusDim() { return state.hoveredPhase ? 0.35 : 0.6; }
 function depthToColFrac(z, zt) {
   zt = zt || zoneTable();
   for (var i = 0; i < 5; i++) {
@@ -3477,7 +3481,7 @@ function fmtM(z) { return z >= 1000 ? (z / 1000).toFixed(z % 1000 ? 1 : 0) + ' k
 
 function updateOverlay3D() {
   var w = puck3dContainer.clientWidth, h = puck3dContainer.clientHeight;
-  var zt = S3.zt, mode = state.activeMode, cfg = modeConfigs[mode], hp = state.hoveredPhase;
+  var zt = S3.zt, mode = state.activeMode, cfg = modeConfigs[mode], hp = focusZone(), dimO = focusDim();
   var small = w < 300;
   S3.ov.classList.toggle('small', small);
   // Choose the vertical edges that sit leftmost / rightmost on screen right now
@@ -3501,7 +3505,15 @@ function updateOverlay3D() {
     el.style.transform = 'translate(' + (p.x - 6).toFixed(1) + 'px,' + (p.y - 6).toFixed(1) + 'px) translateX(-100%)';
     el.textContent = i === 0 ? 'Surface' : fmtM(zt.d[i]);
     var lit = hp > 0 && (i === hp - 1 || i === hp);
-    el.style.opacity = small ? 0 : (hp > 0 ? (lit ? 1 : 0.35) : 0.8);
+    el.style.opacity = small ? 0 : (hp > 0 ? (lit ? 1 : dimO) : 0.8);
+  }
+  // Right-edge anchors per zone, for the inspector's leader line
+  S3.anchors = [];
+  for (var za = 0; za < 5; za++) {
+    peelOffset(za, off);
+    v.set(best.r[0] * SLICE_W / 2 + off.x, yAtFrac(zt.f[za], za), best.r[1] * SLICE_D / 2 + off.z); var pa = toScreen(v, w, h);
+    v.set(best.r[0] * SLICE_W / 2 + off.x, yAtFrac(zt.f[za + 1] * 0.999, za), best.r[1] * SLICE_D / 2 + off.z); var pb = toScreen(v, w, h);
+    S3.anchors.push({ x: Math.max(pa.x, pb.x), y0: pa.y, y1: pb.y });
   }
   // Zone names on the left edge, at mid-height of each layer (always on: they replace the flat chart's labels)
   for (var z = 0; z < 5; z++) {
@@ -3515,7 +3527,7 @@ function updateOverlay3D() {
     if (zl.__k !== zk) { zl.__k = zk; zl.innerHTML = '<span>Zone ' + (z + 1) + ' &middot; ' + fmtM(zt.d[z]).replace(' ', '\u00a0') + '\u2013' + fmtM(zt.d[z + 1]).replace(' ', '\u00a0') + '</span><b>' + cfg.zoneNames[z] + '</b>'; }
     zl.__y = q.y;
     var show = !small && (zt.f[z + 1] - zt.f[z]) > 0.035;
-    zl.style.opacity = show ? (hp > 0 && hp !== z + 1 ? 0.35 : 1) : 0;
+    zl.style.opacity = show ? (hp > 0 && hp !== z + 1 ? dimO : 1) : 0;
   }
   // Minor ticks on the left edge, hidden where a zone label sits
   (S3.minor || []).forEach(function (m) {
@@ -3629,7 +3641,7 @@ function updateSliceLayout() {
   S3.explode += (S3.explodeTarget - S3.explode) * 0.08;
   // camera direction in the xz plane, for peeling layers toward the viewer
   S3.camDir.set(Math.sin(orbitTheta), 0, Math.cos(orbitTheta)).normalize();
-  var hp = state.hoveredPhase, hl = state.highlightedLayer, dark = state.isDark;
+  var hp = focusZone(), hl = state.highlightedLayer, dark = state.isDark;
   var zm = Math.max(layerMul3D('zones'), layerMul3D('pressure'));
   var fillOps = dark ? [0.26, 0.26, 0.28, 0.30, 0.34] : [0.11, 0.13, 0.15, 0.18, 0.21];
   var off = new THREE.Vector3();
@@ -3643,7 +3655,7 @@ function updateSliceLayout() {
     L.group.position.set(off.x, yTop - h / 2, off.z);
     L.mesh.scale.y = h; L.line.scale.y = h;
     L.mesh.visible = L.line.visible = h > 0.004;
-    var focus = hp > 0 ? (hp === i + 1 ? 1.5 : 0.35) : 1;
+    var focus = hp > 0 ? (hp === i + 1 ? 1.5 : focusDim()) : 1;
     L.mesh.material.opacity = fillOps[i] * focus * zm;
     L.line.material.opacity = (dark ? 0.55 : 0.6) * Math.min(1.4, focus) * zm;
     var lightBoost = (i === 0 && state.showHeatmap) ? (hl === 'light' ? 0.35 : 0.16) : 0;
@@ -3934,7 +3946,7 @@ function buildFallbackOverlay(cv) {
 
 function updateFallbackOverlay(g) {
   var F = columnFallback.ov; if (!F) return;
-  var zt = g.zt, mode = state.activeMode, cfg = modeConfigs[mode], hp = state.hoveredPhase;
+  var zt = g.zt, mode = state.activeMode, cfg = modeConfigs[mode], hp = focusZone(), dimO = focusDim();
   var W = g.W, small = W < 420;
   F.ov.classList.toggle('small', small);
   var lx = g.cx - g.rx, rxE = g.cx + g.rx;
@@ -3944,7 +3956,7 @@ function updateFallbackOverlay(g) {
     el.style.transform = 'translate(' + (lx - 6).toFixed(1) + 'px,' + (y - 6).toFixed(1) + 'px) translateX(-100%)';
     el.textContent = i === 0 ? 'Surface' : fmtM(zt.d[i]);
     var lit = hp > 0 && (i === hp - 1 || i === hp);
-    el.style.opacity = small ? 0 : (hp > 0 ? (lit ? 1 : 0.35) : 0.8);
+    el.style.opacity = small ? 0 : (hp > 0 ? (lit ? 1 : dimO) : 0.8);
   }
   var zys = [];
   for (var z = 0; z < 5; z++) {
@@ -3954,7 +3966,7 @@ function updateFallbackOverlay(g) {
     if (zl.__k !== zk) { zl.__k = zk; zl.innerHTML = '<span>Zone ' + (z + 1) + ' &middot; ' + fmtM(zt.d[z]).replace(' ', ' ') + '–' + fmtM(zt.d[z + 1]).replace(' ', ' ') + '</span><b>' + cfg.zoneNames[z] + '</b>'; }
     zys.push(ym);
     var show = (zt.f[z + 1] - zt.f[z]) * g.totalH > 26;
-    zl.style.opacity = show ? (hp > 0 && hp !== z + 1 ? 0.35 : 1) : 0;
+    zl.style.opacity = show ? (hp > 0 && hp !== z + 1 ? dimO : 1) : 0;
     zl.style.pointerEvents = show ? 'auto' : 'none';
   }
   F.minor.forEach(function (m) {
@@ -4035,7 +4047,7 @@ function drawColumnFallback() {
   var totalH = H * 0.80 * (p3d.height / 4.0);
   var cx = W * 0.44, baseY = H * 0.92;
   var topY = baseY - totalH;
-  var hpF = state.hoveredPhase;
+  var hpF = focusZone(), dimF = focusDim();
   f.geo = { cx: cx, rx: rx, ry: ry, topY: topY, baseY: baseY, totalH: totalH, W: W, zt: zoneTable(f.level) };
   updateFallbackOverlay(f.geo);
   function yAt(frac) { return topY + frac * totalH; } // 0 = surface, 1 = floor
@@ -4057,7 +4069,7 @@ function drawColumnFallback() {
   for (var b = 4; b >= 0; b--) {
     var band = bands[b];
     if (band.y1 - band.y0 < 0.5) continue;
-    var pulse = (0.9 + 0.1 * Math.sin(f.t * 1.2 + band.i)) * (hpF > 0 ? (hpF === band.i + 1 ? 1.7 : 0.45) : 1);
+    var pulse = (0.9 + 0.1 * Math.sin(f.t * 1.2 + band.i)) * (hpF > 0 ? (hpF === band.i + 1 ? 1.7 : dimF + 0.1) : 1);
     var grad = ctx.createLinearGradient(cx - rx, 0, cx + rx, 0);
     grad.addColorStop(0, hexA(colors[band.i], fillOps[band.i] * 0.7 * zm * pulse));
     grad.addColorStop(0.45, hexA(sat[band.i], fillOps[band.i] * 1.2 * zm * pulse));
@@ -4798,16 +4810,22 @@ tourChapters.forEach(function(ch) {
   var mobile = matchMedia('(max-width: 700px)');
   function geo() {
     var m = /Zone (\d)/.exec(box.textContent || ''); if (!m) return null;
-    var zi = +m[1], gv = getLevelValues(state.currentLevel);
-    var ends = [0, gv.zone1End, gv.zone2End, gv.zone3End, gv.zone4End, 1];
-    var y0 = state.colTop + state.colH * ends[zi - 1], y1 = state.colTop + state.colH * ends[zi];
-    var x = state.colLeft + state.colW;
-    return { ax: x + 3, ay: (y0 + y1) / 2, y0: y0, y1: y1, bx: x + 3, dockX: x + 132 };
+    var zi = +m[1], a = null;
+    // Anchor on the slice itself: the drawn column's right edge, or the 3D block's projected right edge
+    if (typeof columnFallback !== 'undefined' && columnFallback && columnFallback.geo) {
+      var g = columnFallback.geo, zt = g.zt;
+      a = { x: g.cx + g.rx, y0: g.topY + zt.f[zi - 1] * g.totalH, y1: g.topY + zt.f[zi] * g.totalH };
+    } else if (typeof S3 !== 'undefined' && S3.anchors && S3.anchors[zi - 1]) a = S3.anchors[zi - 1];
+    if (!a) return null;
+    var pr = puck3dContainer.getBoundingClientRect(), cr = cont.getBoundingClientRect();
+    var ox = pr.left - cr.left, oy = pr.top - cr.top;
+    var x = a.x + ox, y0 = a.y0 + oy, y1 = a.y1 + oy;
+    return { ax: x + 6, ay: (y0 + y1) / 2, y0: y0, y1: y1, bx: x + 6, dockX: x + 150 };
   }
   function place() {
     var open = box.classList.contains('open');
     function off() { leader.classList.toggle('on', false); bracket.classList.toggle('on', false); if (box.classList.contains('docked')) box.classList.remove('docked'); }
-    if (!open || mobile.matches || typeof state === 'undefined' || document.body.classList.contains('slice-only')) { off(); return; }
+    if (!open || mobile.matches || typeof state === 'undefined') { off(); return; }
     var g = geo(); if (!g) return;
     var cw = cont.clientWidth, ch = cont.clientHeight, w = box.offsetWidth || 300;
     var left = g.dockX;
@@ -4827,7 +4845,7 @@ tourChapters.forEach(function(ch) {
   new MutationObserver(function () { requestAnimationFrame(place); }).observe(box, { attributes: true, attributeFilter: ['class'], childList: true });
   addEventListener('resize', function () { requestAnimationFrame(place); });
   var last = '';
-  (function tick() { var k = typeof state !== 'undefined' ? [state.currentLevel, state.currentGrind, state.colLeft, state.cx, state.maxR].join() : ''; if (k !== last) { last = k; place(); } setTimeout(tick, 250); })();
+  (function tick() { var gg = box.classList.contains('open') ? geo() : null; var k = (typeof state !== 'undefined' ? [state.currentLevel, state.activeMode].join() : '') + (gg ? [gg.ax, gg.y0, gg.y1].map(Math.round).join() : ''); if (k !== last) { last = k; place(); } setTimeout(tick, 120); })();
 })();
 </script>
 <script>
