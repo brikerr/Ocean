@@ -52,7 +52,7 @@
 .at-item.seen { opacity: 1; }
 .at-item.on-dark { --a-ink: var(--d-ink); --a-text: var(--d-text); --a-t2: var(--d-t2); --a-muted: var(--d-muted); --a-glow: var(--d-glow); color: var(--d-text); }
 .at-art { position: relative; }
-.at-plate { display: block; width: 100%; height: auto; overflow: visible; }
+.at-plate { display: block; width: 100%; height: auto; overflow: visible; contain: paint; } /* animated parts stay inside the plate; keeps their repaints local */
 .at-cap { padding: 2px 4px 0; }
 .at-depth { display: flex; justify-content: space-between; gap: 10px; font-family: var(--font-mono); font-size: 11px; color: var(--a-t2); font-weight: 500; }
 .at-zone { color: var(--a-muted); font-weight: 400; letter-spacing: 1.2px; text-transform: uppercase; font-size: 9.5px; padding-top: 1px; }
@@ -252,6 +252,13 @@
 html.chrome-water .chrome-band { background: color-mix(in srgb, var(--water) 84%, transparent); border-bottom-color: rgba(18, 50, 74, 0.1); }
 html.chrome-water .tour-btn-fixed { background: transparent !important; box-shadow: none; }
 html.chrome-deep .chrome-band { border-bottom-color: rgba(170, 215, 240, 0.12); }
+/* Touch screens and phones: the HUD and the header strip sit over animated plates,
+   so a live backdrop blur re-blurs every frame. Use the same colours, solid. */
+@media (hover: none), (max-width: 700px) {
+  .at-hud { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--hudbg, var(--bg)); }
+  html .chrome-band { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); }
+  html.chrome-water .chrome-band { background: var(--water); }
+}
 html.chrome-deep .tour-btn-fixed { color: #dbe8f2; border-color: rgba(200, 225, 240, 0.28); }
 html.chrome-deep .tour-btn-fixed:hover { background: rgba(200, 225, 240, 0.1) !important; }
 html.chrome-deep .chrome-mark .mk-ring { stroke: rgba(200, 225, 240, 0.4); }

@@ -593,7 +593,7 @@
   function setupObservers() {
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (en) { en.target.classList.toggle('live', en.isIntersecting); });
-    }, { rootMargin: '80px 0px' });
+    }, { rootMargin: '0px' }); // only plates actually on screen animate
     // Reveal each entry once it is well inside the screen, so it unfolds in front of you
     var rio = new IntersectionObserver(function (es) {
       es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('seen'); rio.unobserve(en.target); } });
