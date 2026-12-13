@@ -241,7 +241,7 @@
   .rotate-hint .material-symbols-outlined { font-size: 12px; }
   .slice-overlay .s3-zone.inside { align-items: flex-start; text-align: left; text-shadow: 0 0 6px var(--bg), 0 0 12px var(--bg); }
   .slice-overlay .s3-zone.inside b { font-size: 19px; }
-  @media (prefers-reduced-motion: reduce) { .rotate-hint { animation: none; opacity: 0.85; } }
+  @media (prefers-reduced-motion: reduce) { .rotate-hint { animation: none; opacity: 1; } }
   /* 3D slice overlay: labels projected from the scene, kept as HTML for crisp type */
   .slice-overlay { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
   .slice-overlay > div { position: absolute; left: 0; top: 0; white-space: nowrap; transition: opacity 220ms var(--ease); will-change: transform; }
@@ -261,7 +261,7 @@
   .slice-btn:hover, .slice-btn[aria-pressed="true"] { color: var(--text); border-color: var(--border-hover); }
   .slice-btn .material-symbols-outlined { font-size: 15px; }
   @media (max-width: 600px) { .slice-bar .lbl { display: none; } .slice-btn { padding: 0 6px; } }
-  @keyframes hintFade { 0% { opacity: 0; } 12% { opacity: 0.5; } 70% { opacity: 0.5; } 100% { opacity: 0; } }
+  @keyframes hintFade { 0% { opacity: 0; } 12% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
 
   .info-blurb {
     position: absolute; bottom: 48px; left: 16px; max-width: 260px;
@@ -3610,7 +3610,8 @@ function updateOverlay3D() {
     o.el.style.setProperty('--dy', (q.y - y).toFixed(1) + 'px');
     // Lit when the marker belongs to the focused zone (boundaries included) or its label sits over that band
     var lit = hp > 0 && ((r.depth >= zt.d[hp - 1] && r.depth <= zt.d[hp]) || (S3.anchors && S3.anchors[hp - 1] && y >= Math.min(S3.anchors[hp - 1].y0, S3.anchors[hp - 1].y1) - 4 && y <= Math.max(S3.anchors[hp - 1].y0, S3.anchors[hp - 1].y1) + 4));
-    o.el.style.opacity = hp > 0 ? (lit ? 1 : 0.3) : (o.feat ? 0.7 : 0.95);
+    // Features stay fully opaque: the dashed rule and italic name already mark them as secondary (AA for the depth value)
+    o.el.style.opacity = hp > 0 ? (lit ? 1 : 0.3) : (o.feat ? 1 : 0.95);
     o.el.style.pointerEvents = o.feat ? 'none' : 'auto';
   });
   // Creature labels: hovered creature, near the linked depth, or in the hovered zone
@@ -4083,7 +4084,8 @@ function updateFallbackOverlay(g) {
     o.el.style.transform = 'translate(' + (rxE + 8).toFixed(1) + 'px,' + (y - 9).toFixed(1) + 'px)';
     o.el.style.setProperty('--dy', (qy - y).toFixed(1) + 'px');
     var lit = hp > 0 && ((r.depth >= zt.d[hp - 1] && r.depth <= zt.d[hp]) || (y >= yF(zt.f[hp - 1]) - 4 && y <= yF(zt.f[hp]) + 4));
-    o.el.style.opacity = hp > 0 ? (lit ? 1 : 0.3) : (o.feat ? 0.7 : 0.95);
+    // Features stay fully opaque: the dashed rule and italic name already mark them as secondary (AA for the depth value)
+    o.el.style.opacity = hp > 0 ? (lit ? 1 : 0.3) : (o.feat ? 1 : 0.95);
     o.el.style.pointerEvents = o.feat ? 'none' : 'auto';
   });
   var h = F.hover;
