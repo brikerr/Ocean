@@ -333,6 +333,27 @@
   }
   .tour-pip.active { background: rgba(255,255,255,0.8); width: 36px; }
   .tour-pip.done { background: rgba(255,255,255,0.45); }
+  /* Tour captions (CC, or automatically when narration can't play). Off: kept for screen readers only. */
+  .tour-caption {
+    position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 61;
+    width: min(620px, calc(100vw - 32px)); max-height: 38vh; overflow: auto;
+    padding: 14px 18px; border-radius: 12px; pointer-events: none;
+    background: rgba(4, 14, 24, 0.86); color: #e8f1f8; border: 1px solid rgba(200, 225, 240, 0.18);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  .tour-caption .tc-title { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #a6c1d5; margin: 0 0 6px; }
+  .tour-caption .tc-text { font-family: var(--font-body); font-size: 15px; line-height: 1.55; margin: 0; }
+  .tour-caption:not(.on) {
+    width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; background: none;
+  }
+  .tour-cc { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; }
+  .tour-cc[aria-pressed="true"] { background: rgba(255,255,255,0.88); color: #06121c; }
+  @media (max-width: 600px) { .tour-caption { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } .tour-caption .tc-text { font-size: 14px; } }
+  /* Stop tour keeps its own backing: the header band is hidden during the tour and text scrolls under it */
+  html body.tour-active .tour-btn-fixed {
+    background: rgba(4, 14, 24, 0.82) !important; color: #e8f1f8 !important; border-color: rgba(200, 225, 240, 0.3) !important;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
 
   @media (max-width: 600px) {
     .page { padding: 8px 8px 8px; }
@@ -1827,16 +1848,21 @@ document.addEventListener('focusin', function(e) {
   var kb = true; try { kb = el.matches(':focus-visible'); } catch (err) {}
   if (kb) showTip(el, 0);
 });
+document.addEventListener('focusout', function(e) { if (ttAnchor && tipTarget(e) === ttAnchor) hideTip(); });
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && ttAnchor) hideTip(); });
+document.addEventListener('pointerdown', function(e) { if (ttAnchor && !ttAnchor.contains(e.target)) hideTip(); }, true);
+// A focused control keeps its tip (re-placed once the scroll settles); hover tips just go
+window.addEventListener('scroll', function() { if (!ttAnchor) return; if (ttAnchor === document.activeElement) showTip(ttAnchor, 150); else hideTip(); }, { passive: true });
 
 var legendItems = document.querySelectorAll('[data-legend]');
 legendItems.forEach(function(el) {
   el.addEventListener('mouseenter', function() {
-    if (tour.active) return;
+    if (tour.active || !canHover.matches) return;
     state.highlightedLayer = el.dataset.legend;
     legendItems.forEach(function(other) { if (other !== el) other.classList.add('dimmed'); });
   });
   el.addEventListener('mouseleave', function() {
-    if (tour.active || !canHover.matches) return;
+    if (tour.active) return;
     state.highlightedLayer = null;
     legendItems.forEach(function(other) { other.classList.remove('dimmed'); });
   });
@@ -1848,11 +1874,6 @@ legendItems.forEach(function(el) {
 var canvas = document.getElementById('extraction');
 var ctx = canvas.getContext('2d');
 var container = document.getElementById('canvasContainer');
-document.addEventListener('focusout', function(e) { if (ttAnchor && tipTarget(e) === ttAnchor) hideTip(); });
-document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && ttAnchor) hideTip(); });
-document.addEventListener('pointerdown', function(e) { if (ttAnchor && !ttAnchor.contains(e.target)) hideTip(); }, true);
-// A focused control keeps its tip (re-placed once the scroll settles); hover tips just go
-window.addEventListener('scroll', function() { if (!ttAnchor) return; if (ttAnchor === document.activeElement) showTip(ttAnchor, 150); else hideTip(); }, { passive: true });
 var phaseTooltipEl = document.getElementById('phaseTooltip');
 
 canvas.addEventListener('mousemove', function(e) {
@@ -4255,6 +4276,9 @@ var ambianceBtn = document.getElementById('ambianceBtn');
 var audioCtx = null;
 var ambianceLayers = [];
 var ambianceMaster = null;
+var ambianceGen = 0;     // bumped on every start/stop, so late-arriving buffers from an old start are dropped
+var ambianceLevel = 1;   // where the master gain should sit (the tour ducks it under narration)
+var ambianceBuffers = {}; // url -> Promise of the decoded buffer: fetched and decoded once per visit
 
 var ambianceSources = [
   { url: 'audio/gentle-waves.wav', baseVol: 0.35, fadeIn: 0, fadeOut: 3.0 },
@@ -4271,9 +4295,13 @@ function initAudioContext() {
 }
 
 function loadAmbianceBuffer(url) {
-  return fetch(url)
-    .then(function(r) { return r.arrayBuffer(); })
-    .then(function(buf) { return audioCtx.decodeAudioData(buf); });
+  if (!ambianceBuffers[url]) {
+    ambianceBuffers[url] = fetch(url)
+      .then(function(r) { if (!r.ok) throw new Error(r.status + ' ' + url); return r.arrayBuffer(); })
+      .then(function(buf) { return audioCtx.decodeAudioData(buf); })
+      .catch(function(err) { delete ambianceBuffers[url]; throw err; });
+  }
+  return ambianceBuffers[url];
 }
 
 function createLoopingLayer(buffer, cfg) {
@@ -4293,72 +4321,85 @@ function createLoopingLayer(buffer, cfg) {
   return { source: source, gain: gain, cfg: cfg, buffer: buffer };
 }
 
-function startAmbiance() {
+function setAmbianceUI(on) {
+  ambianceBtn.classList.toggle('ambiance-on', on); ambianceBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  ambianceBtn.querySelector('.material-symbols-outlined').textContent = on ? 'volume_up' : 'volume_off';
+}
+
+function rampMaster(level, sec) {
+  if (!audioCtx) return;
+  var now = audioCtx.currentTime;
+  ambianceMaster.gain.cancelScheduledValues(now);
+  ambianceMaster.gain.setValueAtTime(ambianceMaster.gain.value, now);
+  ambianceMaster.gain.linearRampToValueAtTime(level, now + sec);
+}
+
+// opts.ramp: seconds for the master fade-in; opts.stagger: scales each layer's staggered entry.
+// Each layer starts as soon as its own buffer is ready (cached after the first time).
+function startAmbiance(opts) {
+  opts = opts || {};
+  var ramp = opts.ramp || 3, stagger = opts.stagger == null ? 1 : opts.stagger;
   initAudioContext();
   if (audioCtx.state === 'suspended') audioCtx.resume();
-
-  // Stop any existing layers
-  ambianceLayers.forEach(function(layer) {
-    try { layer.source.stop(); } catch(e) {}
-  });
+  var gen = ++ambianceGen;
+  ambianceLayers.forEach(function(layer) { try { layer.source.stop(); } catch(e) {} });
   ambianceLayers = [];
-
-  var loadPromises = ambianceSources.map(function(cfg) {
-    return loadAmbianceBuffer(cfg.url).then(function(buffer) {
-      return { buffer: buffer, cfg: cfg };
-    });
-  });
-
-  Promise.all(loadPromises).then(function(results) {
-    var now = audioCtx.currentTime;
-
-    results.forEach(function(r) {
-      var layer = createLoopingLayer(r.buffer, r.cfg);
-      // Stagger start times for natural layering
-      layer.source.start(now + r.cfg.fadeIn);
+  ambianceLevel = 1;
+  ambiancePlaying = true; setAmbianceUI(true);
+  var failed = 0;
+  ambianceSources.forEach(function(cfg) {
+    loadAmbianceBuffer(cfg.url).then(function(buffer) {
+      if (gen !== ambianceGen) return;
+      var now = audioCtx.currentTime;
+      if (!ambianceLayers.length) { ambianceMaster.gain.cancelScheduledValues(now); ambianceMaster.gain.setValueAtTime(0, now); ambianceMaster.gain.linearRampToValueAtTime(ambianceLevel, now + ramp); }
+      var layer = createLoopingLayer(buffer, cfg);
+      // Stagger start times for natural layering, and let each layer swell in on its own
+      var t0 = now + cfg.fadeIn * stagger;
+      layer.gain.gain.setValueAtTime(0, t0);
+      layer.gain.gain.linearRampToValueAtTime(cfg.baseVol, t0 + 2);
+      layer.source.start(t0);
       ambianceLayers.push(layer);
+    }).catch(function(err) {
+      console.warn('Ambient audio load failed:', err);
+      if (gen === ambianceGen && ++failed === ambianceSources.length) { ambiancePlaying = false; setAmbianceUI(false); }
     });
-
-    // Fade master in over 3 seconds
-    ambianceMaster.gain.setValueAtTime(0, now);
-    ambianceMaster.gain.linearRampToValueAtTime(1.0, now + 3.0);
-
-    ambiancePlaying = true;
-    ambianceBtn.classList.add('ambiance-on'); ambianceBtn.setAttribute('aria-pressed', 'true');
-    ambianceBtn.querySelector('.material-symbols-outlined').textContent = 'volume_up';
-  }).catch(function(err) {
-    console.warn('Ambient audio load failed:', err);
   });
 }
 
-function stopAmbiance() {
+// sec: optional fade length (the tour tapers over 6 s); layers stop once the fade is done.
+function stopAmbiance(sec) {
   if (!audioCtx || !ambiancePlaying) return;
+  ambianceGen++;
   var now = audioCtx.currentTime;
 
-  // Fade master out over 2.5 seconds, then stop sources
-  ambianceMaster.gain.setValueAtTime(ambianceMaster.gain.value, now);
-  ambianceMaster.gain.linearRampToValueAtTime(0, now + 2.5);
+  // Fade master out, then stop sources
+  rampMaster(0, sec || 2.5);
 
   // Stagger layer fadeouts for natural decay
+  var longest = 0;
   ambianceLayers.forEach(function(layer) {
-    var fadeOut = layer.cfg.fadeOut || 2.5;
+    var fadeOut = sec || layer.cfg.fadeOut || 2.5;
+    longest = Math.max(longest, fadeOut);
+    layer.gain.gain.cancelScheduledValues(now);
     layer.gain.gain.setValueAtTime(layer.gain.gain.value, now);
     layer.gain.gain.linearRampToValueAtTime(0, now + fadeOut);
   });
 
+  // Only the layers being faded here: a quick restart must not lose its new ones
+  var dying = ambianceLayers; ambianceLayers = [];
   setTimeout(function() {
-    ambianceLayers.forEach(function(layer) {
-      try { layer.source.stop(); } catch(e) {}
-    });
-    ambianceLayers = [];
-  }, 3500);
+    dying.forEach(function(layer) { try { layer.source.stop(); } catch(e) {} });
+  }, (longest + 0.5) * 1000);
 
   ambiancePlaying = false;
-  ambianceBtn.classList.remove('ambiance-on'); ambianceBtn.setAttribute('aria-pressed', 'false');
-  ambianceBtn.querySelector('.material-symbols-outlined').textContent = 'volume_off';
+  setAmbianceUI(false);
 }
 
-ambianceBtn.addEventListener('click', function() { ambiancePlaying ? stopAmbiance() : startAmbiance(); });
+ambianceBtn.addEventListener('click', function() {
+  ambiancePlaying ? stopAmbiance() : startAmbiance();
+  // During the tour this is the reader's choice for afterwards too
+  if (typeof tour !== 'undefined' && tour.active) tour.ambianceWasPlaying = ambiancePlaying;
+});
 
 // ============================================================
 // GUIDED TOUR
@@ -4366,7 +4407,8 @@ ambianceBtn.addEventListener('click', function() { ambiancePlaying ? stopAmbianc
 var tour = {
   active: false, paused: false, currentChapter: -1, audio: null,
   actionIndex: 0, savedState: null, tickRAF: null,
-  blurbOriginalHTML: '', charEls: [], audioDuration: 0
+  blurbOriginalHTML: '', charEls: [], audioDuration: 0,
+  nextTimer: null, nextFn: null, nextDue: 0, nextRemaining: 0, cc: false
 };
 
 var tourChapterTitles = ['Descent Through the Zones', 'The Ocean Column', 'The SOFAR Channel', 'The Great Migration', 'Ocean Conditions'];
@@ -4528,6 +4570,7 @@ var tourAction = {
   toInstruments: function() {
     var el = document.getElementById('instruments'); if (!el) return;
     var y = el.getBoundingClientRect().top + scrollY - 68;
+    if (window.OceanAtlas && OceanAtlas.cancelGlide) OceanAtlas.cancelGlide();
     if (Math.abs(scrollY - y) < 4) return;
     if (window.OceanAtlas) OceanAtlas.glideTo(y, Math.abs(scrollY - y) > 3000 ? 2600 : 1400); else window.scrollTo(0, y);
   },
@@ -4560,16 +4603,23 @@ var tourAction = {
 // ============================================================
 function tourStart() {
   if (tour.active) return;
+  tourClearTimer();
+  if (window.OceanAtlas && OceanAtlas.cancelGlide) OceanAtlas.cancelGlide();
   tour.ambianceWasPlaying = ambiancePlaying;
-  if (ambiancePlaying) stopAmbiance();
   tour.savedState = {
     targetLevel: state.targetLevel, activeMode: state.activeMode,
     showHeatmap: state.showHeatmap, showOverlay: state.showOverlay,
     showMigration: state.showMigration, showSofar: state.showSofar,
     highlightedLayer: state.highlightedLayer, hoveredPhase: state.hoveredPhase
   };
+  // The tour points at zones itself: close the inspector and join separated layers (restored at the end)
+  if (window.oceanLab) oceanLab.closeInspector();
+  tour.savedExplode = !!(S3 && S3.explodeTarget);
+  if (tour.savedExplode) { var xb = document.getElementById('sliceExplode'); if (xb) xb.click(); }
   tour.blurbOriginalHTML = document.querySelector('.info-blurb').innerHTML;
   tour.active = true; tour.paused = false; tour.currentChapter = -1;
+  document.body.classList.remove('tour-paused');
+  document.getElementById('tourPauseBtn').querySelector('.material-symbols-outlined').textContent = 'pause';
   document.body.classList.add('tour-active');
   var progressEl = document.getElementById('tourProgress');
   progressEl.innerHTML = '';
@@ -4577,72 +4627,90 @@ function tourStart() {
     var pip = document.createElement('div'); pip.className = 'tour-pip'; pip.dataset.index = i;
     progressEl.appendChild(pip);
   });
+  // Narration is fetched only now: the first two chapters, then one ahead as the tour goes
+  tourPreload(0); tourPreload(1);
+  tourCaption('Guided tour', '');
   // Start ambient sound for tour — ramp up over 6 seconds
   tourStartAmbient();
   // Delay first chapter so ambient breathes for 6 seconds first
-  setTimeout(function() { if (tour.active) tourNextChapter(); }, 6000);
+  tourSchedule(tourNextChapter, 6000);
+}
+
+// One pending "what happens next" timer for the whole tour, so restarts, skips and pauses can't stack them
+function tourSchedule(fn, ms) {
+  clearTimeout(tour.nextTimer); tour.nextTimer = null;
+  tour.nextFn = fn; tour.nextRemaining = ms;
+  if (tour.paused) return; // re-armed by tourTogglePause
+  tour.nextDue = performance.now() + ms;
+  tour.nextTimer = setTimeout(function() { tour.nextTimer = null; tour.nextFn = null; if (tour.active) fn(); }, ms);
+}
+function tourClearTimer() { clearTimeout(tour.nextTimer); tour.nextTimer = null; tour.nextFn = null; }
+
+function tourPreload(i) {
+  var ch = tourChapters[i], a = ch && tourAudioCache[ch.id];
+  if (a && a.preload !== 'auto') { a.preload = 'auto'; a.load(); }
+}
+
+// Captions: the chapter title is always announced; the text shows when CC is on or the narration can't play
+function tourCaption(title, text) {
+  tourCapEl.querySelector('.tc-title').textContent = title;
+  tourCapEl.querySelector('.tc-text').textContent = text;
+  tourSyncCaption();
+}
+function tourSyncCaption() {
+  var on = tour.active && (tour.cc || tour.usingFallback);
+  tourCapEl.classList.toggle('on', on);
+  tourCapEl.querySelector('.tc-text').setAttribute('aria-live', tour.usingFallback ? 'polite' : 'off');
+  tourCcBtn.setAttribute('aria-pressed', tour.cc ? 'true' : 'false');
 }
 
 // Tour ambient sound helpers
 function tourStartAmbient() {
-  initAudioContext();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  // Stop any existing layers
-  ambianceLayers.forEach(function(layer) { try { layer.source.stop(); } catch(e) {} });
-  ambianceLayers = [];
-  var loadPromises = ambianceSources.map(function(cfg) {
-    return loadAmbianceBuffer(cfg.url).then(function(buffer) { return { buffer: buffer, cfg: cfg }; });
-  });
-  Promise.all(loadPromises).then(function(results) {
-    var now = audioCtx.currentTime;
-    results.forEach(function(r) {
-      var layer = createLoopingLayer(r.buffer, r.cfg);
-      layer.source.start(now + r.cfg.fadeIn * 0.5);
-      ambianceLayers.push(layer);
-    });
-    // Ramp master from 0 to full over 6 seconds
-    ambianceMaster.gain.setValueAtTime(0, now);
-    ambianceMaster.gain.linearRampToValueAtTime(1.0, now + 6.0);
-    ambiancePlaying = true;
-  }).catch(function() {});
+  // Already playing (the reader had it on): keep that bed rather than restarting it
+  if (ambiancePlaying) return;
+  startAmbiance({ ramp: 6, stagger: 0.5 });
 }
 
 function tourDuckAmbient() {
   // Duck ambient volume down when narration starts
+  ambianceLevel = 0.12;
   if (!audioCtx || !ambiancePlaying) return;
-  var now = audioCtx.currentTime;
-  ambianceMaster.gain.setValueAtTime(ambianceMaster.gain.value, now);
-  ambianceMaster.gain.linearRampToValueAtTime(0.12, now + 1.5);
+  rampMaster(0.12, 1.5);
 }
 
 function tourUnduckAmbient() {
   // Bring ambient back up between chapters
+  ambianceLevel = 0.85;
   if (!audioCtx || !ambiancePlaying) return;
-  var now = audioCtx.currentTime;
-  ambianceMaster.gain.setValueAtTime(ambianceMaster.gain.value, now);
-  ambianceMaster.gain.linearRampToValueAtTime(0.85, now + 2.0);
+  rampMaster(0.85, 2.0);
 }
 
 function tourFadeOutAmbient() {
-  // Taper ambient to zero at tour end
-  if (!audioCtx || !ambiancePlaying) return;
-  var now = audioCtx.currentTime;
-  ambianceMaster.gain.setValueAtTime(ambianceMaster.gain.value, now);
-  ambianceMaster.gain.linearRampToValueAtTime(0, now + 6.0);
-  setTimeout(function() {
-    ambianceLayers.forEach(function(layer) { try { layer.source.stop(); } catch(e) {} });
-    ambianceLayers = [];
-    ambiancePlaying = false;
-    ambianceBtn.classList.remove('ambiance-on'); ambianceBtn.setAttribute('aria-pressed', 'false');
-    ambianceBtn.querySelector('.material-symbols-outlined').textContent = 'volume_off';
-  }, 7000);
+  // Taper ambient to zero at tour end, unless the reader had it on before (or turned it on during) the tour
+  if (tour.ambianceWasPlaying) {
+    ambianceLevel = 1;
+    if (ambiancePlaying) rampMaster(1, 2.0); else startAmbiance();
+    return;
+  }
+  stopAmbiance(6);
+}
+
+function tourPlayAudio() {
+  var a = tour.audio;
+  if (!a || tour.paused || tour.usingFallback || tour.audioDone) return;
+  a.play().then(function() { if (tour.audio === a) tourDuckAmbient(); }).catch(function(e) {
+    if (tour.audio === a && tour.activateFallback && e.name !== 'AbortError') tour.activateFallback(e.name || 'play() rejected');
+  });
 }
 
 function tourNextChapter() {
+  if (!tour.active) return;
+  tourClearTimer();
   tour.currentChapter++;
   if (tour.currentChapter >= tourChapters.length) { tourEnd(); return; }
-  var chapter = tourChapters[tour.currentChapter];
+  var idx = tour.currentChapter, chapter = tourChapters[idx];
   tour.actionIndex = 0;
+  tourPreload(idx); tourPreload(idx + 1);
   // Descent chapters play over the atlas; the rest play over the 3D water column
   document.body.classList.toggle('tour-atlas', !!chapter.atlas);
   if (!chapter.atlas) tourAction.toInstruments();
@@ -4663,30 +4731,35 @@ function tourNextChapter() {
   tour.audioDuration = 0;
   var wordCount = chapter.caption.split(/\s+/).length;
   var fallbackDuration = Math.max(8, (wordCount / 140) * 60 + 2);
-  tour.fallbackStart = 0; tour.usingFallback = false;
+  tour.fallbackStart = 0; tour.usingFallback = false; tour.audioDone = false;
   var fallbackScheduled = false;
   function activateFallback(reason) {
-    if (fallbackScheduled) return; fallbackScheduled = true;
+    if (fallbackScheduled || !tour.active || tour.currentChapter !== idx) return; fallbackScheduled = true;
     tour.usingFallback = true; tour.audioDuration = fallbackDuration;
     tour.fallbackStart = performance.now() / 1000;
-    setTimeout(function() {
-      if (tour.active && tour.currentChapter === tourChapters.indexOf(chapter)) {
-        tourUnduckAmbient();
-        setTimeout(function() { if (tour.active) tourNextChapter(); }, 6000);
-      }
+    if (tour.paused) tour.fallbackPausedAt = tour.fallbackStart;
+    tourSyncCaption();
+    tourSchedule(function() {
+      if (tour.currentChapter !== idx) return;
+      tourUnduckAmbient();
+      tourSchedule(tourNextChapter, 6000);
     }, fallbackDuration * 1000);
   }
+  tour.activateFallback = activateFallback;
+  tourCaption('Chapter ' + (idx + 1) + ' of ' + tourChapters.length + ': ' + chapterTitle, chapter.caption);
   if (tour.audio) { tour.audio.pause(); tour.audio.onended = null; tour.audio.onloadedmetadata = null; tour.audio.onerror = null; }
   tour.audio = tourAudioCache[chapter.id];
   tour.audio.currentTime = 0;
   tour.audio.onended = function() {
     // Bring ambient back up between chapters, wait 6s, then start next
+    tour.audioDone = true;
     tourUnduckAmbient();
-    setTimeout(function() { if (tour.active) tourNextChapter(); }, 6000);
+    tourSchedule(tourNextChapter, 6000);
   };
-  tour.audio.onloadedmetadata = function() { if (!tour.usingFallback && tour.audio.duration > 0) tour.audioDuration = tour.audio.duration; };
+  tour.audio.onloadedmetadata = function() { if (!tour.usingFallback && tour.audio && tour.audio.duration > 0) tour.audioDuration = tour.audio.duration; };
   tour.audio.onerror = function() { activateFallback('audio load error'); };
-  tour.audio.play().then(function() { tourDuckAmbient(); }).catch(function(e) { activateFallback(e.name || 'play() rejected'); });
+  tourPlayAudio();
+  if (tour.tickRAF) cancelAnimationFrame(tour.tickRAF);
   tourTick();
 }
 
@@ -4714,12 +4787,17 @@ function tourTick() {
 }
 
 function tourEnd() {
+  if (!tour.active) return;
+  tourClearTimer();
+  if (window.OceanAtlas && OceanAtlas.cancelGlide) OceanAtlas.cancelGlide();
   tour.active = false; tour.paused = false;
-  document.body.classList.remove('tour-active', 'tour-atlas');
+  document.body.classList.remove('tour-active', 'tour-atlas', 'tour-paused');
   if (tour.audio) { tour.audio.pause(); tour.audio.currentTime = 0; tour.audio.onended = null; tour.audio.onloadedmetadata = null; tour.audio.onerror = null; tour.audio = null; }
   if (tour.tickRAF) { cancelAnimationFrame(tour.tickRAF); tour.tickRAF = null; }
   tour.orbiting = false; puck3dContainer.style.opacity = '';
+  tour.usingFallback = false; tour.activateFallback = null;
   tourFadeOutAmbient();
+  tourCaption('Guided tour ended', '');
   document.querySelector('.info-blurb').innerHTML = tour.blurbOriginalHTML;
   tour.charEls = [];
   tourAction.resetDefaults();
@@ -4732,27 +4810,60 @@ function tourEnd() {
     tourAction.ensureSofar(tour.savedState.showSofar);
     tour.savedState = null;
   }
+  if (tour.savedExplode && S3 && !S3.explodeTarget) { var xb = document.getElementById('sliceExplode'); if (xb) xb.click(); }
+  tour.savedExplode = false;
   pushStateToURL();
 }
 
 function tourTogglePause() {
   if (!tour.active) return;
   tour.paused = !tour.paused;
+  document.body.classList.toggle('tour-paused', tour.paused);
   document.getElementById('tourPauseBtn').querySelector('.material-symbols-outlined').textContent = tour.paused ? 'play_arrow' : 'pause';
   if (tour.usingFallback) {
     if (tour.paused) tour.fallbackPausedAt = performance.now() / 1000;
     else tour.fallbackStart += (performance.now() / 1000) - tour.fallbackPausedAt;
   }
-  if (tour.audio) { if (tour.paused) tour.audio.pause(); else tour.audio.play().catch(function() {}); }
+  if (tour.paused) {
+    if (window.OceanAtlas && OceanAtlas.cancelGlide) OceanAtlas.cancelGlide();
+    if (tour.audio) tour.audio.pause();
+    // Hold the pending step (next chapter or the gap after one) with the time it had left
+    if (tour.nextTimer) { clearTimeout(tour.nextTimer); tour.nextTimer = null; tour.nextRemaining = Math.max(0, tour.nextDue - performance.now()); }
+  } else {
+    if (tour.nextFn) tourSchedule(tour.nextFn, tour.nextRemaining);
+    tourPlayAudio();
+  }
 }
 
 function tourSkip() {
   if (!tour.active) return;
+  tourClearTimer();
+  if (window.OceanAtlas && OceanAtlas.cancelGlide) OceanAtlas.cancelGlide();
   tourAction.highlightLayer(null); tourAction.hoverPhase(0); tourAction.unspotlightAll();
   if (tour.audio) tour.audio.pause();
   tourNextChapter();
 }
 
+// Captions box (CC) and a status line that announces each chapter to screen readers
+var tourCapEl = document.createElement('div');
+tourCapEl.className = 'tour-caption'; tourCapEl.id = 'tourCaption';
+tourCapEl.innerHTML = '<p class="tc-title" role="status" aria-live="polite"></p><p class="tc-text" aria-live="off"></p>';
+document.body.appendChild(tourCapEl);
+var tourCcBtn = document.createElement('button');
+tourCcBtn.type = 'button'; tourCcBtn.className = 'tour-ctrl-btn tour-cc'; tourCcBtn.textContent = 'CC';
+tourCcBtn.setAttribute('aria-label', 'Captions'); tourCcBtn.setAttribute('aria-pressed', 'false');
+document.getElementById('tourControlsBar').insertBefore(tourCcBtn, document.getElementById('tourExitBtn'));
+try { tour.cc = localStorage.getItem('ocean-tour-cc') === '1'; } catch (e) { tour.cc = false; }
+tourCcBtn.addEventListener('click', function () {
+  tour.cc = !tour.cc;
+  try { localStorage.setItem('ocean-tour-cc', tour.cc ? '1' : '0'); } catch (e) {}
+  tourSyncCaption();
+});
+
+// A click on bare background around the column (outside the 3D / drawn canvas) also closes the inspector
+document.getElementById('canvasContainer').addEventListener('click', function (e) {
+  if (e.target === this && !tour.active && window.oceanLab) oceanLab.closeInspector();
+});
 document.getElementById('tourStartBtn').addEventListener('click', function () { if (tour.active) tourEnd(); else tourStart(); });
 // While the tour plays, the header button becomes Stop tour (Esc works too)
 new MutationObserver(function () {
@@ -4766,14 +4877,17 @@ document.getElementById('tourExitBtn').addEventListener('click', tourEnd);
 
 document.addEventListener('keydown', function(e) {
   if (!tour.active) return;
-  if (e.key === 'Escape') { e.preventDefault(); tourEnd(); }
-  else if (e.key === ' ') { e.preventDefault(); tourTogglePause(); }
-  else if (e.key === 'ArrowRight') { e.preventDefault(); tourSkip(); }
+  if (e.key === 'Escape') { e.preventDefault(); tourEnd(); return; }
+  // Space belongs to whatever control has focus, and → to text fields and sliders
+  var t = e.target && e.target.closest ? e.target : null;
+  if (e.key === ' ' && !(t && t.closest('button, a, input, select, textarea, summary, [contenteditable], [role="button"], [role="slider"]'))) { e.preventDefault(); tourTogglePause(); }
+  else if (e.key === 'ArrowRight' && !(t && t.closest('input, select, textarea, [contenteditable], [role="slider"]'))) { e.preventDefault(); tourSkip(); }
 });
 
+// Narration loads nothing until the tour starts (tourPreload)
 var tourAudioCache = {};
 tourChapters.forEach(function(ch) {
-  var a = new Audio(); a.preload = 'auto'; a.src = ch.audio;
+  var a = new Audio(); a.preload = 'none'; a.src = ch.audio;
   tourAudioCache[ch.id] = a;
 });
 </script>
