@@ -2474,8 +2474,8 @@ function draw() {
   if (showRecords) {
   var depthRecords = [
     { depth: 40, label: 'Scuba limit', icon: '●' },
+    { depth: 250, label: 'WWII U-boat limit', icon: '▸' },
     { depth: 332, label: 'Scuba record', icon: '●' },
-    { depth: 500, label: 'Submarine (WWII)', icon: '▸' },
     { depth: 2250, label: 'Sperm whale', icon: '●' },
     { depth: 3800, label: 'Titanic', icon: '▸' },
     { depth: 6500, label: 'Alvin (DSV)', icon: '▸' },
@@ -2716,8 +2716,8 @@ var lastDragTime = -10, clock3D = 0, pointerIn3D = false;
 var S3 = null;
 var SLICE_RECORDS = [
   { depth: 40, label: 'Scuba limit', atlas: 'scuba-limit' },
+  { depth: 250, label: 'WWII U-boat limit', atlas: 'uboat' },
   { depth: 332, label: 'Scuba record', atlas: 'scuba' },
-  { depth: 500, label: 'WWII submarine', atlas: null },
   { depth: 923, label: 'Bathysphere', atlas: 'bathysphere' },
   { depth: 2250, label: 'Sperm whale', atlas: 'whale' },
   { depth: 3800, label: 'Titanic', atlas: 'titanic' },
@@ -3308,7 +3308,7 @@ var CREATURES = [
   { id: 'turtle', name: 'Green sea turtle', glyph: 'turtle', depth: 30, size: 0.34, modes: ['tropical', 'upwelling'], fact: 'Feeds in sunlit shallows; most dives stay above 40 m.' },
   { id: 'tuna', name: 'Yellowfin tuna', glyph: 'tuna', depth: 90, size: 0.4, modes: ['tropical', 'upwelling', 'ventField'], fact: 'A surface-layer sprinter, usually above the thermocline.' },
   { id: 'manta', name: 'Manta ray', glyph: 'manta', depth: 150, size: 0.46, modes: ['tropical', 'ventField'], fact: 'Filter-feeds near the surface; can dive past 1,000 m.' },
-  { id: 'penguin', name: 'Emperor penguin', glyph: 'penguin', depth: 60, size: 0.32, modes: ['polar'], fact: 'Hunts under the ice; deepest recorded dive 565 m.' },
+  { id: 'penguin', name: 'Emperor penguin', glyph: 'penguin', depth: 60, size: 0.32, modes: ['polar'], fact: 'Hunts under the ice; deepest recorded dive 564 m.' },
   { id: 'narwhal', name: 'Narwhal', glyph: 'narwhal', depth: 450, size: 0.5, modes: ['polar'], fact: 'Dives to the winter seafloor, often past 1,500 m.' },
   { id: 'lantern', name: 'Lanternfish', glyph: 'lantern', depth: 550, nightDepth: 60, size: 0.15, school: 5, glow: [[214, 70], [160, 80], [110, 78]], fact: 'Hides at 400–700 m by day and rises to feed at night.' },
   { id: 'squid', name: 'Giant squid', glyph: 'squid', depth: 800, size: 0.56, fact: 'Rarely seen alive; thought to live around 300–1,000 m.' },
@@ -3321,7 +3321,7 @@ var CREATURES = [
   { id: 'worms', name: 'Giant tube worms', glyph: 'worms', depth: 2500, size: 0.3, modes: ['ventField'], fixed: true, colored: true, fact: 'Fed by bacteria that live off vent chemicals, not sunlight.' },
   { id: 'dumbo', name: 'Dumbo octopus', glyph: 'dumbo', depth: 3900, size: 0.24, drift: true, fact: 'Flaps ear-like fins just above the deep seafloor.' },
   { id: 'grenadier', name: 'Abyssal grenadier', glyph: 'grenadier', depth: 4800, size: 0.38, fact: 'A rattail scavenger of the abyssal plains.' },
-  { id: 'snail', name: 'Hadal snailfish', glyph: 'snail', depth: 7800, size: 0.24, fact: 'The deepest fish known; filmed alive at 8,336 m.' },
+  { id: 'snail', name: 'Hadal snailfish', glyph: 'snail', depth: 7800, size: 0.24, fact: 'Lives to about 8,000 m; a related snailfish was filmed at 8,336 m.' },
   { id: 'amphipod', name: 'Trench amphipod', glyph: 'amphipod', depth: 10500, size: 0.13, fact: 'Scavenges the very bottom of the Mariana Trench.' }
 ];
 

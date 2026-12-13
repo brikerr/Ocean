@@ -15,11 +15,12 @@
   var E = [
     { id: 'turtle', kind: 'plate', name: 'Green sea turtle', sub: 'Chelonia mydas', depth: 30, size: 1.1, fact: 'Grazes seagrass in the sunlit shallows; most dives stay above 40 m.' },
     { id: 'scuba-limit', kind: 'note', name: 'Recreational scuba limit', depth: 40, fact: 'Below 40 m, nitrogen narcosis and long decompression stops take over.' },
-    { id: 'penguin', kind: 'plate', name: 'Emperor penguin', sub: 'Aptenodytes forsteri', depth: 60, size: 1.2, rec: 564, recLabel: 'Deepest dive', fact: 'Hunts fish and krill under the sea ice, holding its breath for up to 20 minutes.' },
+    { id: 'penguin', kind: 'plate', name: 'Emperor penguin', sub: 'Aptenodytes forsteri', depth: 60, size: 1.2, rec: 564, recLabel: 'Deepest dive', fact: 'Hunts fish and krill under the sea ice, holding its breath for over 20 minutes.' },
     { id: 'tuna', kind: 'plate', name: 'Yellowfin tuna', sub: 'Thunnus albacares', depth: 90, size: 2, fact: 'A surface-layer sprinter that keeps mostly above the thermocline.' },
     { id: 'manta', kind: 'plate', name: 'Giant manta ray', sub: 'Mobula birostris', depth: 150, size: 7, sizeLabel: '7 m wide', fact: 'Filter-feeds near the surface, yet tagged mantas have dived past 1,000 m.' },
     { id: 'one-percent', kind: 'note', name: '1% of sunlight left', depth: 200, fact: 'Photosynthesis stops here. The twilight zone begins.' },
     { id: 'freedive', kind: 'note', name: 'Deepest free dive', when: 'Herbert Nitsch · 2007', depth: 214, fact: 'One breath, riding a weighted sled down and a lift bag back up.' },
+    { id: 'uboat', kind: 'note', name: 'WWII submarine limit', when: 'Type VII U-boat · 1940s', depth: 250, fact: 'Tested to about 220 m. Somewhere around 250–300 m the hull would be crushed.' },
     { id: 'scuba', kind: 'note', name: 'Deepest scuba dive', when: 'Ahmed Gabr · 2014', depth: 332, fact: 'Twelve minutes down in the Red Sea, then about 14 hours of stops coming back up.' },
     { id: 'narwhal', kind: 'plate', name: 'Narwhal', sub: 'Monodon monoceros', depth: 450, size: 4.5, fact: 'The tusk is a tooth. In winter it dives to the floor of Baffin Bay, often past 1,500 m.' },
     { id: 'lantern', kind: 'plate', name: 'Lanternfish', sub: 'Family Myctophidae', depth: 550, size: 0.08, fact: 'Hides at 400–700 m by day and rises to feed at night: the largest migration on Earth.' },
@@ -33,16 +34,17 @@
     { id: 'angler', kind: 'plate', name: 'Humpback anglerfish', sub: 'Melanocetus johnsonii', depth: 2000, size: 0.18, fact: 'Lures prey with a glowing tip full of bacteria.' },
     { id: 'worms', kind: 'plate', name: 'Giant tube worms', sub: 'Riftia pachyptila', depth: 2500, size: 2, fact: 'No mouth and no gut: bacteria inside them live off the vent chemicals.' },
     { id: 'gulper', kind: 'plate', name: 'Gulper eel', sub: 'Eurypharynx pelecanoides', depth: 2600, size: 0.75, fact: 'A mouth bigger than its body, and a glowing tail tip.' },
-    { id: 'beaked', kind: 'note', name: 'Deepest dive by a mammal', when: 'Cuvier’s beaked whale · 2014', depth: 2992, fact: 'Tagged off California. Another dive lasted 137 minutes on one breath.' },
+    { id: 'beaked', kind: 'note', name: 'Deepest dive by a mammal', when: 'Cuvier’s beaked whale · 2014', depth: 2992, fact: 'Tagged off California in 2014. In 2020 another stayed down 3 hours 42 minutes on one breath.' },
     { id: 'titanic', kind: 'plate', event: true, name: 'RMS Titanic', sub: 'Bow section · found 1985', depth: 3800, size: 269, sizeLabel: '269 m ship', fact: 'Settled upright on the abyssal plain, 600 m from her stern.' },
     { id: 'dumbo', kind: 'plate', name: 'Dumbo octopus', sub: 'Grimpoteuthis sp.', depth: 3900, size: 0.25, rec: 6957, recLabel: 'Deepest octopus filmed', fact: 'Flaps ear-like fins to hover just above the seafloor.' },
     { id: 'abyssal-plain', kind: 'note', name: 'The abyssal plain', depth: 4000, fact: 'Most of the seafloor on Earth lies between 3,000 and 6,000 m, in total darkness.' },
     { id: 'grenadier', kind: 'plate', name: 'Abyssal grenadier', sub: 'Coryphaenoides armatus', depth: 4800, size: 1, fact: 'A rattail scavenger, among the first to arrive at anything that sinks.' },
     { id: 'alvin', kind: 'plate', event: true, name: 'DSV Alvin', sub: 'Research submersible · 1964–', depth: 6500, size: 7, sizeLabel: '7 m', fact: 'Rated to 6,500 m since 2022. In 1986 it took the first people to see the Titanic.' },
-    { id: 'snail', kind: 'plate', name: 'Hadal snailfish', sub: 'Pseudoliparis swirei', depth: 7800, size: 0.25, rec: 8336, recLabel: 'Deepest fish filmed', fact: 'Soft, scaleless and translucent: built for crushing pressure, not against it.' },
+    { id: 'roberts', kind: 'plate', event: true, name: 'USS Samuel B. Roberts', sub: 'Deepest known shipwreck · found 2022', depth: 6865, size: 93, sizeLabel: '93 m ship', fact: 'A destroyer escort sunk off Samar in 1944, found by Victor Vescovo in Limiting Factor.' },
+    { id: 'snail', kind: 'plate', name: 'Hadal snailfish', sub: 'Pseudoliparis swirei', depth: 7800, size: 0.25, rec: 8336, recLabel: 'Deepest fish filmed, a related snailfish (2022)', fact: 'Soft, scaleless and translucent: built for crushing pressure, not against it. Known to about 8,000 m.' },
     { id: 'amphipod', kind: 'plate', name: 'Trench amphipod', sub: 'Hirondellea gigas', depth: 10500, size: 0.04, fact: 'Scavenges the floor of the Mariana Trench and can digest sunken wood.' },
     { id: 'cameron', kind: 'note', name: 'First solo dive to the bottom', when: 'James Cameron · 2012', depth: 10908, fact: 'Deepsea Challenger, a vertical sub he helped design.' },
-    { id: 'trieste', kind: 'plate', event: true, name: 'Trieste', sub: 'Bathyscaphe · 23 Jan 1960', depth: 10916, size: 18, sizeLabel: '18 m', fact: 'Piccard and Walsh reach the floor of the Challenger Deep, the first people ever.' },
+    { id: 'trieste', kind: 'plate', event: true, name: 'Trieste', sub: 'Bathyscaphe · 23 Jan 1960', depth: 10916, size: 18, sizeLabel: '18 m', fact: 'Piccard and Walsh reached the floor of the Challenger Deep, the first people ever.' },
     { id: 'vescovo', kind: 'note', name: 'Limiting Factor', when: 'Victor Vescovo · 2019', depth: 10925, fact: 'The first sub built to dive the deepest point again and again.' },
     { id: 'challenger', kind: 'note', name: 'Challenger Deep', depth: 10935, fact: 'The deepest known point on Earth, in the Mariana Trench.' }
   ];
@@ -622,7 +624,7 @@
   }
 
   // ---------- Links from the main view ----------
-  var RECORD_MAP = { 40: 'scuba-limit', 332: 'scuba', 2250: 'whale', 3800: 'titanic', 6500: 'alvin', 8336: 'snail', 10916: 'trieste' };
+  var RECORD_MAP = { 40: 'scuba-limit', 250: 'uboat', 332: 'scuba', 2250: 'whale', 3800: 'titanic', 6500: 'alvin', 8336: 'snail', 10916: 'trieste' };
   function markAt(e) {
     var cv = document.getElementById('extraction'); if (!cv || !window.state || !state.recordMarks) return null;
     var r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
