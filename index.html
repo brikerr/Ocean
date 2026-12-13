@@ -823,7 +823,9 @@
 
   /* DOCKED INSPECTOR: the readout sits beside the chart, tied to the selected band
      by a hairline leader; the hover tooltip shrinks to a one-line label. */
-  .inspector.docked { top: var(--dock-top, 8px); bottom: auto; left: var(--dock-left); right: auto; max-height: calc(100% - 16px); }
+  .inspector.docked { top: var(--dock-top, 8px); bottom: auto; left: var(--dock-left); right: auto; max-height: var(--dock-maxh, calc(100% - 16px)); }
+  .inspector.sheet { top: auto; left: 8px; right: 8px; width: auto; max-height: 55%; }
+  .inspector.sheet.sheet-top { top: var(--sheet-top, 8px); bottom: auto; }
   .insp-leader {
     position: absolute; z-index: 44; height: 1px; pointer-events: none; transform-origin: left center;
     background: linear-gradient(90deg, var(--primary), color-mix(in oklab, var(--primary) 35%, transparent));
@@ -5133,14 +5135,31 @@ tourChapters.forEach(function(ch) {
   }
   function place() {
     var open = box.classList.contains('open');
-    function off() { leader.classList.toggle('on', false); bracket.classList.toggle('on', false); if (box.classList.contains('docked')) box.classList.remove('docked'); }
-    if (!open || mobile.matches || typeof state === 'undefined') { off(); return; }
+    // sheet: no room to dock beside the column (e.g. 768 portrait), so sit along the bottom like on phones
+    function off(sheet) { leader.classList.toggle('on', false); bracket.classList.toggle('on', false); if (box.classList.contains('docked')) box.classList.remove('docked'); if (open && box.classList.contains('sheet') !== !!sheet) box.classList.toggle('sheet', !!sheet); }
+    if (!open || mobile.matches || typeof state === 'undefined') { off(false); return; }
     var g = geo(); if (!g) return;
     var cw = cont.clientWidth, ch = cont.clientHeight, w = box.offsetWidth || 300;
     var left = g.dockX;
     if (left + w > cw - 8) left = cw - 8 - w;
-    if (left < g.ax + 24) { off(); return; }
-    var h = box.offsetHeight, top = Math.max(8, Math.min(ch - h - 8, g.ay - h / 2));
+    if (left < g.ax + 24) {
+      off(true);
+      // keep the selected zone in view: the sheet goes to the top (below the slice's controls) for the lower zones
+      var up = g.ay > ch * 0.5, bar0 = puck3dContainer.querySelector('.slice-bar');
+      var t0 = 8; if (bar0 && bar0.offsetParent) t0 = Math.max(8, bar0.getBoundingClientRect().bottom - cont.getBoundingClientRect().top + 8);
+      box.style.setProperty('--sheet-top', t0 + 'px');
+      if (box.classList.contains('sheet-top') !== up) box.classList.toggle('sheet-top', up);
+      return;
+    }
+    if (box.classList.contains('sheet')) { box.classList.remove('sheet'); w = box.offsetWidth || 300; }
+    // Never cover the slice's own controls ("Separate layers")
+    var minTop = 8, bar = puck3dContainer.querySelector('.slice-bar');
+    if (bar && bar.offsetParent && bar.style.visibility !== 'hidden') {
+      var br = bar.getBoundingClientRect(), cr0 = cont.getBoundingClientRect();
+      if (left < br.right - cr0.left && left + w > br.left - cr0.left) minTop = Math.max(8, br.bottom - cr0.top + 8);
+    }
+    box.style.setProperty('--dock-maxh', (ch - minTop - 8) + 'px');
+    var h = box.offsetHeight, top = Math.max(minTop, Math.min(ch - h - 8, g.ay - h / 2));
     box.style.setProperty('--dock-left', left + 'px'); box.style.setProperty('--dock-top', top + 'px');
     if (!box.classList.contains('docked')) box.classList.add('docked');
     var ly = Math.max(top + 20, Math.min(top + h - 20, g.ay));
