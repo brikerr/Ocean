@@ -4814,35 +4814,37 @@ var tourChapterTitles = ['Descent through the zones', 'The water column', 'The S
 
 var tourChapters = [
   {
-    // Descent: 105s, reuses audio/02-zones.mp3 unchanged. The tour now glides
-    // through the Atlas of the deep and lands on each animal or event as it is named.
+    // Descent: 116s, audio/02-zones.mp3 (re-recorded Dec 2026 with the corrected script).
+    // Times are each sentence's start, from the pauses in the recording; glides begin
+    // about a second early so the atlas lands on each animal or event as it is named.
     id: '02-zones', audio: 'audio/02-zones.mp3', atlas: true,
     caption: 'Descending through the zones: from scuba divers at 40 m, past sperm whales diving beyond 2,000 m, the Titanic at 3,800 m, found in 1985 by the towed sled Argo and first visited by Alvin in 1986, the deepest fish at 8,336 m in the hadal zone, to the Trieste on the floor of the Mariana Trench in 1960.',
     actions: [
       { time: 0, fn: function() { tourAction.atlas(null, 2200); } },
-      // "The epipelagic, or sunlight zone..."
-      { time: 5, fn: function() { tourAction.atlas('turtle', 2600); } },
-      // "Recreational scuba divers can only reach around forty meters"
+      // 3.1s "The epipelagic, or sunlight zone..."
+      { time: 3, fn: function() { tourAction.atlas('turtle', 2600); } },
+      // 10.1s "Recreational scuba divers can only reach around forty meters"
       { time: 10, fn: function() { tourAction.atlas('scuba-limit', 1800); } },
-      // "phytoplankton produce half of all the oxygen you breathe"
-      { time: 15, fn: function() { tourAction.atlas('manta', 2200); } },
-      // "Below two hundred meters, you enter the mesopelagic"
-      { time: 22, fn: function() { tourAction.atlas('one-percent', 2200); } },
-      // "sperm whales dive to hunt giant squid... over two thousand meters"
-      { time: 26, fn: function() { tourAction.atlas('squid', 2400); } },
-      { time: 30, fn: function() { tourAction.atlas('whale', 2400); } },
-      // "Bioluminescence dominates here"
-      { time: 35, fn: function() { tourAction.atlas('jelly', 2200); } },
-      // "the midnight zone, where the Titanic rests... discovered by Alvin"
-      { time: 42, fn: function() { tourAction.atlas('titanic', 4200); } },
-      // "Deeper still, in the abyssopelagic zone"
-      { time: 57, fn: function() { tourAction.atlas('grenadier', 3200); } },
-      // "the deepest fish ever recorded... a snailfish"
-      { time: 63, fn: function() { tourAction.atlas('snail', 3600); } },
-      // "the hadal zone... Piccard and Walsh... Trieste"
-      { time: 80, fn: function() { tourAction.atlas('trieste', 4200); } },
-      // "life, at the deepest point on Earth"
-      { time: 96, fn: function() { tourAction.atlas('challenger', 2400); } }
+      // 17.3s "Yet this thin layer is where phytoplankton produce half of all the oxygen"
+      { time: 17, fn: function() { tourAction.atlas('manta', 2200); } },
+      // 24.1s "Below two hundred meters, you enter the mesopelagic"
+      { time: 24, fn: function() { tourAction.atlas('one-percent', 2200); } },
+      // 30.2s "From here, sperm whales plunge to hunt giant squid, reaching... over two thousand meters"
+      { time: 29.5, fn: function() { tourAction.atlas('squid', 2400); } },
+      { time: 33.5, fn: function() { tourAction.atlas('whale', 2400); } },
+      // 39.1s "Bioluminescence dominates here"
+      { time: 38.5, fn: function() { tourAction.atlas('jelly', 2200); } },
+      // 45.9s "At one thousand meters, total darkness begins" (the jelly already sits below it)
+      // 50.0s "The bathypelagic is the midnight zone, where the Titanic rests"; 57.3s "found in 1985 by Argo... Alvin"
+      { time: 49.5, fn: function() { tourAction.atlas('titanic', 4000); } },
+      // 67.6s "Deeper still, in the abyssopelagic zone"
+      { time: 67, fn: function() { tourAction.atlas('grenadier', 3200); } },
+      // 74.3s "the hadal zone: ocean trenches"; 81.6s "the deepest fish ever recorded, a snailfish"
+      { time: 74, fn: function() { tourAction.atlas('snail', 7000); } },
+      // 93.6s "Jacques Piccard and Don Walsh... aboard the bathyscaphe Trieste"
+      { time: 93, fn: function() { tourAction.atlas('trieste', 4200); } },
+      // 108.5s "...but either way: life, at the deepest point on Earth"
+      { time: 108.5, fn: function() { tourAction.atlas('challenger', 3000); } }
     ]
   },
   {
