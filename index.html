@@ -3663,7 +3663,7 @@ function updateOverlay3D() {
     var yTop = i < 5 ? yAtFrac(f, zi) : yAtFrac(1, 4);
     v.set(best.l[0] * SLICE_W / 2 + off.x, yTop, best.l[1] * SLICE_D / 2 + off.z);
     var p = toScreen(v, w, h);
-    placeTick(el, p.x - 6, p.y - 6, i === 0 ? 'Surface' : fmtM(zt.d[i]));
+    placeTick(el, p.x - 6, p.y - 6, i === 0 ? 'Surface' : fmtM(Math.min(zt.d[i], 10935)));
     var lit = hp > 0 && (i === hp - 1 || i === hp);
     el.style.opacity = small ? 0 : (hp > 0 ? (lit ? 1 : dimO) : 0.8);
   }
@@ -4254,7 +4254,7 @@ function updateFallbackOverlay(g) {
   function yF(f) { return g.topY + f * g.totalH; }
   for (var i = 0; i < 6; i++) {
     var el = F.ticks[i], y = yF(zt.f[i]);
-    placeTick(el, lx - 6, y - 6, i === 0 ? 'Surface' : fmtM(zt.d[i]));
+    placeTick(el, lx - 6, y - 6, i === 0 ? 'Surface' : fmtM(Math.min(zt.d[i], 10935)));
     var lit = hp > 0 && (i === hp - 1 || i === hp);
     el.style.opacity = small ? 0 : (hp > 0 ? (lit ? 1 : dimO) : 0.8);
   }
@@ -5175,7 +5175,7 @@ function tourTick() {
     var charsToReveal = Math.min(Math.floor((currentTime / charWindow) * tour.charEls.length), tour.charEls.length);
     for (var ci = 0; ci < charsToReveal; ci++) tour.charEls[ci].classList.add('revealed');
   }
-  if (tour.orbiting) {
+  if (tour.orbiting && !reduceMotion3D.matches) {
     orbitTheta = tour.orbitStart + Math.sin(currentTime * 0.25) * 0.6;
     orbitPhi = 1.1 + Math.sin(currentTime * 0.15) * 0.12;
     puck3dContainer.style.opacity = '0.85';

@@ -388,7 +388,7 @@
     var r = document.getElementById('labReadout');
     if (!r) return;
     if (!s) {
-      r.innerHTML = '<span class="lab-hint">Hover to read any depth &middot; click to pin &middot; click a faint line to switch conditions</span>';
+      r.innerHTML = '<span class="lab-hint">' + (matchMedia('(hover: none)').matches ? 'Touch to read any depth &middot; tap to pin &middot; tap a faint line to switch conditions' : 'Hover to read any depth &middot; click to pin &middot; click a faint line to switch conditions') + '</span>';
       return;
     }
     r.innerHTML = (pinned ? '<span class="lab-pin">Pinned</span>' : '') + '<span><b>' + fmtDepth(s.z) + '</b></span>' +
@@ -504,7 +504,7 @@
     function idle() {
       if (MIG_PIN.h != null) { place(MIG_PIN.h, null); return; }
       scrub.style.display = 'none';
-      tip.innerHTML = '<span class="lab-hint">Hover to scrub through the day &middot; click or drag to pin a time</span>';
+      tip.innerHTML = '<span class="lab-hint">' + (matchMedia('(hover: none)').matches ? 'Drag to scrub through the day &middot; tap to pin a time' : 'Hover to scrub through the day &middot; click or drag to pin a time') + '</span>';
     }
     var dragging = false;
     function at(e) {
@@ -678,6 +678,10 @@
         return '<div><dt>' + row[0] + '</dt><dd>' + row[1] + (row[2] ? '<span class="insp-sparkwrap" aria-hidden="true">' + row[2] + '</span>' : '') + '</dd></div>';
       }).join('') + '</dl>' +
       '<ul class="insp-items">' + info.items.slice(0, 3).map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' +
+      '<div class="insp-links"><a href="#lab" class="insp-link">Full profiles in the lab <span class="material-symbols-outlined" aria-hidden="true">south</span></a>' +
+      '<a href="#atlas" class="insp-link" data-atlas-depth="' + Math.round(st.a + (st.b - st.a) * 0.25) + '">Who lives here <span class="material-symbols-outlined" aria-hidden="true">north</span></a></div>';
+    box.classList.add('open'); box.inert = false;
+    box.setAttribute('aria-labelledby', 'inspTitle');
     document.body.classList.add('inspector-open');
     box.querySelector('.insp-close').addEventListener('click', closeInspector);
     // Announce only the zone title, and only when it changes (not on every redraw)
