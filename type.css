@@ -262,3 +262,17 @@ html.over-inst .chrome-band { -webkit-backdrop-filter: none; backdrop-filter: no
 body.tour-active .info-blurb { display: none !important; }
 body.tour-active .tour-btn-fixed { opacity: 1 !important; pointer-events: auto !important; }
 body.tour-active .tour-btn-fixed::after { content: 'Stop tour'; }
+
+/* End of the atlas: stacked and centred; the way on is a quiet cue like the hero's Descend */
+.at-floor { height: 260px; }
+.at-floorbtns { flex-direction: column; align-items: center; gap: var(--s3); }
+.at-tocol { display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; }
+.at-tocol span { font-family: var(--font-mono); font-size: var(--t-label); letter-spacing: 0.22em; text-transform: uppercase; color: var(--d-text); }
+.at-tocol i { width: 1px; height: 36px; background: linear-gradient(var(--d-text), transparent); animation: cue 2.4s ease-in-out infinite; transform-origin: top; }
+.at-tocol:hover span { text-decoration: underline; text-underline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { .at-tocol i { animation: none; } }
+/* One continuous flow from the trench floor into the instruments: no rule between them, the cue's line runs on down */
+.instruments { border-top: 0 !important; }
+.at-tocol i { height: 120px; animation-duration: 3s; }
+.instruments { background-image: linear-gradient(#040a11, rgba(4, 10, 17, 0) 260px); }
+.at-tocol i { width: 1px; background: linear-gradient(rgba(220, 235, 245, 0.9), rgba(220, 235, 245, 0)); }

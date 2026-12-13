@@ -176,7 +176,7 @@
     LANDMARKS.forEach(function (l, i) {
       html += '<div class="at-lm" data-i="' + i + '"><div class="at-lmbar"></div><div class="at-lmlabel"><b>' + l.name + '</b>' + fmtM(l.depth) + (l.verb ? ' ' + l.verb : '') + (l.note ? '<i>' + l.note + '</i>' : '') + '</div></div>';
     });
-    html += '<div class="at-floor"><span>Challenger Deep · 10,935 m · about 1,100 atm</span><div class="at-floorbtns"><button class="at-btn at-surface" type="button"><span class="material-symbols-outlined">north</span>Back to the surface</button><a class="at-btn primary at-tocol" href="#instruments"><span class="material-symbols-outlined">view_in_ar</span>Explore the water column in 3D</a></div></div>';
+    html += '<div class="at-floor"><span>Challenger Deep · 10,935 m · about 1,100 atm</span><div class="at-floorbtns"><button class="at-btn at-surface" type="button"><span class="material-symbols-outlined">north</span>Back to the surface</button><a class="at-tocol" href="#instruments"><span>Explore the water column in 3D</span><i></i></a></div></div>';
     track.insertAdjacentHTML('beforeend', html);
     leaders = document.createElementNS(NS, 'svg'); leaders.setAttribute('class', 'at-leaders'); track.insertBefore(leaders, track.firstChild);
     items = [].slice.call(track.querySelectorAll('.at-item')).map(function (el, i) { return { el: el, e: E[i] }; });
