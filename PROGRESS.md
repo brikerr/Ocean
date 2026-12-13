@@ -1,3 +1,5 @@
+> **Historical.** These are the original build notes from the first version of the project (a single-file column visualization with palettes, a theme toggle and a three-chapter tour). None of it describes the current site. See `README.md` for how the page works now.
+
 # Deep Ocean — Implementation Progress
 
 ## Status: BUILT — ready for testing and refinement
