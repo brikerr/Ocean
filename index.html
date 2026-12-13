@@ -3563,7 +3563,8 @@ function updateOverlay3D() {
     var x = Math.min(q.x + 6, w - o.wd - 2);
     o.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + (y - 9).toFixed(1) + 'px)';
     o.el.style.setProperty('--dy', (q.y - y).toFixed(1) + 'px');
-    var lit = hp > 0 && zi + 1 === hp;
+    // Lit when the marker belongs to the focused zone (boundaries included) or its label sits over that band
+    var lit = hp > 0 && ((r.depth >= zt.d[hp - 1] && r.depth <= zt.d[hp]) || (S3.anchors && S3.anchors[hp - 1] && y >= Math.min(S3.anchors[hp - 1].y0, S3.anchors[hp - 1].y1) - 4 && y <= Math.max(S3.anchors[hp - 1].y0, S3.anchors[hp - 1].y1) + 4));
     o.el.style.opacity = hp > 0 ? (lit ? 1 : 0.3) : (o.feat ? 0.7 : 0.95);
     o.el.style.pointerEvents = o.feat ? 'none' : 'auto';
   });
@@ -3992,7 +3993,7 @@ function updateFallbackOverlay(g) {
     var y = Math.max(qy, lastY + 22); lastY = y;
     o.el.style.transform = 'translate(' + (rxE + 8).toFixed(1) + 'px,' + (y - 9).toFixed(1) + 'px)';
     o.el.style.setProperty('--dy', (qy - y).toFixed(1) + 'px');
-    var lit = hp > 0 && zi + 1 === hp;
+    var lit = hp > 0 && ((r.depth >= zt.d[hp - 1] && r.depth <= zt.d[hp]) || (y >= yF(zt.f[hp - 1]) - 4 && y <= yF(zt.f[hp]) + 4));
     o.el.style.opacity = hp > 0 ? (lit ? 1 : 0.3) : (o.feat ? 0.7 : 0.95);
     o.el.style.pointerEvents = o.feat ? 'none' : 'auto';
   });
