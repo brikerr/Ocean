@@ -217,13 +217,19 @@
           class: zi % 2 ? 'lab-band alt' : 'lab-band' }, gp);
       }
       // grid + ticks
-      var ticks = p.log ? [-10, -6, -2, 2] : niceTicks(lo, hi, cellW < 110 ? 2 : 3);
+      var ticks = p.log ? [-8, -4, 0, 2] : niceTicks(lo, hi, cellW < 110 ? 2 : 3);
+      // Drop a tick whose label would come within 12 px of the one before it
+      var lastR = -Infinity;
       ticks.forEach(function (t) {
         var x = p.log ? x0 + (t - lo) / (hi - lo) * cellW : xs(t);
         if (x < x0 - 0.5 || x > x0 + cellW + 0.5) return;
+        var label = p.log ? (t >= 0 ? Math.pow(10, t) + '' : '10' + String(t).replace('-', '⁻').replace(/\d/g, function (d) { return '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]; })) : fmtNum(t, Math.abs(t) < 10 && t % 1 ? 1 : (p.key === 'S' && t % 1 ? 1 : 0));
+        var anchor = x - x0 < 12 ? 'start' : x0 + cellW - x < 12 ? 'end' : 'middle', w = label.length * 5.6;
+        var l = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
+        if (l < lastR + 12) return;
+        lastR = l + w;
         el('line', { x1: x, x2: x, y1: py0, y2: py1, class: 'lab-grid' }, gp);
-        txt(p.log ? (t >= 0 ? Math.pow(10, t) + '' : '10' + String(t).replace('-', '⁻').replace(/\d/g, function (d) { return '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]; })) : fmtNum(t, Math.abs(t) < 10 && t % 1 ? 1 : (p.key === 'S' && t % 1 ? 1 : 0)),
-          { x: x, y: py1 + 15, class: 'lab-tick', 'text-anchor': x - x0 < 12 ? 'start' : x0 + cellW - x < 12 ? 'end' : 'middle' }, gp);
+        txt(label, { x: x, y: py1 + 15, class: 'lab-tick', 'text-anchor': anchor }, gp);
       });
       el('line', { x1: x0, x2: x0 + cellW, y1: py1, y2: py1, class: 'lab-axis' }, gp);
       // header
@@ -244,8 +250,10 @@
         var d = cur[f.i], fx = xs(d[p.key]), fy = ys(d.z);
         el('circle', { cx: fx, cy: fy, r: 3.5, class: 'lab-feat' }, gp);
         var right = fx < x0 + cellW * 0.55;
-        txt(f.label, { x: right ? fx + 7 : fx - 7, y: fy - 5, class: 'lab-flabel', 'text-anchor': right ? 'start' : 'end' }, gp);
-        txt(fmtDepth(d.z), { x: right ? fx + 7 : fx - 7, y: fy + 8, class: 'lab-fdepth', 'text-anchor': right ? 'start' : 'end' }, gp);
+        txt(f.label, { x: right ? fx + 10 : fx - 10, y: fy - 5, class: 'lab-flabel', 'text-anchor': right ? 'start' : 'end' }, gp);
+        // Label the depth from the finer search the column uses, so both read the same figure
+        var fd = featureDepths(mode).filter(function (x) { return x.label === f.label && x.key === f.key; })[0];
+        txt(fmtDepth(fd ? fd.depth : d.z), { x: right ? fx + 10 : fx - 10, y: fy + 9, class: 'lab-fdepth', 'text-anchor': right ? 'start' : 'end' }, gp);
       });
 
       // depth labels on the first panel of each row
@@ -454,7 +462,7 @@
     for (var k = 0; k <= 96; k++) { var hh = k / 96 * 24; d += (k ? 'L' : 'M') + (padL + hh / 24 * pw).toFixed(1) + ',' + (padT + migDepth(mode, hh) / zMax * ph).toFixed(1); }
     el('path', { d: d, class: 'lab-dsl' }, svg);
     var mid = padT + migDepth(mode, 12) / zMax * ph;
-    txt('Deep scattering layer', { x: padL + pw / 2, y: mid - 16, class: 'lab-flabel', 'text-anchor': 'middle' }, svg);
+    var dslLabel = txt('Deep scattering layer', { x: padL + pw / 2, y: mid - 16, class: 'lab-flabel', 'text-anchor': 'middle' }, svg);
 
     // "now" marker synced to the column's day/night cycle
     var now = el('line', { y1: padT, y2: padT + ph, class: 'lab-now', style: 'display:none' }, svg);
@@ -472,6 +480,7 @@
     var sLine = el('line', { y1: padT, y2: padT + ph, class: 'lab-scrub' }, scrub);
     var sKnob = el('circle', { r: 5, class: 'lab-scrubknob' }, scrub);
     var sLab = el('text', { class: 'lab-val', 'text-anchor': 'middle' }, scrub);
+    svg.appendChild(dslLabel); // above the time cursor and scrubber, which pass behind its halo
     var hit = el('rect', { x: padL, y: padT, width: pw, height: ph, fill: 'transparent', style: 'cursor:ew-resize' }, svg);
     function hhmm(h) { var hh = Math.floor(h), mm = Math.floor((h - hh) * 60); return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm; }
     function place(h, z) {
@@ -515,7 +524,7 @@
   // T–S DIAGRAM
   // ============================================================
   var WATER_MASSES = [
-    { name: 'Tropical surface', S: 35.3, T: 26, side: -1 },
+    { name: 'Tropical surface', S: 35.3, T: 26, side: -1, dy: -15 },
     { name: 'Antarctic Intermediate', S: 34.3, T: 4.5, side: -1 },
     { name: 'North Atlantic Deep', S: 34.95, T: 2.8, side: 1 },
     { name: 'Antarctic Bottom', S: 34.66, T: -0.3, side: 1 },
@@ -553,14 +562,16 @@
       txt(s.toFixed(1), { x: xs(s), y: H - 12, class: 'lab-tick', 'text-anchor': 'middle' }, svg);
     });
     txt('Salinity (psu)', { x: padL + pw, y: H - 1, class: 'lab-punit', 'text-anchor': 'end' }, svg);
+    txt('Temperature (°C)', { x: padL + 4, y: padT + 4, class: 'lab-punit', 'text-anchor': 'start' }, svg);
     [0, 10, 20].forEach(function (t) {
       txt(t + '°', { x: padL - 6, y: ys(t) + 3, class: 'lab-tick', 'text-anchor': 'end' }, svg);
     });
     el('line', { x1: padL, x2: padL + pw, y1: padT + ph, y2: padT + ph, class: 'lab-axis' }, svg);
     // water masses
+    var wmLabels = [];
     WATER_MASSES.forEach(function (wm) {
       el('circle', { cx: xs(wm.S), cy: ys(wm.T), r: 10, class: 'lab-wm' }, svg);
-      txt(wm.name, { x: xs(wm.S) + wm.side * 14, y: ys(wm.T) + 3.5, class: 'lab-wmlabel', 'text-anchor': wm.side > 0 ? 'start' : 'end' }, svg);
+      wmLabels.push(txt(wm.name, { x: xs(wm.S) + wm.side * 14, y: ys(wm.T) + 3.5 + (wm.dy || 0), class: 'lab-wmlabel', 'text-anchor': wm.side > 0 ? 'start' : 'end' }, svg));
     });
     // ghost + current curves
     MODES.forEach(function (m) {
@@ -571,6 +582,7 @@
     var cur = profileSamples(mode, zd);
     var curD = cur.map(function (p, i) { return (i ? 'L' : 'M') + xs(p.S).toFixed(1) + ',' + ys(p.T).toFixed(1); }).join('');
     el('path', { d: curD, class: 'lab-line draw', pathLength: 1 }, svg);
+    wmLabels.forEach(function (n) { svg.appendChild(n); }); // names sit above the curves, on a halo
     // linked marker: follows the profile crosshair, and hovering the curve drives it
     var mk = el('circle', { r: 5.5, class: 'lab-tsmark', style: 'display:none' }, svg);
     var mkLabel = el('text', { class: 'lab-val', style: 'display:none' }, svg);

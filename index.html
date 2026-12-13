@@ -574,7 +574,7 @@
   .lab-now { stroke: var(--secondary); stroke-width: 2; }
   .lab-iso { fill: none; stroke: var(--border-hover); stroke-width: 1; stroke-dasharray: 4 4; }
   .lab-wm { fill: color-mix(in srgb, var(--text) 5%, transparent); stroke: var(--border-hover); stroke-width: 1; }
-  .lab-wmlabel { font-family: var(--font-body); font-size: 10.5px; fill: var(--text-secondary); }
+  .lab-wmlabel { font-family: var(--font-body); font-size: 10.5px; fill: var(--text-secondary); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
 
   .lab-notes { margin-top: 28px; max-width: 760px; font-size: 12px; line-height: 1.6; color: var(--text-muted); }
   .lab-notes b { color: var(--text-secondary); font-weight: 550; }
@@ -988,7 +988,7 @@
 <section class="lab" id="lab">
   <header class="lab-head">
     <div class="eyebrow">The lab &middot; <span id="labModeName">Tropical</span> conditions</div>
-    <h2>Inside the water column</h2>
+    <h2>Six ways to measure the sea</h2>
     <p class="lab-lede">The same five zones, measured six ways. Each curve is a representative profile for the conditions you pick above; the faint lines show the other three conditions for comparison. Dots mark the features oceanographers look for first.</p>
   </header>
 
