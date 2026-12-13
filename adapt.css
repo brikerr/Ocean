@@ -133,8 +133,9 @@ html, body { overflow-x: clip; }
 
 /* ---------- Landscape phones: short screens ---------- */
 @media (max-height: 500px) and (orientation: landscape) {
-  .at-hudwrap { top: 60px; }
+  .at-hudwrap { top: 68px; }
   .at-hud { flex-wrap: nowrap; padding: 6px 10px; gap: 12px; }
+  .at-hd.light { display: none; }
   .at-hbtns { width: auto; margin-left: auto; }
   .at-hbtns .at-btn { flex: none; }
   .at-hd .k { display: none; }
