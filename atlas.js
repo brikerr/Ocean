@@ -268,7 +268,7 @@
       it.el.classList.toggle('at-left', it.side === 'l');
       maxB = Math.max(maxB, it.top + it.h);
     });
-    track.style.height = Math.max(H, maxB + 80) + 'px';
+    trackH = Math.max(H, maxB + 80); track.style.height = trackH + 'px';
     // Leaders + record bars
     var d = '', dots = '', rd = '';
     items.forEach(function (it) {
@@ -296,8 +296,11 @@
   }
 
   // ---------- Colour pass: water gradient + ink per element ----------
+  var glowRGB = null;
   function paint() {
     buildStops();
+    // the sparks' glow colour: read once per paint, not every frame
+    glowRGB = hex(getComputedStyle(sec).getPropertyValue('--a-glow-dark').trim() || '#78f0c8');
     var g = [];
     for (var z = 0; z <= FLOOR; z += (z < 1000 ? 100 : 500)) g.push(rgbStr(colorAt(z)) + ' ' + yOf(z).toFixed(0) + 'px');
     track.parentNode.style.background = 'linear-gradient(to bottom,' + g.join(',') + ')';
@@ -324,6 +327,7 @@
   function depthAt(clientY) { return depthAtPageY(clientY + scrollY); }
 
   var hudEls = {};
+  var startBand = function () {}; // set by wireHud: (re)starts the title's light band
   var lastHud = '';
   // The gauge's numbers roll toward the depth you've scrolled to rather than jumping.
   var heroSecEl = document.getElementById('surface');
@@ -344,45 +348,55 @@
     renderHudNums(hudShown);
     if (hudShown !== hudTarget) hudRaf = requestAnimationFrame(tickHud); else { hudRaf = 0; hudT = 0; }
   }
-  function fadeCards() {
-    zrEls.forEach(function (el, i) {
-      var next = zoneEls[i + 1];
-      var nt = next ? next.getBoundingClientRect().top : Infinity;
-      var f = Math.max(0, Math.min(1, (nt - innerHeight * 0.35) / (innerHeight * 0.3)));
-      el.style.setProperty('--zf', f.toFixed(3));
-    });
-  }
+  // --water / --chrome-ink sit on <html>, so every write restyles the whole page:
+  // only write when the value actually changes.
+  var rootVars = {};
+  function setRootVar(k, v) { if (rootVars[k] !== v) { rootVars[k] = v; document.documentElement.style.setProperty(k, v); } }
+  // All geometry is read first, then everything is written, so one call costs
+  // at most one layout (it used to interleave reads and writes several times).
   function updateHud(force) {
     if (!hud) return;
-    var r = track.getBoundingClientRect();
+    // ---- reads ----
+    var r = track.getBoundingClientRect(); trackPageTop = r.top + scrollY;
+    var dAt = function (y) { return unfrac(Math.max(0, Math.min(1, (y - r.top) / H))); }; // == depthAt(y), without re-reading the track
     var cy = innerHeight * 0.5;
-    var z = r.top > cy ? 0 : depthAt(cy);
+    var z = r.top > cy ? 0 : dAt(cy);
     var key = Math.round(z) + '|' + (window.state ? state.activeMode : '');
     var sr = sec.getBoundingClientRect();
+    var heroB = heroSecEl ? heroSecEl.getBoundingClientRect().bottom : 0, inHero = heroB > 68;
+    var fades = zrEls.map(function (el, i) {
+      var next = zoneEls[i + 1];
+      var nt = next ? next.getBoundingClientRect().top : Infinity;
+      return Math.max(0, Math.min(1, (nt - innerHeight * 0.35) / (innerHeight * 0.3))).toFixed(3);
+    });
+    // Zone labels are sticky: measure the ones near the screen now, ink them below.
+    var labs = [];
+    zoneEls.forEach(function (zb) {
+      var lab = zb.firstElementChild; if (!lab) return;
+      var lr = lab.getBoundingClientRect(); if (lr.bottom < -50 || lr.top > innerHeight + 50) return;
+      labs.push({ zb: zb, lr: lr, zr: zb.getBoundingClientRect() });
+    });
+    // ---- writes ----
     var deepNow = isDarkAt(z), inWater = sr.top < 70 && sr.bottom > 68;
     hud.classList.toggle('gone', sr.bottom < 260);
     var root = document.documentElement;
-    var heroB = heroSecEl ? heroSecEl.getBoundingClientRect().bottom : 0, inHero = heroB > 68;
     root.classList.toggle('chrome-water', inWater || inHero);
     root.classList.toggle('chrome-deep', inWater && !inHero && deepNow);
-    if (inHero && !inWater) { root.style.setProperty('--water', '#f1f6fa'); root.style.setProperty('--chrome-ink', '#0a1a2a'); }
-    fadeCards();
+    if (inHero && !inWater) { setRootVar('--water', '#f1f6fa'); setRootVar('--chrome-ink', '#0a1a2a'); }
+    zrEls.forEach(function (el, i) { el.style.setProperty('--zf', fades[i]); });
     if (!force && key === lastHud) return; lastHud = key;
     hudTarget = z; hudEls.zone.textContent = zoneOf(z).nick;
     if (reduce.matches || force) { hudShown = z; renderHudNums(z); } else if (!hudRaf) hudRaf = requestAnimationFrame(tickHud);
     hudEls.bar.style.transform = 'scaleX(' + frac(z) + ')';
     applyInks(hud, inksFor(Math.max(0, z - 25), z + 25));
-    root.style.setProperty('--water', rgbStr(colorAt(z)));
-    var zt = Math.max(0, depthAt(34)); root.style.setProperty('--chrome-ink', inksFor(Math.max(0, zt - 30), zt + 30).text);
+    setRootVar('--water', rgbStr(colorAt(z)));
+    var zt = Math.max(0, dAt(34)); setRootVar('--chrome-ink', inksFor(Math.max(0, zt - 30), zt + 30).text);
     moveMini(z);
-    // Zone labels are sticky, so ink each one for the water it is over right now.
-    zoneEls.forEach(function (zb) {
-      var lab = zb.firstElementChild; if (!lab) return;
-      var lr = lab.getBoundingClientRect(); if (lr.bottom < -50 || lr.top > innerHeight + 50) return;
+    labs.forEach(function (o) {
+      var zb = o.zb, lr = o.lr, zr = o.zr;
       // The outgoing label fades as the next zone's label slides up to replace it.
-      var zr = zb.getBoundingClientRect();
       zb.style.setProperty('--zf', Math.max(0, Math.min(1, (zr.bottom - lr.bottom - 24) / 180)).toFixed(3));
-      var za = depthAt(lr.top), zbm = depthAt(lr.bottom);
+      var za = dAt(lr.top), zbm = dAt(lr.bottom);
       if (zb.__inkZ != null && Math.abs(za - zb.__inkZ) < 6) return;
       zb.__inkZ = za; applyInks(zb, inksFor(za, Math.max(za, zbm)));
     });
@@ -504,7 +518,8 @@
 
   // ---------- Sparks (bioluminescence stirred by the pointer) and marine snow ----------
   var sparks = [], snow = [], visible = false, dpr = 1;
-  function sizeCanvas() { dpr = Math.min(2, devicePixelRatio || 1); canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; canvas.style.width = innerWidth + 'px'; canvas.style.height = innerHeight + 'px'; }
+  var vw = 0, vh = 0;
+  function sizeCanvas() { vw = innerWidth; vh = innerHeight; dpr = Math.min(2, devicePixelRatio || 1); canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; canvas.style.width = innerWidth + 'px'; canvas.style.height = innerHeight + 'px'; }
   function spawn(x, y, n) {
     if (reduce.matches) return;
     for (var i = 0; i < n; i++) sparks.push({ x: x + (Math.random() - 0.5) * 28, y: y + (Math.random() - 0.5) * 28, life: 1, max: 0.8 + Math.random() * 1.4, r: 0.8 + Math.random() * 1.6, vy: -4 - Math.random() * 6, vx: (Math.random() - 0.5) * 6, t: 0 });
@@ -512,21 +527,29 @@
   }
   function initSnow() { snow = []; for (var i = 0; i < 70; i++) snow.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 0.4 + Math.random() * 1.1, v: 6 + Math.random() * 12, w: Math.random() * 6.28 }); }
   var lastT = 0;
+  // One loop for the HUD and the sparks/snow. It runs while the atlas track is on
+  // screen (snow drifts) or when a scroll has marked the HUD dirty, and otherwise
+  // stops; scrolls, the track's IntersectionObserver and tab visibility restart it.
+  var frameRaf = 0, hudDirty = false;
+  var trackPageTop = 0, trackH = 0; // refreshed by every updateHud (scroll, layout, resize), so frame() reads no layout
+  function kickFrame() { if (!frameRaf && !document.hidden) frameRaf = requestAnimationFrame(frame); }
   function frame(t) {
-    requestAnimationFrame(frame);
+    frameRaf = 0;
+    if (hudDirty) { hudDirty = false; depthTheme(); updateHud(false); }
     if (!visible || reduce.matches) { if (ctx && lastT) { ctx.clearRect(0, 0, canvas.width, canvas.height); lastT = 0; } return; }
+    kickFrame();
     var dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0.016; lastT = t;
+    // innerWidth/innerHeight can force a layout in Chrome; use the sizes cached by sizeCanvas
+    var tTop = trackPageTop - scrollY, tr = { top: tTop, bottom: tTop + trackH };
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
-    var tr = track.getBoundingClientRect();
-    var glowc = getComputedStyle(sec).getPropertyValue('--a-glow-dark').trim() || '#78f0c8';
-    var gc = hex(glowc);
+    ctx.clearRect(0, 0, vw, vh);
+    var gc = glowRGB || [120, 240, 200];
     // marine snow: only visible where the water is dark
     snow.forEach(function (s) {
       s.y += s.v * dt; s.w += dt * 0.6; s.x += Math.sin(s.w) * 4 * dt;
-      if (s.y > innerHeight) { s.y = -4; s.x = Math.random() * innerWidth; }
+      if (s.y > vh) { s.y = -4; s.x = Math.random() * vw; }
       if (s.y < tr.top || s.y > tr.bottom) return;
-      var z = depthAt(s.y); if (z < 300) return;
+      var z = unfrac(Math.max(0, Math.min(1, (s.y - tTop) / H))); if (z < 300) return; // == depthAt(s.y)
       var a = Math.min(1, (z - 300) / 700) * 0.35;
       ctx.fillStyle = 'rgba(215,230,240,' + a + ')';
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
@@ -544,7 +567,6 @@
       grd.addColorStop(1, 'rgba(' + gc.join(',') + ',0)');
       ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(s.x, s.y, rr, 0, 6.283); ctx.fill();
     }
-    updateHud(false);
   }
   var lastMove = 0, lastPt = null;
   function onMove(e) {
@@ -583,7 +605,7 @@
     });
     var zio = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting && !en.target.classList.contains('seen')) { en.target.classList.add('seen'); rollCard(en.target); } }); }, { rootMargin: '0px 0px -12% 0px' });
     zrEls.forEach(function (el) { zio.observe(el); });
-    new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (canvas) canvas.style.display = visible ? '' : 'none'; if (!visible) stopDive(); }, { rootMargin: '0px' }).observe(track);
+    new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (canvas) canvas.style.display = visible ? '' : 'none'; if (!visible) stopDive(); kickFrame(); }, { rootMargin: '0px' }).observe(track);
   }
 
   // ---------- Links from the main view ----------
@@ -631,27 +653,31 @@
     }
     var hw = document.querySelector('.ht-words');
     if (hw && !hw.querySelector('.ht-ch')) hw.innerHTML = hw.textContent.split('').map(function (ch, i) { return '<span class="ht-ch" style="--i:' + i + '">' + ch + '</span>'; }).join('');
+    var titleW = 0; // cached by measureTitle so bandTick never reads layout
     function measureTitle() {
       if (!hw) return;
-      var r = hw.getBoundingClientRect(); hw.style.setProperty('--tw', Math.round(r.width) + 'px');
+      var r = hw.getBoundingClientRect(); titleW = r.width; hw.style.setProperty('--tw', Math.round(r.width) + 'px');
       [].forEach.call(hw.querySelectorAll('.ht-ch'), function (c) { c.style.setProperty('--x', (c.getBoundingClientRect().left - r.left).toFixed(1) + 'px'); });
     }
     measureTitle(); addEventListener('resize', measureTitle);
     // Drift the light band across the title: 6.5 s across, then 4.5 s of rest
-    var bandT0 = performance.now();
+    // Runs only while the hero is on screen; the hero's observer restarts it.
+    var bandT0 = performance.now(), bandRaf = 0;
     function bandTick(t) {
-      if (hw && !heroSec.classList.contains('paused') && !reduce.matches) {
-        var p = ((t - bandT0) % 11000) / 6500, tw = hw.getBoundingClientRect().width;
-        var e = p >= 1 ? 1 : (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
-        hw.style.setProperty('--band', (-180 + e * (tw + 360)).toFixed(1) + 'px');
-      }
-      requestAnimationFrame(bandTick);
+      bandRaf = 0;
+      if (!hw || !heroSec || heroSec.classList.contains('paused') || reduce.matches || document.hidden) return;
+      var p = ((t - bandT0) % 11000) / 6500, tw = titleW;
+      var e = p >= 1 ? 1 : (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
+      hw.style.setProperty('--band', (-180 + e * (tw + 360)).toFixed(1) + 'px');
+      bandRaf = requestAnimationFrame(bandTick);
     }
-    requestAnimationFrame(bandTick);
+    startBand = function () { if (!bandRaf) bandRaf = requestAnimationFrame(bandTick); };
+    startBand();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureTitle);
     if (heroSec) new IntersectionObserver(function (es) {
       var on = es[0].isIntersecting && !reduce.matches;
       heroSec.classList.toggle('paused', !on);
+      if (on) startBand();
       if (hf && hf.pauseAnimations) { if (on) hf.unpauseAnimations(); else hf.pauseAnimations(); }
     }).observe(heroSec);
     var hd = document.getElementById('heroDive'); if (hd) hd.addEventListener('click', function () { if (!dive.on) startDive(); });
@@ -682,16 +708,24 @@
     layout();
     addEventListener('resize', function () { clearTimeout(init.t); init.t = setTimeout(function () { sizeCanvas(); layout(); }, 120); });
     addEventListener('pointermove', onMove, { passive: true });
-    addEventListener('scroll', function () { updateHud(false); depthTheme(); }, { passive: true });
+    addEventListener('scroll', function () { hudDirty = true; kickFrame(); }, { passive: true });
     depthTheme();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
     var key = '';
     var modeKey = '';
-    setInterval(function () {
+    function poll() {
       var k = window.state ? state.isDark + '|' + state.palette : ''; if (k !== key) { var first = !key; key = k; if (!first) paint(); }
       var m = window.state ? state.activeMode : ''; if (m !== modeKey) { var f2 = !modeKey; modeKey = m; fillReadouts(); if (!f2) layout(); }
-    }, 400);
-    requestAnimationFrame(frame);
+    }
+    var pollT = setInterval(poll, 400);
+    // A hidden tab stops the poll and the loops; coming back catches up at once.
+    document.addEventListener('visibilitychange', function () {
+      clearInterval(pollT); pollT = 0;
+      if (document.hidden) return;
+      poll(); pollT = setInterval(poll, 400);
+      hudDirty = true; kickFrame(); startBand();
+    });
+    kickFrame();
     if (/^#atlas-/.test(location.hash)) setTimeout(function () { goTo(location.hash.slice(7)); }, 600);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
