@@ -348,3 +348,16 @@ body.slice-only .viz { min-height: min(84vh, 900px); }
 .gl-notice { display: flex; align-items: baseline; gap: 14px; margin: 0 0 16px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.04em; color: var(--text-muted); }
 .gl-notice button { font: inherit; color: var(--text-secondary); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-hover); }
 .gl-notice button:hover { color: var(--text); }
+
+/* 3D slice labels, on the type scale */
+.s3-zone { position: absolute; left: 0; top: 0; white-space: nowrap; font: inherit; background: none; border: 0; padding: 4px 0; cursor: pointer; pointer-events: auto; gap: 3px; text-transform: none; }
+.s3-zone span { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; }
+.s3-zone b { font-size: 24px; line-height: 1; }
+.s3-zone:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.s3-tick.minor { font-size: 9px; color: var(--text-muted); }
+.s3-rec b { font-size: 12.5px; }
+.s3-rec span { font-size: 10.5px; }
+.s3-feat b { font-weight: 400; font-style: italic; font-family: var(--font-display); font-size: 14px; color: var(--text-secondary); }
+.s3-feat i { background: none; border-top: 1px dashed var(--text-muted); height: 0; }
+.s3-feat i::before { display: none; }
+.s3-feat.k-L b { color: #e8c77a; } .s3-feat.k-T b { color: #f0a07a; } .s3-feat.k-C b { color: #e9c46a; } .s3-feat.k-O b { color: #9fd0e6; }

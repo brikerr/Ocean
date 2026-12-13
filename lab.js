@@ -708,5 +708,13 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.oceanLab = { sample: sample, openInspector: openInspector, closeInspector: closeInspector };
+  // Feature depths (thermocline, light limits, SOFAR...) for the 3D slice's labels
+  var featCache = {};
+  function featureDepths(mode) {
+    if (featCache[mode]) return featCache[mode];
+    var s = [];
+    for (var z = 0; z <= 3000; z += (z < 400 ? 2 : 10)) { var p = sample(mode, z); p.z = z; s.push(p); }
+    return (featCache[mode] = features(mode, s).map(function (f) { return { label: f.label, depth: s[f.i].z, key: f.key }; }));
+  }
+  window.oceanLab = { sample: sample, openInspector: openInspector, closeInspector: closeInspector, featureDepths: featureDepths };
 })();

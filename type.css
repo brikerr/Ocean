@@ -54,13 +54,17 @@
 .ht-words { display: inline-block; position: relative; padding: 0 0.06em 0.1em; }
 .ht-ch { display: inline-block; white-space: pre; animation: swell 6.5s ease-in-out infinite; animation-delay: calc(var(--i) * -0.42s); will-change: transform; }
 @keyframes swell { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-0.035em) rotate(-0.6deg); } 75% { transform: translateY(0.03em) rotate(0.5deg); } }
-.ht-words::after {
-  content: ''; position: absolute; inset: -0.1em -0.2em; pointer-events: none; mix-blend-mode: screen;
-  background: linear-gradient(100deg, transparent 0%, transparent 40%, rgba(70, 140, 180, 0.55) 47%, rgba(140, 200, 225, 0.75) 50%, rgba(70, 140, 180, 0.55) 53%, transparent 60%, transparent 100%);
-  background-size: 260% 100%; background-position: 100% 0; animation: caustic 11s ease-in-out infinite;
+/* The light band is painted inside each glyph only (background-clip: text), from one
+   shared gradient the width of the whole title, so it reads as a single drifting band. */
+@property --band { syntax: '<length>'; inherits: true; initial-value: -200px; }
+.ht-words { --tw: 600px; --band: -200px; }
+.ht-ch {
+  padding: 0 0.16em 0.18em; margin: 0 -0.16em; color: #0a1a2a;
+  background-image: linear-gradient(100deg, #0a1a2a 0, #0a1a2a calc(var(--band) - 90px), #3f86ab calc(var(--band) - 20px), #7fc0dd var(--band), #3f86ab calc(var(--band) + 20px), #0a1a2a calc(var(--band) + 90px), #0a1a2a 100%);
+  background-size: var(--tw) 100%; background-repeat: no-repeat; background-position: calc(-1 * var(--x, 0px)) 0;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
 }
-@keyframes caustic { 0% { background-position: 100% 0; } 55%, 100% { background-position: 0% 0; } }
-@media (prefers-reduced-motion: reduce) { .ht-ch, .ht-words::after { animation: none; } .ht-words::after { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ht-ch, .ht-words { animation: none; } .ht-ch { background: none; -webkit-text-fill-color: #0a1a2a; } }
 
 /* ---------- Header controls: tour on the left, sound on the right ---------- */
 .sound-btn {
@@ -82,12 +86,12 @@ html.chrome-water .sound-btn.ambiance-on { border-color: var(--chrome-ink) !impo
 
 /* ---------- Instruments: on the grid, title left, readouts right ---------- */
 .instruments .page {
-  max-width: var(--grid-max); margin: 0 auto; padding: var(--s6) var(--gutter) var(--s4);
+  max-width: var(--grid-max); margin: 0 auto; padding: 88px var(--gutter) var(--s4);
   height: auto; max-height: none; min-height: 0; overflow: visible; display: block;
 }
 .instruments .header {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--s3) var(--s4);
-  text-align: left; margin: 0 0 var(--s4);
+  text-align: left; margin: 0 0 var(--s2);
 }
 .instruments .header-text { display: flex; flex-direction: column; gap: 0; }
 .instruments .header-text h1 { font-style: italic; font-weight: 300; font-size: var(--t-display-l); margin: 12px 0 var(--s2); }
@@ -97,7 +101,7 @@ html.chrome-water .sound-btn.ambiance-on { border-color: var(--chrome-ink) !impo
 .instruments .stat:last-child { padding-right: 0; }
 .stat .k { letter-spacing: var(--tr-label); }
 .stat .v { font-family: var(--font-mono); font-size: var(--t-data-l); font-weight: 400; letter-spacing: -0.02em; }
-.instruments .viz { flex: none; height: clamp(560px, 80vh, 900px); min-height: 0; margin: 0 calc(-1 * var(--gutter)); }
+.instruments .viz { flex: none; height: clamp(480px, calc(100svh - 330px), 900px); min-height: 0; margin: 0 calc(-1 * var(--gutter)); }
 body.slice-only .instruments .viz { min-height: 0; }
 body:not(.tour-active) .info-blurb { display: none !important; }
 .gl-notice { max-width: none; margin: 0 0 var(--s3); }
@@ -178,7 +182,7 @@ body:not(.tour-active) .info-blurb { display: none !important; }
 }
 @keyframes sunShaft { from { transform: rotate(13deg) translateX(-2%); opacity: 0.6; } to { transform: rotate(19deg) translateX(3%); opacity: 0.9; } }
 @media (prefers-reduced-motion: reduce) { .hero::after { animation: none; } }
-.hero.paused *, .hero.paused *::after, .hero.paused::after { animation-play-state: paused !important; }
+.hero.paused, .hero.paused *, .hero.paused::after { animation-play-state: paused !important; }
 
 /* Only the current zone reads at full strength: the outgoing label and card fade with scroll */
 .at-zonelabel { opacity: var(--zf, 1); }
@@ -206,3 +210,8 @@ body:not(.tour-active) .info-blurb { display: none !important; }
 .at-item.seen .at-cap > :nth-child(5) { transition-delay: 620ms; }
 .at-item.seen .at-cap > :nth-child(n+6) { transition-delay: 700ms; }
 @media (prefers-reduced-motion: reduce) { .at-item > *, .at-cap > * { opacity: 1; translate: none; transition: none; } }
+
+/* The inspector docks over the right edge: give it the room */
+body.inspector-open .s3-rec { opacity: 0 !important; pointer-events: none !important; }
+/* Over the instruments, the header strip is solid (no blur over the WebGL canvas) */
+html.over-inst .chrome-band { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); }

@@ -418,6 +418,8 @@
     // Depth sets the colour now; the page chrome stays dark (no theme swap, so no flash
     // when the instruments arrive). The hero and atlas paint their own water.
     if (!state.isDark) setTheme('dark');
+    var ins = document.getElementById('instruments');
+    if (ins) document.documentElement.classList.toggle('over-inst', ins.getBoundingClientRect().top < 70);
   }
 
   // A slow, eased glide to an entry (used by the guided tour).
@@ -576,7 +578,7 @@
     });
     var zio = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting && !en.target.classList.contains('seen')) { en.target.classList.add('seen'); rollCard(en.target); } }); }, { rootMargin: '0px 0px -12% 0px' });
     zrEls.forEach(function (el) { zio.observe(el); });
-    new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (!visible) stopDive(); }, { rootMargin: '0px' }).observe(track);
+    new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (canvas) canvas.style.display = visible ? '' : 'none'; if (!visible) stopDive(); }, { rootMargin: '0px' }).observe(track);
   }
 
   // ---------- Links from the main view ----------
@@ -614,6 +616,24 @@
     var heroSec = document.getElementById('surface'), hf = null;
     var hw = document.querySelector('.ht-words');
     if (hw && !hw.querySelector('.ht-ch')) hw.innerHTML = hw.textContent.split('').map(function (ch, i) { return '<span class="ht-ch" style="--i:' + i + '">' + ch + '</span>'; }).join('');
+    function measureTitle() {
+      if (!hw) return;
+      var r = hw.getBoundingClientRect(); hw.style.setProperty('--tw', Math.round(r.width) + 'px');
+      [].forEach.call(hw.querySelectorAll('.ht-ch'), function (c) { c.style.setProperty('--x', (c.getBoundingClientRect().left - r.left).toFixed(1) + 'px'); });
+    }
+    measureTitle(); addEventListener('resize', measureTitle);
+    // Drift the light band across the title: 6.5 s across, then 4.5 s of rest
+    var bandT0 = performance.now();
+    function bandTick(t) {
+      if (hw && !heroSec.classList.contains('paused') && !reduce.matches) {
+        var p = ((t - bandT0) % 11000) / 6500, tw = hw.getBoundingClientRect().width;
+        var e = p >= 1 ? 1 : (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
+        hw.style.setProperty('--band', (-180 + e * (tw + 360)).toFixed(1) + 'px');
+      }
+      requestAnimationFrame(bandTick);
+    }
+    requestAnimationFrame(bandTick);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureTitle);
     if (heroSec) new IntersectionObserver(function (es) {
       var on = es[0].isIntersecting && !reduce.matches;
       heroSec.classList.toggle('paused', !on);

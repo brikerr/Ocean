@@ -2701,6 +2701,7 @@ var S3 = null;
 var SLICE_RECORDS = [
   { depth: 40, label: 'Scuba limit', atlas: 'scuba-limit' },
   { depth: 332, label: 'Scuba record', atlas: 'scuba' },
+  { depth: 500, label: 'WWII submarine', atlas: null },
   { depth: 923, label: 'Bathysphere', atlas: 'bathysphere' },
   { depth: 2250, label: 'Sperm whale', atlas: 'whale' },
   { depth: 3800, label: 'Titanic', atlas: 'titanic' },
@@ -3421,7 +3422,16 @@ function buildOverlay3D() {
   S3.ov = ov;
   S3.ticks = []; S3.zoneLbls = []; S3.critLbls = {};
   for (var i = 0; i < 6; i++) { var t = document.createElement('div'); t.className = 's3-tick'; ov.appendChild(t); S3.ticks.push(t); }
-  for (var z = 0; z < 5; z++) { var zl = document.createElement('div'); zl.className = 's3-zone'; ov.appendChild(zl); S3.zoneLbls.push(zl); }
+  for (var z = 0; z < 5; z++) {
+    var zl = document.createElement('button'); zl.type = 'button'; zl.className = 's3-zone'; zl.dataset.zone = z + 1;
+    zl.addEventListener('click', function () { if (window.oceanLab) oceanLab.openInspector(+this.dataset.zone); });
+    zl.addEventListener('mouseenter', function () { state.hoveredPhase = +this.dataset.zone; });
+    zl.addEventListener('mouseleave', function () { state.hoveredPhase = 0; });
+    ov.appendChild(zl); S3.zoneLbls.push(zl);
+  }
+  // Minor depth ticks between the zone boundaries
+  S3.minor = [100, 500, 2000, 3000, 5000, 8000, 10000].map(function (d) { var t = document.createElement('div'); t.className = 's3-tick minor'; t.textContent = fmtM(d); ov.appendChild(t); return { d: d, el: t }; });
+  S3.feats = []; S3.featMode = '';
   S3.tag = document.createElement('div'); S3.tag.className = 's3-tag'; ov.appendChild(S3.tag);
   S3.card = document.createElement('div'); S3.card.className = 's3-card'; ov.appendChild(S3.card);
   CREATURES.forEach(function (c) { var l = document.createElement('div'); l.className = 's3-crit'; l.textContent = c.name; ov.appendChild(l); S3.critLbls[c.id] = l; });
@@ -3488,28 +3498,50 @@ function updateOverlay3D() {
     var fm = (zt.f[z] + zt.f[z + 1]) / 2;
     v.set(best.l[0] * SLICE_W / 2 + off.x, yAtFrac(fm, z), best.l[1] * SLICE_D / 2 + off.z);
     var q = toScreen(v, w, h);
-    zl.style.transform = 'translate(' + (q.x - 14).toFixed(1) + 'px,' + (q.y - 12).toFixed(1) + 'px) translateX(-100%)';
-    zl.innerHTML = '<span>Zone ' + (z + 1) + '</span><b>' + cfg.zoneNames[z] + '</b>';
+    zl.style.transform = 'translate(' + (q.x - 58).toFixed(1) + 'px,' + (q.y - 22).toFixed(1) + 'px) translateX(-100%)';
+    var zk = (z + 1) + '|' + cfg.zoneNames[z] + '|' + zt.d[z] + '|' + zt.d[z + 1];
+    if (zl.__k !== zk) { zl.__k = zk; zl.innerHTML = '<span>Zone ' + (z + 1) + ' &middot; ' + fmtM(zt.d[z]).replace(' ', '\u00a0') + '\u2013' + fmtM(zt.d[z + 1]).replace(' ', '\u00a0') + '</span><b>' + cfg.zoneNames[z] + '</b>'; }
+    zl.__y = q.y;
     var show = !small && (zt.f[z + 1] - zt.f[z]) > 0.035;
     zl.style.opacity = show ? (hp > 0 && hp !== z + 1 ? 0.35 : 1) : 0;
   }
+  // Minor ticks on the left edge, hidden where a zone label sits
+  (S3.minor || []).forEach(function (m) {
+    var f = depthToColFrac(m.d, zt), zi = zoneIndexOfFrac(f, zt);
+    peelOffset(zi, off);
+    v.set(best.l[0] * SLICE_W / 2 + off.x, yAtFrac(f, zi), best.l[1] * SLICE_D / 2 + off.z);
+    var p = toScreen(v, w, h);
+    m.el.style.transform = 'translate(' + (p.x - 6).toFixed(1) + 'px,' + (p.y - 6).toFixed(1) + 'px) translateX(-100%)';
+    var clash = S3.zoneLbls.some(function (zl) { return zl.__y != null && Math.abs(zl.__y - p.y) < 34; }) || zt.d.some(function (d) { return Math.abs(depthToColFrac(d, zt) - f) * h < 16; });
+    m.el.style.opacity = small || clash || m.d > zt.d[5] ? 0 : (hp > 0 ? 0.25 : 0.55);
+  });
+  // Features of the water itself (thermocline, light limits, sound channel), from the lab's profiles
+  if (S3.featMode !== mode && window.oceanLab && oceanLab.featureDepths) {
+    S3.featMode = mode;
+    (S3.feats || []).forEach(function (o) { o.el.remove(); });
+    S3.feats = oceanLab.featureDepths(mode).concat([{ label: 'Aphotic zone begins', depth: 1000, key: 'L' }]).map(function (r) {
+      var el = document.createElement('div'); el.className = 's3-rec s3-feat k-' + r.key;
+      el.innerHTML = '<i></i><b>' + r.label + '</b><span>' + fmtM(r.depth) + '</span>';
+      S3.ov.appendChild(el); return { r: r, el: el, feat: true };
+    });
+  }
   // Records on the right edge, nudged apart so labels never overprint
   var lastY = -1e9, maxD = zt.d[5];
-  (S3.recs || []).forEach(function (o) {
+  (S3.recs || []).concat(S3.feats || []).sort(function (a, b) { return a.r.depth - b.r.depth; }).forEach(function (o) {
     var r = o.r;
     if (r.depth > maxD * 0.985 || small) { o.el.style.opacity = 0; o.el.style.pointerEvents = 'none'; return; }
     var f = depthToColFrac(r.depth, zt), zi = zoneIndexOfFrac(f, zt);
     peelOffset(zi, off);
     v.set(best.r[0] * SLICE_W / 2 + off.x, yAtFrac(f, zi), best.r[1] * SLICE_D / 2 + off.z);
-    var q = toScreen(v, w, h), y = Math.max(q.y, lastY + 26); lastY = y;
+    var q = toScreen(v, w, h), y = Math.max(q.y, lastY + 22); lastY = y;
     var cmp = w < 620; if (o.cmp !== cmp) { o.cmp = cmp; o.el.classList.toggle('compact', cmp); o.wd = 0; }
     if (!o.wd) o.wd = o.el.offsetWidth;
     var x = Math.min(q.x + 6, w - o.wd - 2);
     o.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + (y - 9).toFixed(1) + 'px)';
     o.el.style.setProperty('--dy', (q.y - y).toFixed(1) + 'px');
     var lit = hp > 0 && zi + 1 === hp;
-    o.el.style.opacity = hp > 0 ? (lit ? 1 : 0.4) : 0.9;
-    o.el.style.pointerEvents = 'auto';
+    o.el.style.opacity = hp > 0 ? (lit ? 1 : 0.3) : (o.feat ? 0.7 : 0.95);
+    o.el.style.pointerEvents = o.feat ? 'none' : 'auto';
   });
   // Creature labels: hovered creature, near the linked depth, or in the hovered zone
   var visible = {};
