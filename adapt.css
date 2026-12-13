@@ -63,13 +63,13 @@ body.inspector-open .s3-rec { visibility: hidden; }
 .at-rec b, .at-tick span, .s3-tick.minor, .lab-notes::before, .at-event .at-sub, .at-zread dt, .ctrl-label, .ctrl-group > .ctrl-label { font-size: var(--t-label); }
 .hero-cue span, .at-floor > span { letter-spacing: var(--tr-label); }
 
-/* ---------- Grid: everything on the 1240 column ---------- */
+/* ---------- Grid: everything on the one content column ---------- */
 .slice-bar { right: var(--gutter); }
 .at-floor { left: var(--gutter); right: var(--gutter); }
 .lab::before { left: var(--gutter); right: var(--gutter); }
-@media (min-width: 1440px) {
-  .tour-btn-fixed { left: var(--edge); }
-  .sound-btn { right: var(--edge); }
+@media (min-width: 701px) {
+  .tour-btn-fixed { left: var(--corner); }
+  .sound-btn { right: var(--corner); }
 }
 
 /* ---------- Hero hints: one centred column, not 2 + 1 ---------- */

@@ -227,10 +227,13 @@
   function layout() {
     W = track.clientWidth;
     mobile = W < 760;
-    H = mobile ? 15000 : Math.max(8600, Math.round(W * 7.4));
+    // Descent length follows the width up to 1240px only, so a wide screen gets a wider
+    // ocean, not a longer scroll (the tour's glide is timed to this length).
+    H = mobile ? 15000 : Math.max(8600, Math.round(Math.min(W, 1240) * 7.4));
     var spine = mobile ? 30 : Math.round(W / 2);
-    var itemW = mobile ? Math.min(W - 98, 380) : Math.min(300, Math.round(W * 0.25));
-    var off = mobile ? 26 : 92;
+    // On wide screens the plates grow a little and stand further off the spine
+    var itemW = mobile ? Math.min(W - 98, 380) : Math.min(W > 1300 ? 340 : 300, Math.round(W * 0.25));
+    var off = mobile ? 26 : Math.round(Math.max(92, Math.min(150, W * 0.085)));
     track.style.setProperty('--spine', spine + 'px');
     track.style.setProperty('--itemw', itemW + 'px');
     // Measure
