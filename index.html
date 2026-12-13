@@ -58,7 +58,7 @@
   }
 
   .header { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 0; }
-  .header-text h1 {
+  .header-text h2 {
     font-family: var(--font-display); font-weight: 300; font-style: italic;
     font-size: clamp(32px, 5vw, 48px); line-height: 1.05; letter-spacing: -0.01em;
   }
@@ -336,7 +336,7 @@
 
   @media (max-width: 600px) {
     .page { padding: 8px 8px 8px; }
-    .header-text h1 { font-size: 28px; }
+    .header-text h2 { font-size: 28px; }
     .stat { height: 30px; padding: 0 12px; }
     .btn-group { height: 34px; }
     .gbtn { padding: 0 13px; font-size: 12px; }
@@ -367,7 +367,7 @@
     font-family: var(--font-mono); font-size: 10.5px; font-weight: 400;
     letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted);
   }
-  .header-text h1 {
+  .header-text h2 {
     font-family: var(--font-display);
     font-size: clamp(30px, 3.6vw, 46px); line-height: 1; letter-spacing: -0.02em;
   }
@@ -471,7 +471,7 @@
     .page { padding: 64px 12px 12px; height: auto; max-height: none; min-height: 100dvh; overflow: visible; }
     body { display: block; }
     .eyebrow { font-size: 9.5px; }
-    .header-text h1 { font-size: 30px; }
+    .header-text h2 { font-size: 30px; }
     .stats {
       flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin: 12px -12px 0; padding: 0 12px;
       scrollbar-width: none;
@@ -491,7 +491,7 @@
     .palette-picker { right: 56px; top: 16px; height: 36px; }
   }
 
-  .header-text h1 { font-weight: 400; font-size: clamp(34px, 4.2vw, 54px); letter-spacing: -0.01em; }
+  .header-text h2 { font-weight: 400; font-size: clamp(34px, 4.2vw, 54px); letter-spacing: -0.01em; }
   .info-blurb h3 { font-size: 22px; }
   .palette-picker { gap: 8px; }
   .palette-dot { width: 12px; height: 12px; border: none; box-shadow: 0 0 0 1px rgba(255,255,255,0.18); }
@@ -603,7 +603,9 @@
   .insp-metrics > div { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); }
   .insp-metrics dt { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
   .insp-metrics dd { margin: 3px 0 0; font-family: var(--font-mono); font-size: 13.5px; color: var(--text); font-variant-numeric: tabular-nums; }
-  .insp-sparkwrap { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
+  .insp-metrics > div { position: relative; }
+  .insp-metrics dt, .insp-metrics dd { grid-column: 1; }
+  .insp-sparkwrap { position: absolute; right: 0; top: 50%; transform: translateY(-50%); line-height: 0; }
   .insp-spark path { fill: none; stroke: var(--primary); stroke-width: 1.5; }
   .insp-items { list-style: none; padding: 0; margin: 0 0 16px; }
   .insp-items li { position: relative; padding-left: 12px; font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); margin-bottom: 4px; }
@@ -838,8 +840,10 @@
   .stat .v, .insp-metrics dd, .lab-readout, .insp-break { font-variant-numeric: tabular-nums; }
 </style>
 <link rel="stylesheet" href="type.css">
+<link rel="stylesheet" href="adapt.css">
 </head>
 <body>
+<a class="skip-link" href="#instruments">Skip to the 3D water column</a>
 <div class="palette-picker" id="palettePicker">
   <button class="palette-dot" data-palette="abyss" style="background:#1a3a5c;" title="Abyss"></button>
   <button class="palette-dot" data-palette="bioluminescent" style="background:#00e5a0;" title="Bioluminescent"></button>
@@ -848,25 +852,26 @@
   <button class="palette-dot" data-palette="coral" style="background:#ff7f7f;" title="Coral"></button>
 </div>
 <button class="theme-btn" id="themeToggle" aria-label="Toggle theme">
-  <span class="material-symbols-outlined" id="themeIcon">light_mode</span>
+  <span class="material-symbols-outlined" id="themeIcon" aria-hidden="true">light_mode</span>
 </button>
-<button class="sound-btn" id="ambianceBtn" type="button" aria-pressed="false" aria-label="Ambient sound" title="Ambient sound"><span class="material-symbols-outlined">volume_off</span></button>
+<button class="sound-btn" id="ambianceBtn" type="button" aria-pressed="false" aria-label="Ambient sound" title="Ambient sound"><span class="material-symbols-outlined" aria-hidden="true">volume_off</span></button>
 <button class="tour-btn-fixed" id="tourStartBtn" aria-label="Start guided tour">
-  <span class="material-symbols-outlined">auto_stories</span>
+  <span class="material-symbols-outlined" aria-hidden="true">auto_stories</span>
 </button>
+<main id="main">
 <section class="hero" id="surface">
   <div class="hero-inner">
     <div class="eyebrow">Surface to hadal trench &middot; 0&ndash;10,935 m</div>
     <h1 class="hero-title" aria-label="Ocean Depths"><span class="ht-words" aria-hidden="true">Ocean Depths</span></h1>
     <p class="hero-lede">A descent from the sunlit surface to the bottom of the Mariana Trench, past the animals, record dives and shipwrecks you would meet on the way down, each at its true depth.</p>
     <div class="hero-cta">
-      <button class="at-btn primary" type="button" id="heroDive"><span class="material-symbols-outlined">south</span><span class="lbl">Dive</span></button>
-      <a class="at-btn" href="#instruments"><span class="material-symbols-outlined">view_in_ar</span><span class="lbl">The water column in 3D</span></a>
+      <button class="at-btn primary" type="button" id="heroDive"><span class="material-symbols-outlined" aria-hidden="true">south</span><span class="lbl">Dive</span></button>
+      <a class="at-btn" href="#instruments"><span class="material-symbols-outlined" aria-hidden="true">view_in_ar</span><span class="lbl">The water column in 3D</span></a>
     </div>
     <ul class="hero-how">
-      <li><span class="material-symbols-outlined">swipe_down</span>Scroll to descend, or press Dive and let the ocean take you down</li>
-      <li><span class="material-symbols-outlined">blur_on</span>Below 200 m, move through the dark to stir up bioluminescence</li>
-      <li><span class="material-symbols-outlined">straighten</span>Landmarks shows how far down familiar heights would reach</li>
+      <li><span class="material-symbols-outlined" aria-hidden="true">swipe_down</span>Scroll to descend, or press Dive and let the ocean take you down</li>
+      <li><span class="material-symbols-outlined" aria-hidden="true">blur_on</span>Below 200 m, move through the dark to stir up bioluminescence</li>
+      <li><span class="material-symbols-outlined" aria-hidden="true">straighten</span>Landmarks shows how far down familiar heights would reach</li>
     </ul>
     <p class="hero-credit">Designed by <a href="https://briankerr.design" target="_blank" rel="noopener">Brian Kerr</a> &middot; 2026</p>
   </div>
@@ -879,9 +884,10 @@
     <path class="hs-front" d="M0,78 C160,64 320,64 480,78 S800,92 960,78 S1280,64 1440,78 S1760,92 1920,78 S2240,64 2400,78 S2720,92 2880,78 V140 H0 Z"/>
     <path class="hs-line" d="M0,78 C160,64 320,64 480,78 S800,92 960,78 S1280,64 1440,78 S1760,92 1920,78 S2240,64 2400,78 S2720,92 2880,78"/>
   </svg>
-  <a class="hero-cue" href="#atlas" aria-label="Start the descent"><span>Descend</span><i></i></a>
+  <a class="hero-cue" href="#atlas"><span>Descend</span><i></i></a>
 </section>
-<section class="atlas" id="atlas" aria-label="Atlas of the deep">
+<section class="atlas" id="atlas" aria-labelledby="atlasTitle">
+  <h2 class="sr-only" id="atlasTitle">Atlas of the deep</h2>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
     <radialGradient id="atHaloL"><stop offset="0" stop-color="#50b496" stop-opacity=".45"/><stop offset="1" stop-color="#50b496" stop-opacity="0"/></radialGradient>
     <radialGradient id="atHaloD"><stop offset="0" stop-color="#78f0c8" stop-opacity=".6"/><stop offset="1" stop-color="#78f0c8" stop-opacity="0"/></radialGradient>
@@ -896,9 +902,9 @@
       <div class="at-hd temp"><span class="k">Temp</span><span class="v" data-h="temp">26 °C</span></div>
       <div class="at-hd light"><span class="k">Sunlight</span><span class="v" data-h="light">100%</span></div>
       <div class="at-hbtns">
-        <button class="at-btn primary" type="button" data-h="dive"><span class="material-symbols-outlined">south</span><span class="lbl">Dive</span></button>
-        <button class="at-btn" type="button" data-h="lm" aria-pressed="false"><span class="material-symbols-outlined">straighten</span><span class="lbl">Landmarks</span></button>
-        <a class="at-btn" href="#instruments" data-h="inst" title="The water column in 3D, with all the instruments"><span class="material-symbols-outlined">view_in_ar</span><span class="lbl">3D view</span></a>
+        <button class="at-btn primary" type="button" data-h="dive"><span class="material-symbols-outlined" aria-hidden="true">south</span><span class="lbl">Dive</span></button>
+        <button class="at-btn" type="button" data-h="lm" aria-pressed="false"><span class="material-symbols-outlined" aria-hidden="true">straighten</span><span class="lbl">Landmarks</span></button>
+        <a class="at-btn" href="#instruments" data-h="inst" title="The water column in 3D, with all the instruments"><span class="material-symbols-outlined" aria-hidden="true">view_in_ar</span><span class="lbl">3D view</span></a>
       </div>
       <div class="at-hbar"><i data-h="bar"></i></div>
     </div>
@@ -911,7 +917,7 @@
   <header class="header" style="animation: rise 800ms ease-in-out both; animation-delay: 0ms;">
     <div class="header-text">
       <div class="eyebrow">Instruments &middot; <a href="#surface" class="back-up">back to the dive</a></div>
-      <h1>The water column</h1>
+      <h2>The water column</h2>
       <p class="section-lede">The whole descent as one block of water. Drag to turn it, hover a zone for its readings, click one to open the inspector.</p>
     </div>
   <div class="stats" style="animation: rise 800ms ease-in-out both; animation-delay: 100ms;">
@@ -926,22 +932,23 @@
   <div class="tooltip" id="tooltip"></div>
 
   <div class="viz" id="canvasContainer" style="animation: rise 800ms ease-in-out both; animation-delay: 200ms;">
-    <canvas id="extraction"></canvas>
+    <canvas id="extraction" aria-hidden="true"></canvas>
     <div class="phase-tooltip" id="phaseTooltip"></div>
     <div class="info-blurb">
       <h3>The Ocean Column</h3>
       <p>Five zones, from the sunlit surface to the hadal trenches, each shaped by light, temperature and pressure.</p>
     </div>
     <div id="puck3dContainer">
-      <div class="rotate-hint"><span class="material-symbols-outlined">3d_rotation</span>Drag to rotate</div>
+      <div class="rotate-hint"><span class="material-symbols-outlined" aria-hidden="true">3d_rotation</span>Drag to rotate</div>
     </div>
     <div class="tour-controls" id="tourControlsBar">
-      <button class="tour-ctrl-btn" id="tourPauseBtn"><span class="material-symbols-outlined">pause</span></button>
-      <button class="tour-ctrl-btn" id="tourSkipBtn"><span class="material-symbols-outlined">skip_next</span></button>
-      <button class="tour-ctrl-btn" id="tourExitBtn"><span class="material-symbols-outlined">close</span></button>
+      <button class="tour-ctrl-btn" id="tourPauseBtn" type="button" aria-label="Pause tour"><span class="material-symbols-outlined" aria-hidden="true">pause</span></button>
+      <button class="tour-ctrl-btn" id="tourSkipBtn" type="button" aria-label="Next chapter"><span class="material-symbols-outlined" aria-hidden="true">skip_next</span></button>
+      <button class="tour-ctrl-btn" id="tourExitBtn" type="button" aria-label="End tour"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
     </div>
     <div class="tour-progress" id="tourProgress"></div>
-    <aside class="inspector" id="inspector" aria-live="polite"></aside>
+    <aside class="inspector" id="inspector" role="region" aria-label="Zone inspector" inert></aside>
+    <p class="sr-only" id="inspStatus" role="status" aria-live="polite"></p>
     <div class="rec-indicator" id="recIndicator"><div class="rec-dot"></div><span id="recCountdown">5s</span></div>
   </div>
 
@@ -955,10 +962,10 @@
     </div></div>
     <div class="ctrl-sep"></div>
     <div class="ctrl-group"><span class="ctrl-label">Layers</span><div class="chip-row">
-    <button class="chip temp on" id="heatmapToggle" data-tooltip="Sunlight penetration from the surface. Fades exponentially with depth."><span class="material-symbols-outlined">light_mode</span>Light</button>
-    <button class="chip overlay on" id="overlayToggle" data-tooltip="Bioluminescent organisms producing their own light. Peaks in the twilight zone."><span class="material-symbols-outlined">blur_on</span>Bio</button>
-    <button class="chip overlay on" id="migrationToggle" data-tooltip="Diel vertical migration: organisms rise at night to feed and descend at dawn."><span class="material-symbols-outlined">swap_vert</span>Migration</button>
-    <button class="chip temp on" id="sofarToggle" data-tooltip="SOFAR sound channel: a depth where sound speed is slowest, trapping whale calls for thousands of km."><span class="material-symbols-outlined">graphic_eq</span>Sound</button>
+    <button class="chip temp on" id="heatmapToggle" data-tooltip="Sunlight penetration from the surface. Fades exponentially with depth."><span class="material-symbols-outlined" aria-hidden="true">light_mode</span>Light</button>
+    <button class="chip overlay on" id="overlayToggle" data-tooltip="Bioluminescent organisms producing their own light. Peaks in the twilight zone."><span class="material-symbols-outlined" aria-hidden="true">blur_on</span>Bio</button>
+    <button class="chip overlay on" id="migrationToggle" data-tooltip="Diel vertical migration: organisms rise at night to feed and descend at dawn."><span class="material-symbols-outlined" aria-hidden="true">swap_vert</span>Migration</button>
+    <button class="chip temp on" id="sofarToggle" data-tooltip="SOFAR sound channel: a depth where sound speed is slowest, trapping whale calls for thousands of km."><span class="material-symbols-outlined" aria-hidden="true">graphic_eq</span>Sound</button>
     </div></div>
     <div class="ctrl-sep"></div>
     <div class="ctrl-group"><span class="ctrl-label">Conditions</span>
@@ -980,7 +987,7 @@
     <div class="legend-item" data-legend="migration" data-tooltip="Diel vertical migration: billions of organisms rise to feed at night and descend at dawn. The largest animal migration on Earth."><div class="legend-dot" style="background:rgba(180,140,255,0.6)"></div>Migration</div>
     <div class="legend-item" data-legend="sofar" data-tooltip="SOFAR sound channel: sound speed minimum near 1,000m creates a waveguide where whale calls travel thousands of kilometers."><div class="legend-dot" style="background:rgba(255,200,100,0.6)"></div>Sound Channel</div>
     <div class="legend-item" data-legend="zones" data-tooltip="Five depth zones from surface to trench. Each contains distinct ecological communities. Hover to explore." style="margin-left:4px; padding-left:12px; border-left:1px solid var(--border)"><div class="legend-dot" style="background:rgba(74,156,200,0.12); border:0.5px solid rgba(74,156,200,0.2)"></div>Zones</div>
-    <span class="deep-links"><a class="lab-link" href="#lab">The lab<span class="material-symbols-outlined">south</span></a><a class="lab-link" href="#atlas">The atlas<span class="material-symbols-outlined">north</span></a></span>
+    <span class="deep-links"><a class="lab-link" href="#lab">The lab<span class="material-symbols-outlined" aria-hidden="true">south</span></a><a class="lab-link" href="#atlas">The atlas<span class="material-symbols-outlined" aria-hidden="true">north</span></a></span>
   </div>
 </div>
 </section>
@@ -1023,6 +1030,8 @@
     <p><b>About these numbers.</b> Profiles are modelled: smooth fits shaped to typical World Ocean Atlas climatology for each setting, not single casts. Sound speed is computed with Mackenzie (1981); density is potential density from a simplified equation of state; light assumes clear-water exponential attenuation. Migration is a modelled pattern of acoustic backscatter, not survey data.</p>
   </footer>
 </section>
+
+</main>
 
 <footer class="site-foot">
   <div class="sf-inner">
@@ -3460,7 +3469,7 @@ function buildOverlay3D() {
   });
 
   var bar = document.createElement('div'); bar.className = 'slice-bar';
-  bar.innerHTML = '<button class="slice-btn" id="sliceExplode" aria-pressed="false" data-tooltip="Pull the five zones apart to see each layer on its own."><span class="material-symbols-outlined">unfold_more</span><span class="lbl">Separate layers</span></button>';
+  bar.innerHTML = '<button class="slice-btn" id="sliceExplode" aria-pressed="false" data-tooltip="Pull the five zones apart to see each layer on its own."><span class="material-symbols-outlined" aria-hidden="true">unfold_more</span><span class="lbl">Separate layers</span></button>';
   puck3dContainer.appendChild(bar);
   var btn = bar.querySelector('#sliceExplode');
   btn.addEventListener('click', function () {
@@ -3470,7 +3479,7 @@ function buildOverlay3D() {
     btn.querySelector('.material-symbols-outlined').textContent = S3.explodeTarget ? 'unfold_less' : 'unfold_more';
   });
   var hint = puck3dContainer.querySelector('.rotate-hint');
-  if (hint) hint.innerHTML = '<span class="material-symbols-outlined">3d_rotation</span>Drag to orbit &middot; animals not to scale';
+  if (hint) hint.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">3d_rotation</span>Drag to orbit &middot; animals not to scale';
 }
 
 function toScreen(v, w, h) {
@@ -3717,7 +3726,9 @@ function updateCamera3D() {
   camera3d.updateMatrixWorld();
 }
 
+var reduceMotion3D = matchMedia('(prefers-reduced-motion: reduce)');
 function updateIdleRotation() {
+  if (reduceMotion3D.matches) return;
   if (isDragging3D || pointerIn3D) { lastDragTime = clock3D; return; }
   var since = clock3D - lastDragTime;
   if (since < 2.5) return;
@@ -3892,7 +3903,7 @@ function initColumnFallback2D(why) {
   puck3dContainer.classList.add('no-webgl');
   document.body.classList.add('no-webgl');
   var hint = puck3dContainer.querySelector('.rotate-hint');
-  if (hint) hint.innerHTML = '<span class="material-symbols-outlined">layers</span>Water column';
+  if (hint) hint.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">layers</span>Water column';
   for (var i = 0; i < 50; i++) columnFallback.snow.push({ x: Math.random(), y: Math.random(), v: 0.0012 + Math.random() * 0.0018 });
   for (var j = 0; j < 30; j++) {
     var dayY = 0.25 + Math.random() * 0.45, nightY = 0.80 + Math.random() * 0.15;
@@ -4204,6 +4215,39 @@ init3D();
   var sync = function () { b.setAttribute('aria-pressed', b.classList.contains('on') ? 'true' : 'false'); };
   sync(); new MutationObserver(sync).observe(b, { attributes: true, attributeFilter: ['class'] });
 });
+// The segmented Profile / Conditions controls expose which button is selected
+['levelGroup', 'modeToggle'].forEach(function (id) {
+  var g = document.getElementById(id); if (!g) return;
+  var lbl = g.parentNode.querySelector('.ctrl-label');
+  if (lbl) { lbl.id = lbl.id || id + 'Label'; g.setAttribute('role', 'group'); g.setAttribute('aria-labelledby', lbl.id); }
+  g.querySelectorAll('.gbtn').forEach(function (b) {
+    b.type = 'button';
+    var sync = function () { b.setAttribute('aria-pressed', b.classList.contains('on') ? 'true' : 'false'); };
+    sync(); new MutationObserver(sync).observe(b, { attributes: true, attributeFilter: ['class'] });
+  });
+});
+// The WebGL canvas is decoration: the zone labels and markers over it are real buttons
+if (renderer3d && renderer3d.domElement) renderer3d.domElement.setAttribute('aria-hidden', 'true');
+// Tour pause button: its name follows its icon (pause / play_arrow)
+(function () {
+  var b = document.getElementById('tourPauseBtn'), ic = b && b.querySelector('.material-symbols-outlined'); if (!ic) return;
+  var sync = function () { b.setAttribute('aria-label', ic.textContent.trim() === 'play_arrow' ? 'Resume tour' : 'Pause tour'); };
+  sync(); new MutationObserver(sync).observe(ic, { childList: true, characterData: true, subtree: true });
+})();
+// Explanations shown as hover tooltips are also given as descriptions, and the
+// readouts and legend entries that carry them can take keyboard focus
+(function () {
+  var n = 0, box = document.createElement('div'); box.hidden = true; document.body.appendChild(box);
+  document.querySelectorAll('.stat[data-tooltip], .legend-item[data-tooltip]').forEach(function (el) {
+    if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
+  });
+  document.querySelectorAll('[data-tooltip]').forEach(function (el) {
+    var d = document.createElement('span'); d.id = 'tipdesc' + (++n);
+    var sync = function () { d.textContent = el.getAttribute('data-tooltip') || ''; };
+    sync(); box.appendChild(d); el.setAttribute('aria-describedby', d.id);
+    new MutationObserver(sync).observe(el, { attributes: true, attributeFilter: ['data-tooltip'] });
+  });
+})();
 
 // ============================================================
 // AMBIENT SOUND — Layered Web Audio API soundscape
@@ -4795,7 +4839,11 @@ tourChapters.forEach(function(ch) {
   var b = document.createElement('button'); b.className = 'chrome-mark'; b.type = 'button';
   b.setAttribute('aria-label', 'Back to top'); b.title = 'Back to top';
   b.innerHTML = '<svg viewBox="0 0 40 28" width="40" height="28" aria-hidden="true">      <defs><clipPath id="markClip"><circle cx="20" cy="14" r="12.5"/></clipPath></defs>      <circle cx="20" cy="14" r="12.5" class="mk-ring"/>      <g clip-path="url(#markClip)"><g class="mk-sea">        <path class="mk-wave mk-w1" d="M-20 15 q5 -4 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 V40 H-20Z"/>        <path class="mk-wave mk-w2" d="M-20 18 q5 -3 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 V40 H-20Z"/>        <circle class="mk-bub mk-b1" cx="16" cy="24" r="1.2"/>        <circle class="mk-bub mk-b2" cx="24" cy="26" r="0.9"/>      </g></g>    </svg>';
-  b.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
+  b.addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    // Focus follows the jump, so the next Tab starts from the top of the page
+    var top = document.getElementById('surface'); if (top) { top.tabIndex = -1; top.focus({ preventScroll: true }); }
+  });
   document.body.appendChild(b);
   function lvl() { var m = document.documentElement.scrollHeight - innerHeight; b.style.setProperty('--depth', m > 0 ? Math.min(1, scrollY / m) : 0); }
   addEventListener('scroll', lvl, { passive: true }); lvl();
