@@ -217,7 +217,7 @@
         '<div><dt>Temperature</dt><dd>' + rng(t[0], t[1], 1, ' °C') + '</dd></div>' +
         '<div><dt>Oxygen</dt><dd>' + rng(o[0], o[1], 1, ' ml/L') + '</dd></div>' +
         '<div><dt>Pressure</dt><dd>' + Math.round(atm(z.a)).toLocaleString('en-US') + '–' + Math.round(atm(b)).toLocaleString('en-US') + ' atm</dd></div>' +
-        '<div><dt>Sunlight at top</dt><dd>' + L + '</dd></div>' +
+        '<div><dt>Light at top</dt><dd>' + L + '</dd></div>' +
         '<div><dt>Sound speed</dt><dd>' + Math.round(c[0]).toLocaleString('en-US') + '–' + Math.round(c[1]).toLocaleString('en-US') + ' m/s</dd></div>' +
         '</dl>';
     });
@@ -317,7 +317,12 @@
     });
     leaders.setAttribute('width', W); leaders.setAttribute('height', track.offsetHeight);
     leaders.innerHTML = '<path class="at-spine" d="M' + spine + ',0 L' + spine + ',' + H + '"/><path class="at-lead" d="' + d + '"/>' + rd + dots;
-    ticks.forEach(function (t) { var z = +t.dataset.d; t.style.transform = 'translate(' + spine + 'px,' + yOf(z) + 'px)'; t.dataset.depth = z; });
+    // A left-hand entry's leader leaves the spine right where a tick label sits at its depth; the entry
+    // already shows that depth, so the tick keeps its mark and drops the label.
+    ticks.forEach(function (t) {
+      var z = +t.dataset.d, y = yOf(z); t.style.transform = 'translate(' + spine + 'px,' + y + 'px)'; t.dataset.depth = z;
+      t.classList.toggle('at-tick-quiet', items.some(function (it) { return it.side === 'l' && Math.abs(yOf(it.e.depth) - y) < 12; }));
+    });
     zoneEls.forEach(function (zb, i) { var z = ZONES[i]; zb.style.top = yOf(z.a) + 'px'; zb.style.height = (yOf(z.b) - yOf(z.a)) + 'px'; zb.dataset.depth = z.a + 1; });
     lmEls.forEach(function (lm, i) { var l = LANDMARKS[i]; lm.style.height = yOf(l.depth) + 'px'; lm.style.right = (mobile ? 6 + i * 10 : 22 + i * 26) + 'px'; lm.dataset.depth = l.depth; });
     track.querySelector('.at-floor').style.top = H + 'px';
@@ -338,11 +343,19 @@
       inkByBox(it.el);
       [].forEach.call(it.el.querySelectorAll('.at-art, .at-depth, h3, .at-sub, .at-fact, .at-meta, .at-cap > *'), function (c) { inkByBox(c); });
     });
-    recs.forEach(function (r) { inkAt(r, +r.dataset.depth || 0); });
+    // Record labels sit on a chip of the water's colour, so a passing leader goes behind them
+    recs.forEach(function (r) { var z = +r.dataset.depth || 0; inkAt(r, z); r.style.background = rgbStr(colorAt(z)); });
     ticks.forEach(function (t) { inkAt(t, +t.dataset.depth); });
     lmEls.forEach(function (l) { inkAt(l, +l.dataset.depth); });
     zoneEls.forEach(function (zb) { zb.__inkZ = null; });
-    zrEls.forEach(function (el) { inkByBox(el); });
+    // Each readout gets a backing in the water's own colour, so the spine and leaders
+    // pass behind its figures instead of striking through them.
+    zrEls.forEach(function (el) {
+      inkByBox(el);
+      var tr = track.getBoundingClientRect(), r = el.getBoundingClientRect(), cs = [];
+      for (var k = 0; k <= 2; k++) cs.push(rgbStr(colorAt(unfrac(Math.max(0, Math.min(1, (r.top - 6 + (r.height + 14) * k / 2 - tr.top) / H))))));
+      el.style.setProperty('--zr-bg', 'linear-gradient(to bottom,' + cs.join(',') + ')');
+    });
     buildMini();
     updateHud(true);
   }
