@@ -856,7 +856,7 @@
 </button>
 <section class="hero" id="surface">
   <div class="hero-inner">
-    <div class="eyebrow">Surface to hadal trench &middot; 0&ndash;10,935 m</div>
+    <div class="eyebrow">Surface to hadal trench &middot; 0&ndash;10,935<span class="u"> m</span></div>
     <h1 class="hero-title" aria-label="Ocean Depths"><span class="ht-words" aria-hidden="true">Ocean Depths</span></h1>
     <p class="hero-lede">A descent from the sunlit surface to the bottom of the Mariana Trench, past the animals, record dives and shipwrecks you would meet on the way down, each at its true depth.</p>
     <div class="hero-cta">
@@ -915,11 +915,11 @@
       <p class="section-lede">The whole descent as one block of water. Drag to turn it, hover a zone for its readings, click one to open the inspector.</p>
     </div>
   <div class="stats" style="animation: rise 800ms ease-in-out both; animation-delay: 100ms;">
-    <div class="stat c-primary" id="statTempPill" data-tooltip="Temperature at the surface. Tropical surface waters average 25-28 C."><span class="k">Temp</span><span class="v" id="statTemp">26 C</span></div>
-    <div class="stat c-primary" id="statPressurePill" data-tooltip="Hydrostatic pressure increases by ~1 atm per 10m depth."><span class="k">Pressure</span><span class="v" id="statPressure">1 atm</span></div>
-    <div class="stat c-secondary" id="statLightPill" data-tooltip="Photosynthetically active radiation. Drops exponentially with depth."><span class="k">Light</span><span class="v" id="statLight">100%</span></div>
-    <div class="stat" id="statO2Pill" data-tooltip="Dissolved oxygen concentration. An oxygen minimum zone exists at 200-1000m."><span class="k">O&#8322;</span><span class="v" id="statO2">4.6 ml/L</span></div>
-    <div class="stat" id="statSalinityPill" data-tooltip="Salinity in practical salinity units. Varies with evaporation and freshwater input."><span class="k">Salinity</span><span class="v" id="statSalinity">35.0 psu</span></div>
+    <div class="stat c-primary" id="statTempPill" data-tooltip="Tropical surface water averages 26–28 °C, falling to about 2 °C in the deep."><span class="k">Temp</span><span class="v" id="statTemp">26 °C</span></div>
+    <div class="stat c-primary" id="statPressurePill" data-tooltip="Surface pressure is 1 atm, rising by about 1 atm every 10 m."><span class="k">Pressure</span><span class="v" id="statPressure">1 atm</span></div>
+    <div class="stat c-secondary" id="statLightPill" data-tooltip="Full sunlight at the surface. 1% remains at 200 m. No sunlight below 1,000 m."><span class="k">Light</span><span class="v" id="statLight">100%</span></div>
+    <div class="stat" id="statO2Pill" data-tooltip="Dissolved oxygen near 4.6 ml/L, close to saturation for warm water. An oxygen minimum zone lies at 200–1,000 m."><span class="k">O&#8322;</span><span class="v" id="statO2">4.6 ml/L</span></div>
+    <div class="stat" id="statSalinityPill" data-tooltip="Average tropical salinity of 35.0 psu. Higher due to evaporation."><span class="k">Salinity</span><span class="v" id="statSalinity">35.0 psu</span></div>
   </div>
   </header>
 
@@ -966,7 +966,7 @@
       <button class="gbtn on" data-mode="tropical" data-tooltip="Warm equatorial waters. Strong stratification, high biodiversity, sharp thermocline.">Tropical</button>
       <button class="gbtn" data-mode="polar" data-tooltip="Arctic and Antarctic waters. Near-freezing, weak thermocline, high dissolved oxygen.">Polar</button>
       <button class="gbtn" data-mode="upwelling" data-tooltip="Coastal zones where deep nutrient-rich water rises to the surface. Extremely productive.">Upwelling</button>
-      <button class="gbtn" data-mode="ventField" data-tooltip="Hydrothermal vent ecosystems powered by chemical energy from Earth's interior.">Vent Field</button>
+      <button class="gbtn" data-mode="ventField" data-tooltip="Hydrothermal vent ecosystems powered by chemical energy from Earth's interior.">Vent field</button>
     </div></div>
   </div>
 
@@ -1272,7 +1272,7 @@ var PALETTES = {
 };
 
 // 5-zone boundaries as fractions of column height
-// zone1=Epipelagic, zone2=Mesopelagic, zone3=Bathypelagic, zone4=Abyssopelagic, zone5=Hadopelagic
+// zone1=Epipelagic, zone2=Mesopelagic, zone3=Bathypelagic, zone4=Abyssopelagic, zone5=Hadal
 var levelConfigs = {
   0: { zone1End: 0.30, zone2End: 0.50, zone3End: 0.70, zone4End: 0.85, zone5End: 1.00, currentStrength: 0.80, snowDensity: 0.20 },
   1: { zone1End: 0.18, zone2End: 0.36, zone3End: 0.60, zone4End: 0.82, zone5End: 1.00, currentStrength: 0.50, snowDensity: 0.45 },
@@ -1290,17 +1290,17 @@ var currentLines = [
 
 var modeConfigs = {
   tropical: {
-    temp: '26\u00b0C', pressure: '1 atm', light: '100%', o2: '4.6 ml/L', salinity: '35.0 psu',
+    temp: '26 \u00b0C', pressure: '1 atm', light: '100%', o2: '4.6 ml/L', salinity: '35.0 psu',
     tempNum: 26, pressureNum: 1,
     depth1: 200, depth2: 1000, depth3: 4000, depth4: 6000, depth5: 11000,
-    zoneNames: ['Epipelagic', 'Mesopelagic', 'Bathypelagic', 'Abyssopelagic', 'Hadopelagic'],
+    zoneNames: ['Epipelagic', 'Mesopelagic', 'Bathypelagic', 'Abyssopelagic', 'Hadal'],
     phaseInfo: {
       1: {
-        title: 'Epipelagic \u2014 Sunlight Zone',
-        range: '0\u2013200m depth',
+        title: 'Epipelagic \u2014 Sunlight zone',
+        range: '0\u2013200 m depth',
         items: [
           'Abundant sunlight drives photosynthesis',
-          'Warmest water temperatures (20\u201328\u00b0C)',
+          'Warmest water temperatures (20\u201328 \u00b0C)',
           'Highest biodiversity and productivity',
           'Phytoplankton produce 50% of Earth\u2019s oxygen',
           'Coral reefs and pelagic fish thrive here'
@@ -1308,11 +1308,11 @@ var modeConfigs = {
         note: 'The engine of ocean life \u2014 nearly all primary production occurs in this thin layer'
       },
       2: {
-        title: 'Mesopelagic \u2014 Twilight Zone',
-        range: '200\u20131,000m depth',
+        title: 'Mesopelagic \u2014 Twilight zone',
+        range: '200\u20131,000 m depth',
         items: [
           'Dim light insufficient for photosynthesis',
-          'Oxygen minimum zone (OMZ) at 200\u2013800m',
+          'Oxygen minimum zone (OMZ) at 200\u20131,000 m',
           'Massive daily vertical migration of organisms',
           'Bioluminescence peaks in this zone',
           'Temperature drops through the permanent thermocline'
@@ -1320,23 +1320,23 @@ var modeConfigs = {
         note: 'Home to the largest animal migration on Earth \u2014 billions of organisms rise nightly to feed'
       },
       3: {
-        title: 'Bathypelagic \u2014 Midnight Zone',
-        range: '1,000\u20134,000m depth',
+        title: 'Bathypelagic \u2014 Midnight zone',
+        range: '1,000\u20134,000 m depth',
         items: [
           'Total darkness \u2014 no sunlight penetrates',
-          'Near-freezing temperatures (2\u20134\u00b0C)',
+          'Near-freezing temperatures (2\u20134 \u00b0C)',
           'Organisms rely on marine snow and predation',
-          'Giant squid and deep-sea fish adapted to pressure',
+          'Anglerfish, gulper eels and other deep-sea fish',
           'Sparse but specialized communities'
         ],
         note: 'The vast dark interior \u2014 life here depends entirely on what falls from above'
       },
       4: {
-        title: 'Abyssopelagic \u2014 Abyssal Zone',
-        range: '4,000\u20136,000m depth',
+        title: 'Abyssopelagic \u2014 Abyssal zone',
+        range: '4,000\u20136,000 m depth',
         items: [
           'Extreme pressure (400\u2013600 atm)',
-          'Near-constant temperature (~1.5\u00b0C)',
+          'Near-constant temperature (~1.5 \u00b0C)',
           'Abyssal plains cover 65% of the seafloor',
           'Hydrothermal vents support chemosynthetic life',
           'Extremely slow biological processes'
@@ -1344,23 +1344,23 @@ var modeConfigs = {
         note: 'The deep seafloor \u2014 seemingly barren but harboring unique extremophile ecosystems'
       },
       5: {
-        title: 'Hadopelagic \u2014 Hadal Zone',
-        range: '6,000\u201311,000m depth',
+        title: 'Hadal \u2014 Trench zone',
+        range: '6,000\u201310,935 m depth',
         items: [
           'Ocean trenches only \u2014 deepest points on Earth',
-          'Pressure exceeds 600\u20131,100 atm',
+          'Pressure of 600\u20131,100 atm',
           'Unique endemic species (hadal snailfish, amphipods)',
-          'Challenger Deep: 10,935m (Mariana Trench)',
+          'Challenger Deep: 10,935 m (Mariana Trench)',
           'Active subduction zone geology'
         ],
-        note: 'Earth\u2019s final frontier \u2014 fewer humans have visited than have walked on the Moon'
+        note: 'Earth\u2019s final frontier \u2014 fewer than 30 people have reached the deepest point, and most hadal trenches have never been seen by human eyes'
       }
     },
     statTooltips: {
-      temp: 'Tropical surface temperature averages 26\u201328\u00b0C. Drops to ~1.5\u00b0C below the thermocline.',
-      pressure: 'Surface pressure is 1 atm. Increases by ~1 atm per 10m depth.',
-      light: 'Full sunlight at surface. 1% remains at 200m. Total darkness below 1,000m.',
-      o2: 'Dissolved oxygen near 4.6 ml/L, close to saturation for warm water. An oxygen minimum zone exists at 200\u20131,000m.',
+      temp: 'Tropical surface water averages 26\u201328 \u00b0C, falling to about 2 \u00b0C in the deep.',
+      pressure: 'Surface pressure is 1 atm, rising by about 1 atm every 10 m.',
+      light: 'Full sunlight at the surface. 1% remains at 200 m. No sunlight below 1,000 m.',
+      o2: 'Dissolved oxygen near 4.6 ml/L, close to saturation for warm water. An oxygen minimum zone lies at 200\u20131,000 m.',
       salinity: 'Average tropical salinity of 35.0 psu. Higher due to evaporation.'
     },
     legendGradientTooltip: 'Sunlight penetration in warm tropical waters. Clear water allows deeper light penetration.',
@@ -1368,17 +1368,17 @@ var modeConfigs = {
     puck3d: { radius: 0.8, height: 4.0, screenRadius: 0.85, screenColor: 0x4488AA, screenOpacity: 0.30 }
   },
   polar: {
-    temp: '\u22121\u00b0C', pressure: '1 atm', light: '40%', o2: '7.8 ml/L', salinity: '33.5 psu',
+    temp: '\u22121 \u00b0C', pressure: '1 atm', light: '40%', o2: '7.8 ml/L', salinity: '33.5 psu',
     tempNum: -1, pressureNum: 1,
-    depth1: 100, depth2: 500, depth3: 2000, depth4: 4000, depth5: 5500,
-    zoneNames: ['Epipelagic', 'Mesopelagic', 'Bathypelagic', 'Abyssopelagic', 'Hadopelagic'],
+    depth1: 100, depth2: 500, depth3: 2000, depth4: 6000, depth5: 7434,
+    zoneNames: ['Epipelagic', 'Mesopelagic', 'Bathypelagic', 'Abyssopelagic', 'Hadal'],
     phaseInfo: {
       1: {
-        title: 'Epipelagic \u2014 Polar Surface',
-        range: '0\u2013100m depth',
+        title: 'Epipelagic \u2014 Polar surface',
+        range: '0\u2013100 m depth',
         items: [
           'Sea ice covers surface seasonally',
-          'Near-freezing temperatures (\u22121.8 to 2\u00b0C)',
+          'Near-freezing temperatures (\u22121.8 to 2 \u00b0C)',
           'Extreme seasonal light variation (polar night/day)',
           'Massive phytoplankton blooms in summer',
           'Krill swarms support whales and penguins'
@@ -1386,8 +1386,8 @@ var modeConfigs = {
         note: 'Ice-edge blooms are among the most productive events in the ocean'
       },
       2: {
-        title: 'Mesopelagic \u2014 Polar Twilight',
-        range: '100\u2013500m depth',
+        title: 'Mesopelagic \u2014 Polar twilight',
+        range: '100\u2013500 m depth',
         items: [
           'Cold dense water sinks from surface',
           'Weak or absent thermocline',
@@ -1398,11 +1398,11 @@ var modeConfigs = {
         note: 'Polar deep water formation drives global thermohaline circulation'
       },
       3: {
-        title: 'Bathypelagic \u2014 Polar Deep',
-        range: '500\u20132,000m depth',
+        title: 'Bathypelagic \u2014 Polar deep',
+        range: '500\u20132,000 m depth',
         items: [
           'Antarctic Bottom Water: densest ocean water',
-          'Temperature uniform near 0\u00b0C',
+          'Temperature uniform near 0 \u00b0C',
           'High oxygen from recent surface contact',
           'Slow deep western boundary currents',
           'Ice-rafted debris reaches this depth'
@@ -1410,11 +1410,11 @@ var modeConfigs = {
         note: 'Cold polar deep water ventilates the global ocean floor'
       },
       4: {
-        title: 'Abyssopelagic \u2014 Polar Abyss',
-        range: '2,000\u20134,000m depth',
+        title: 'Abyssopelagic \u2014 Polar abyss',
+        range: '2,000\u20136,000 m depth',
         items: [
           'Abyssal plain beneath polar seas',
-          'Temperature ~\u22120.5\u00b0C near Antarctic',
+          'Temperature ~\u22120.5 \u00b0C near Antarctic',
           'Rich benthic communities around ice-sheet margins',
           'Slow sedimentation from biogenic sources',
           'Important carbon sequestration zone'
@@ -1422,11 +1422,11 @@ var modeConfigs = {
         note: 'The polar abyss stores centuries of accumulated atmospheric carbon'
       },
       5: {
-        title: 'Hadopelagic \u2014 Polar Trenches',
-        range: '4,000\u20135,500m depth',
+        title: 'Hadal \u2014 Polar trenches',
+        range: '6,000\u20137,434 m depth',
         items: [
-          'South Sandwich Trench: deepest in Southern Ocean',
-          'Limited trench depth compared to Pacific',
+          'South Sandwich Trench: about 8,265 m at the Meteor Deep',
+          'Its southern end, the Factorian Deep (about 7,434 m), is the deepest point in the Southern Ocean',
           'Extreme cold combined with extreme pressure',
           'Highly endemic amphipod communities',
           'Virtually unexplored territory'
@@ -1435,8 +1435,8 @@ var modeConfigs = {
       }
     },
     statTooltips: {
-      temp: 'Polar surface water near \u22121\u00b0C. Little temperature change with depth.',
-      pressure: 'Surface pressure is 1 atm. Polar oceans are generally shallower.',
+      temp: 'Polar surface water near \u22121 \u00b0C. Little temperature change with depth.',
+      pressure: 'Surface pressure is 1 atm, rising by about 1 atm every 10 m.',
       light: '40% due to low sun angle, ice cover, and seasonal darkness.',
       o2: 'High dissolved oxygen (7.8 ml/L) \u2014 cold water holds more gas.',
       salinity: 'Lower salinity (33.5 psu) from ice melt and freshwater input.'
@@ -1446,17 +1446,17 @@ var modeConfigs = {
     puck3d: { radius: 0.8, height: 3.2, screenRadius: 0.85, screenColor: 0x88BBCC, screenOpacity: 0.25 }
   },
   upwelling: {
-    temp: '15\u00b0C', pressure: '1 atm', light: '70%', o2: '5.2 ml/L', salinity: '34.5 psu',
+    temp: '15 \u00b0C', pressure: '1 atm', light: '70%', o2: '5.2 ml/L', salinity: '34.5 psu',
     tempNum: 15, pressureNum: 1,
-    depth1: 150, depth2: 800, depth3: 3000, depth4: 5000, depth5: 8000,
-    zoneNames: ['Epipelagic', 'Mesopelagic', 'Bathypelagic', 'Abyssopelagic', 'Hadopelagic'],
+    depth1: 150, depth2: 800, depth3: 3000, depth4: 6000, depth5: 8000,
+    zoneNames: ['Epipelagic', 'Mesopelagic', 'Bathypelagic', 'Abyssopelagic', 'Hadal'],
     phaseInfo: {
       1: {
-        title: 'Epipelagic \u2014 Upwelling Surface',
-        range: '0\u2013150m depth',
+        title: 'Epipelagic \u2014 Upwelling surface',
+        range: '0\u2013150 m depth',
         items: [
           'Cold, nutrient-rich water reaches surface',
-          'Cooler than surrounding waters (12\u201318\u00b0C)',
+          'Cooler than surrounding waters (12\u201318 \u00b0C)',
           'Extremely high primary productivity',
           'Supports major fisheries (anchovies, sardines)',
           'Coastal fog forms from cold surface water'
@@ -1464,8 +1464,8 @@ var modeConfigs = {
         note: 'Upwelling zones cover <1% of the ocean but support >50% of global fish catch'
       },
       2: {
-        title: 'Mesopelagic \u2014 Source Layer',
-        range: '150\u2013800m depth',
+        title: 'Mesopelagic \u2014 Source layer',
+        range: '150\u2013800 m depth',
         items: [
           'Source of upwelled water',
           'Intense oxygen minimum zone',
@@ -1476,8 +1476,8 @@ var modeConfigs = {
         note: 'This is where the nutrient-rich water originates before being pulled to the surface'
       },
       3: {
-        title: 'Bathypelagic \u2014 Upwelling Deep',
-        range: '800\u20133,000m depth',
+        title: 'Bathypelagic \u2014 Upwelling deep',
+        range: '800\u20133,000 m depth',
         items: [
           'Deep return flow completes the circulation',
           'Organic material rains from productive surface',
@@ -1488,8 +1488,8 @@ var modeConfigs = {
         note: 'Upwelling systems drive an intensified biological pump'
       },
       4: {
-        title: 'Abyssopelagic \u2014 Upwelling Abyss',
-        range: '3,000\u20135,000m depth',
+        title: 'Abyssopelagic \u2014 Upwelling abyss',
+        range: '3,000\u20136,000 m depth',
         items: [
           'Continental margin geology',
           'Submarine canyons channel sediment flows',
@@ -1500,10 +1500,10 @@ var modeConfigs = {
         note: 'Continental margins near upwelling zones harbor exceptional deep-sea biodiversity'
       },
       5: {
-        title: 'Hadopelagic \u2014 Margin Trench',
-        range: '5,000\u20138,000m depth',
+        title: 'Hadal \u2014 Margin trench',
+        range: '6,000\u20138,000 m depth',
         items: [
-          'Peru-Chile Trench (Atacama Trench): 8,065m',
+          'Peru\u2013Chile (Atacama) Trench: 8,065 m',
           'Subduction zone tectonics',
           'Organic-rich sediments from coastal productivity',
           'Unique trench communities adapted to depth',
@@ -1513,8 +1513,8 @@ var modeConfigs = {
       }
     },
     statTooltips: {
-      temp: 'Cooled to 15\u00b0C by cold deep water reaching the surface.',
-      pressure: 'Surface pressure is 1 atm. Coastal shelves are relatively shallow.',
+      temp: 'Cooled to 15 \u00b0C by cold deep water reaching the surface.',
+      pressure: 'Surface pressure is 1 atm, rising by about 1 atm every 10 m.',
       light: '70% \u2014 reduced by high plankton density and suspended particles.',
       o2: 'Lower oxygen (5.2 ml/L) due to intense biological consumption.',
       salinity: '34.5 psu \u2014 slightly lower from mixing with deep water.'
@@ -1524,53 +1524,53 @@ var modeConfigs = {
     puck3d: { radius: 0.8, height: 3.6, screenRadius: 0.85, screenColor: 0x669988, screenOpacity: 0.28 }
   },
   ventField: {
-    temp: '2\u00b0C', pressure: '250 atm', light: '0%', o2: '3.1 ml/L', salinity: '34.8 psu',
-    tempNum: 2, pressureNum: 250,
-    depth1: 200, depth2: 1000, depth3: 2500, depth4: 4000, depth5: 6500,
-    zoneNames: ['Epipelagic', 'Mesopelagic', 'Bathypelagic', 'Abyssopelagic', 'Hadopelagic'],
+    temp: '24 \u00b0C', pressure: '1 atm', light: '100%', o2: '4.6 ml/L', salinity: '35.1 psu',
+    tempNum: 24, pressureNum: 1,
+    depth1: 200, depth2: 1000, depth3: 2500, depth4: 6000, depth5: 6500,
+    zoneNames: ['Epipelagic', 'Mesopelagic', 'Bathypelagic', 'Abyssopelagic', 'Hadal'],
     phaseInfo: {
       1: {
-        title: 'Epipelagic \u2014 Surface Above Vent',
-        range: '0\u2013200m depth',
+        title: 'Epipelagic \u2014 Surface above the vents',
+        range: '0\u2013200 m depth',
         items: [
           'Surface waters unaffected by deep vents',
           'Normal photosynthetic primary production',
           'No chemical signal from vents reaches surface',
           'Standard tropical/temperate conditions',
-          'Plumes occasionally detected by satellites'
+          'Plankton and fish as in any open ocean'
         ],
         note: 'The surface ocean above vent fields appears entirely normal'
       },
       2: {
-        title: 'Mesopelagic \u2014 Plume Dispersal',
-        range: '200\u20131,000m depth',
+        title: 'Mesopelagic \u2014 Twilight zone',
+        range: '200\u20131,000 m depth',
         items: [
-          'Hydrothermal plumes spread laterally here',
-          'Dissolved metals (iron, manganese) enrich water',
-          'Chemosynthetic bacteria colonize plume particles',
-          'Elevated temperature anomalies detectable',
-          'Plume tracking used to discover new vent fields'
+          'Dim light fades to darkness',
+          'Oxygen minimum zone at 200\u20131,000 m',
+          'Daily vertical migration, as in any open ocean',
+          'Bioluminescent fish, shrimp and squid',
+          'The vent plume spreads far below, near 2,200 m'
         ],
-        note: 'Hydrothermal plumes act as chemical beacons, carrying deep vent signatures across ocean basins'
+        note: 'An ordinary twilight zone: the vents\u2019 chemical signal stays more than 1,000 m deeper'
       },
       3: {
-        title: 'Bathypelagic \u2014 Vent Proximity',
-        range: '1,000\u20132,500m depth',
+        title: 'Bathypelagic \u2014 Vent proximity',
+        range: '1,000\u20132,500 m depth',
         items: [
-          'Most active hydrothermal vent depth range',
-          'Black smokers emit 350\u2013400\u00b0C superheated fluid',
+          'Black smokers emit 350\u2013400 \u00b0C fluid',
+          'Neutrally buoyant plume spreads ~200\u2013300 m above the vents',
           'Chemosynthetic ecosystems independent of sunlight',
-          'Giant tube worms, vent crabs, vent shrimp',
-          'Polymetallic sulfide deposits form chimneys'
+          'Dissolved iron and manganese enrich the plume',
+          'Plume tracking is used to find new vent fields'
         ],
         note: 'Life here is powered by chemical energy from Earth\u2019s interior, not the sun'
       },
       4: {
-        title: 'Abyssopelagic \u2014 Deep Vent Field',
-        range: '2,500\u20134,000m depth',
+        title: 'Abyssopelagic \u2014 Deep vent field',
+        range: '2,500\u20136,000 m depth',
         items: [
           'Diffuse venting across broad areas',
-          'Lower temperature seeps (10\u201340\u00b0C)',
+          'Lower temperature seeps (10\u201340 \u00b0C)',
           'Microbial mats carpet the seafloor',
           'Unique mineral formations (anhydrite, barite)',
           'Vent fauna succession and community dynamics'
@@ -1578,11 +1578,11 @@ var modeConfigs = {
         note: 'Diffuse venting supports different communities than focused black smokers'
       },
       5: {
-        title: 'Hadopelagic \u2014 Trench Venting',
-        range: '4,000\u20136,500m depth',
+        title: 'Hadal \u2014 Trench venting',
+        range: '6,000\u20136,500 m depth',
         items: [
           'Rare but confirmed vents in some trenches',
-          'Extreme pressure + extreme temperature gradients',
+          'Extreme pressure and steep temperature gradients',
           'Forearc serpentinite mud volcanoes',
           'Unique hydrogen-based chemosynthesis',
           'Mariana forearc hosts active serpentinite vents'
@@ -1591,11 +1591,11 @@ var modeConfigs = {
       }
     },
     statTooltips: {
-      temp: 'Ambient deep water at 2\u00b0C. Vent fluids reach 350\u2013400\u00b0C.',
-      pressure: '250 atm at typical vent depth (~2,500m).',
-      light: '0% \u2014 total darkness. Only light is from incandescent vent fluid.',
-      o2: 'Low oxygen (3.1 ml/L) \u2014 consumed by chemosynthetic reactions.',
-      salinity: '34.8 psu \u2014 modified by vent fluid mixing.'
+      temp: 'Surface water above the vent field, about 24 \u00b0C. At the vents, 2,500 m down, the water is near 2 \u00b0C and vent fluid reaches 350\u2013400 \u00b0C.',
+      pressure: 'Surface pressure is 1 atm. At the vents, about 2,500 m down, it is about 250 atm.',
+      light: 'Full sunlight at the surface. None reaches the vents, where the only light is the faint glow of hot vent fluid.',
+      o2: 'About 4.6 ml/L at the surface, lower at depth, where chemosynthetic microbes consume it.',
+      salinity: '35.1 psu at the surface. Vent fluid changes it only close to the vents.'
     },
     legendGradientTooltip: 'No solar light. The only illumination comes from superheated vent fluid and bioluminescence.',
     defaultLevel: 2,
@@ -1631,13 +1631,9 @@ function loadStateFromURL() {
       document.querySelectorAll('#modeToggle .gbtn').forEach(function(b) {
         b.classList.toggle('on', b.dataset.mode === mode);
       });
-      document.getElementById('statTemp').textContent = cfg.temp;
-      document.getElementById('statPressure').textContent = cfg.pressure;
-      document.getElementById('statLight').textContent = cfg.light;
-      document.getElementById('statO2').textContent = cfg.o2;
-      document.getElementById('statSalinity').textContent = cfg.salinity;
     }
   }
+  fillStats(modeConfigs[state.activeMode]);
   if (p.has('heatmap')) {
     var t = parseInt(p.get('heatmap'));
     if (t === 0 || t === 1) { state.showHeatmap = !!t; document.getElementById('heatmapToggle').classList.toggle('on', state.showHeatmap); }
@@ -1715,13 +1711,30 @@ document.getElementById('sofarToggle').addEventListener('click', function() {
 });
 
 var activeStatAnimations = {};
+// One formatter for every temperature: true minus sign, a space before the unit.
+function fmtTemp(v, d) { return (+v).toFixed(d || 0).replace('-', '\u2212') + ' \u00b0C'; }
+// The Instruments stat strip and its tooltips, straight from the mode's config (on load and after a URL mode).
+function fillStats(cfg) {
+  if (!cfg) return;
+  document.getElementById('statTemp').textContent = fmtTemp(cfg.tempNum);
+  document.getElementById('statPressure').textContent = cfg.pressure;
+  document.getElementById('statLight').textContent = cfg.light;
+  document.getElementById('statO2').textContent = cfg.o2;
+  document.getElementById('statSalinity').textContent = cfg.salinity;
+  ['temp', 'pressure', 'light', 'o2', 'salinity'].forEach(function (k) {
+    var pill = document.getElementById('stat' + (k === 'o2' ? 'O2' : k[0].toUpperCase() + k.slice(1)) + 'Pill');
+    if (pill && cfg.statTooltips) pill.setAttribute('data-tooltip', cfg.statTooltips[k]);
+  });
+  var gl = document.querySelector('[data-legend="light"]');
+  if (gl && cfg.legendGradientTooltip) gl.setAttribute('data-tooltip', cfg.legendGradientTooltip);
+}
 function animateStatValue(element, fromVal, toVal, prefix, suffix, duration, decimals) {
   var id = element.id || element.textContent;
   if (activeStatAnimations[id]) activeStatAnimations[id].cancelled = true;
   var from = parseFloat(fromVal); var to = parseFloat(toVal);
   decimals = decimals || 0;
   if (isNaN(from) || isNaN(to) || from === to) {
-    element.textContent = prefix + (decimals > 0 ? to.toFixed(decimals) : to) + suffix; return;
+    element.textContent = prefix + to.toFixed(decimals).replace('-', '\u2212') + suffix; return;
   }
   var handle = { cancelled: false };
   activeStatAnimations[id] = handle;
@@ -1733,7 +1746,7 @@ function animateStatValue(element, fromVal, toVal, prefix, suffix, duration, dec
     var elapsed = ts - startTime;
     var progress = Math.min(elapsed / duration, 1);
     var current = from + (to - from) * easeOutQuart(progress);
-    element.textContent = prefix + current.toFixed(decimals) + suffix;
+    element.textContent = prefix + current.toFixed(decimals).replace('-', '\u2212') + suffix;
     if (progress < 1) requestAnimationFrame(tick);
     else delete activeStatAnimations[id];
   }
@@ -1756,7 +1769,7 @@ document.getElementById('modeToggle').addEventListener('click', function(e) {
     b.classList.toggle('on', parseInt(b.dataset.level) === recommendedLevel);
   });
   var duration = 1200;
-  animateStatValue(document.getElementById('statTemp'), oldCfg.tempNum, newCfg.tempNum, '', '\u00b0C', duration, 0);
+  animateStatValue(document.getElementById('statTemp'), oldCfg.tempNum, newCfg.tempNum, '', ' \u00b0C', duration, 0);
   animateStatValue(document.getElementById('statPressure'), oldCfg.pressureNum, newCfg.pressureNum, '', ' atm', duration, 0);
   document.getElementById('statLight').textContent = newCfg.light;
   document.getElementById('statO2').textContent = newCfg.o2;
@@ -3478,6 +3491,8 @@ function toScreen(v, w, h) {
   return { x: (_proj.x * 0.5 + 0.5) * w, y: (-_proj.y * 0.5 + 0.5) * h, behind: _proj.z > 1 };
 }
 function fmtM(z) { return z >= 1000 ? (z / 1000).toFixed(z % 1000 ? 1 : 0) + ' km' : Math.round(z) + ' m'; }
+// Zone range in house style (200–1,000 m), unit kept lowercase inside the uppercase label; the column's 11 km floor is the Challenger Deep.
+function fmtZoneRange(a, b) { a = Math.round(a); b = Math.min(10935, Math.round(b)); return a.toLocaleString('en-US') + '\u2013' + b.toLocaleString('en-US') + '<span class="u">\u00a0m</span>'; }
 
 function updateOverlay3D() {
   var w = puck3dContainer.clientWidth, h = puck3dContainer.clientHeight;
@@ -3524,7 +3539,7 @@ function updateOverlay3D() {
     var q = toScreen(v, w, h);
     zl.style.transform = 'translate(' + (q.x - 58).toFixed(1) + 'px,' + (q.y - 22).toFixed(1) + 'px) translateX(-100%)';
     var zk = (z + 1) + '|' + cfg.zoneNames[z] + '|' + zt.d[z] + '|' + zt.d[z + 1];
-    if (zl.__k !== zk) { zl.__k = zk; zl.innerHTML = '<span>Zone ' + (z + 1) + ' &middot; ' + fmtM(zt.d[z]).replace(' ', '\u00a0') + '\u2013' + fmtM(zt.d[z + 1]).replace(' ', '\u00a0') + '</span><b>' + cfg.zoneNames[z] + '</b>'; }
+    if (zl.__k !== zk) { zl.__k = zk; zl.innerHTML = '<span>Zone ' + (z + 1) + ' &middot; ' + fmtZoneRange(zt.d[z], zt.d[z + 1]) + '</span><b>' + cfg.zoneNames[z] + '</b>'; }
     zl.__y = q.y;
     var show = !small && (zt.f[z + 1] - zt.f[z]) > 0.035;
     zl.style.opacity = show ? (hp > 0 && hp !== z + 1 ? dimO : 1) : 0;
@@ -3964,7 +3979,7 @@ function updateFallbackOverlay(g) {
     var zl = F.zones[z], ym = yF((zt.f[z] + zt.f[z + 1]) / 2);
     zl.style.transform = 'translate(' + (lx - 58).toFixed(1) + 'px,' + (ym - 24).toFixed(1) + 'px) translateX(-100%)';
     var zk = (z + 1) + '|' + cfg.zoneNames[z] + '|' + zt.d[z] + '|' + zt.d[z + 1];
-    if (zl.__k !== zk) { zl.__k = zk; zl.innerHTML = '<span>Zone ' + (z + 1) + ' &middot; ' + fmtM(zt.d[z]).replace(' ', ' ') + '–' + fmtM(zt.d[z + 1]).replace(' ', ' ') + '</span><b>' + cfg.zoneNames[z] + '</b>'; }
+    if (zl.__k !== zk) { zl.__k = zk; zl.innerHTML = '<span>Zone ' + (z + 1) + ' &middot; ' + fmtZoneRange(zt.d[z], zt.d[z + 1]) + '</span><b>' + cfg.zoneNames[z] + '</b>'; }
     zys.push(ym);
     var show = (zt.f[z + 1] - zt.f[z]) * g.totalH > 26;
     zl.style.opacity = show ? (hp > 0 && hp !== z + 1 ? dimO : 1) : 0;
@@ -4039,7 +4054,7 @@ function drawColumnFallback() {
   function mul(name) { return !hl ? 1 : (hl === name ? 1.4 : 0.2); }
   var colors = t3('baseColors');
   var sat = t3('saturatedColors');
-  var names = cfg.zoneNames || ['Epipelagic', 'Mesopelagic', 'Bathypelagic', 'Abyssopelagic', 'Hadopelagic'];
+  var names = cfg.zoneNames || ['Epipelagic', 'Mesopelagic', 'Bathypelagic', 'Abyssopelagic', 'Hadal'];
   var textCol = dark ? '220,232,245' : '20,40,60';
 
   // Geometry: tall oblique cylinder, ellipse ratio 0.3, height scales with mode
@@ -4464,7 +4479,7 @@ var tourAction = {
     state.targetLevel = newCfg.defaultLevel;
     document.querySelectorAll('#levelGroup .gbtn').forEach(function(b) { b.classList.toggle('on', parseInt(b.dataset.level) === newCfg.defaultLevel); });
     var duration = 1200;
-    animateStatValue(document.getElementById('statTemp'), oldCfg.tempNum, newCfg.tempNum, '', '\u00b0C', duration, 0);
+    animateStatValue(document.getElementById('statTemp'), oldCfg.tempNum, newCfg.tempNum, '', ' \u00b0C', duration, 0);
     animateStatValue(document.getElementById('statPressure'), oldCfg.pressureNum, newCfg.pressureNum, '', ' atm', duration, 0);
     document.getElementById('statLight').textContent = newCfg.light;
     document.getElementById('statO2').textContent = newCfg.o2;

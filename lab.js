@@ -9,7 +9,7 @@
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
   var MODES = ['tropical', 'polar', 'upwelling', 'ventField'];
-  var MODE_NAMES = { tropical: 'Tropical', polar: 'Polar', upwelling: 'Upwelling', ventField: 'Vent Field' };
+  var MODE_NAMES = { tropical: 'Tropical', polar: 'Polar', upwelling: 'Upwelling', ventField: 'Vent field' };
 
   function g(z, mu, sd) { return Math.exp(-Math.pow((z - mu) / sd, 2)); }
 
@@ -92,11 +92,10 @@
 
   // ---------- Formatting ----------
   function fmtDepth(z) { return z >= 1000 ? (z / 1000).toFixed(z >= 10000 ? 1 : (z % 1000 ? 1 : 0)).replace(/\.0$/, '') + ' km' : Math.round(z) + ' m'; }
+  // House style: 200–1,000 m (closed en dash, unit once, en-US separators); the 11 km floor is the Challenger Deep.
   function fmtRange(a, b) {
-    var km = b >= 1000;
-    var fa = km ? (a / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 }) : a;
-    var fb = km ? (b / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 }) : b;
-    return fa + '\u2013' + fb + (km ? ' km' : ' m');
+    a = Math.round(a); b = Math.min(10935, Math.round(b));
+    return a.toLocaleString('en-US') + '\u2013' + b.toLocaleString('en-US') + ' m';
   }
   function fmtNum(v, d) { return v.toFixed(d).replace('-', '−'); }
   function fmtLight(v) {
@@ -380,7 +379,7 @@
       return;
     }
     r.innerHTML = (pinned ? '<span class="lab-pin">Pinned</span>' : '') + '<span><b>' + fmtDepth(s.z) + '</b></span>' +
-      '<span>Pressure <b>' + Math.round(s.P).toLocaleString() + ' atm</b></span>' +
+      '<span>Pressure <b>' + Math.round(s.P).toLocaleString('en-US') + ' atm</b></span>' +
       PANELS.map(function (p) { return '<span>' + p.title + ' <b>' + p.fmt(s[p.key]) + '</b></span>'; }).join('');
   }
 
@@ -608,7 +607,7 @@
   // ============================================================
   var inspector = { open: 0 };
   function zoneStats(mode, zi) {
-    var zd = zoneDepths(mode), a = zd[zi - 1], b = zd[zi];
+    var zd = zoneDepths(mode), a = zd[zi - 1], b = Math.min(zd[zi], 10935); // the 11 km floor is the Challenger Deep
     var pts = [];
     for (var k = 0; k <= 60; k++) pts.push(sample(mode, a + (b - a) * k / 60));
     function range(key) {
@@ -634,18 +633,18 @@
     inspector.open = zi;
     var mode = state.activeMode, cfg = modeConfigs[mode], info = cfg.phaseInfo[zi];
     var st = zoneStats(mode, zi);
-    function r(v, d) { return fmtNum(v[0], d) + '–' + fmtNum(v[1], d); }
+    function r(v, d) { var lo = fmtNum(v[0], d), hi = fmtNum(v[1], d); return lo === hi ? lo : lo + '–' + hi; }
     var rows = [
       ['Temperature', r(st.T, 1) + ' °C', spark(st.pts, 'T', 64, 40)],
       ['Oxygen', r(st.O, 1) + ' ml/L', spark(st.pts, 'O', 64, 40)],
       ['Salinity', r(st.S, 2) + ' psu', spark(st.pts, 'S', 64, 40)],
-      ['Sound speed', Math.round(st.C[0]) + '–' + Math.round(st.C[1]) + ' m/s', spark(st.pts, 'C', 64, 40)],
-      ['Pressure', Math.round(st.P[0]).toLocaleString() + '–' + Math.round(st.P[1]).toLocaleString() + ' atm', ''],
+      ['Sound speed', Math.round(st.C[0]).toLocaleString('en-US') + '–' + Math.round(st.C[1]).toLocaleString('en-US') + ' m/s', spark(st.pts, 'C', 64, 40)],
+      ['Pressure', Math.round(st.P[0]).toLocaleString('en-US') + '–' + Math.round(st.P[1]).toLocaleString('en-US') + ' atm', ''],
       ['Light at top', fmtLight(st.L[0]), '']
     ];
     box.innerHTML =
       '<button class="insp-close" aria-label="Close inspector"><span class="material-symbols-outlined">close</span></button>' +
-      '<div class="eyebrow">Zone ' + zi + ' &middot; ' + fmtRange(st.a, st.b) + '</div>' +
+      '<div class="eyebrow">Zone ' + zi + ' &middot; ' + fmtRange(st.a, st.b).replace(' m', '<span class="u"> m</span>') + '</div>' +
       '<h3>' + info.title.split(' — ')[0] + '</h3>' +
       '<p class="insp-sub">' + (info.title.split(' — ')[1] || '') + ' &middot; ' + MODE_NAMES[mode] + '</p>' +
       '<dl class="insp-metrics">' + rows.map(function (row) {
@@ -653,7 +652,7 @@
       }).join('') + '</dl>' +
       '<ul class="insp-items">' + info.items.slice(0, 3).map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' +
       '<div class="insp-links"><a href="#lab" class="insp-link">Full profiles in the lab <span class="material-symbols-outlined">south</span></a>' +
-      '<a href="#atlas" class="insp-link" data-atlas-depth="' + Math.round(st.a + (st.b - st.a) * 0.25) + '">Who lives here <span class="material-symbols-outlined">south</span></a></div>';
+      '<a href="#atlas" class="insp-link" data-atlas-depth="' + Math.round(st.a + (st.b - st.a) * 0.25) + '">Who lives here <span class="material-symbols-outlined">north</span></a></div>';
     box.classList.add('open');
     document.body.classList.add('inspector-open');
     box.querySelector('.insp-close').addEventListener('click', closeInspector);

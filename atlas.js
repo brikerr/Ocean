@@ -70,6 +70,10 @@
   // Same pressure model as lab.js sample().P
   function atm(z) { return 1 + z / 10.06 + 2.2e-7 * z * z; }
   function fmtM(z) { return Math.round(z).toLocaleString('en-US') + ' m'; }
+  // House style for ranges: 200–1,000 m (closed en dash, unit once, en-US separators)
+  function fmtR(a, b) { return Math.round(a).toLocaleString('en-US') + '–' + fmtM(b); }
+  // Wrap units so uppercase labels keep them lowercase (.u in type.css)
+  function U(html) { return String(html).replace(/(\d)\s?(km|cm|m)\b/g, '$1<span class="u"> $2</span>'); }
   function fmtSize(e) {
     if (e.sizeLabel) return e.sizeLabel;
     var s = e.size; if (s == null) return '';
@@ -161,7 +165,7 @@
         html += '<article class="at-item at-plateitem' + (e.event ? ' at-event' : '') + '" id="atlas-' + e.id + '" data-id="' + e.id + '">' +
           '<div class="at-art">' + plateSVG(e.id) + '</div>' +
           '<div class="at-cap">' + head + '<h3>' + e.name + '</h3><p class="at-sub">' + e.sub + '</p><p class="at-fact">' + e.fact + '</p>' +
-          '<div class="at-meta"><span>' + (e.event ? 'Event' : 'Size') + '</span><span>' + fmtSize(e) + '</span></div></div></article>';
+          '<div class="at-meta"><span>' + (e.event ? 'Event' : 'Size') + '</span><span>' + U(fmtSize(e)) + '</span></div></div></article>';
       } else {
         html += '<article class="at-item at-note" id="atlas-' + e.id + '" data-id="' + e.id + '">' + head +
           '<h3>' + e.name + '</h3>' + (e.when ? '<p class="at-sub">' + e.when + '</p>' : '') + '<p class="at-fact">' + e.fact + '</p></article>';
@@ -169,7 +173,7 @@
     });
     ZONES.forEach(function (z) { html += '<div class="at-zread" data-z="' + z.n + '"></div>'; });
     ZONES.forEach(function (z) {
-      html += '<div class="at-zoneblock" data-z="' + z.n + '"><div class="at-zonelabel"><span class="at-zn">0' + z.n + ' · ' + z.name + '</span><span class="at-znick">' + z.nick + '</span><span class="at-zr">' + fmtM(z.a) + ' – ' + fmtM(z.b === 11000 ? 10935 : z.b) + '</span></div></div>';
+      html += '<div class="at-zoneblock" data-z="' + z.n + '"><div class="at-zonelabel"><span class="at-zn">0' + z.n + ' · ' + z.name + '</span><span class="at-znick">' + z.nick + '</span><span class="at-zr">' + fmtR(z.a, z.b === 11000 ? 10935 : z.b) + '</span></div></div>';
     });
     [0, 50, 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000].forEach(function (d) {
       html += '<div class="at-tick" data-d="' + d + '"><span>' + (d >= 1000 ? (d / 1000) + ' km' : d + ' m') + '</span></div>';
@@ -180,7 +184,7 @@
     LANDMARKS.forEach(function (l, i) {
       html += '<div class="at-lm" data-i="' + i + '"><div class="at-lmbar"></div><div class="at-lmlabel"><b>' + l.name + '</b>' + fmtM(l.depth) + (l.verb ? ' ' + l.verb : '') + (l.note ? '<i>' + l.note + '</i>' : '') + '</div></div>';
     });
-    html += '<div class="at-floor"><span>Challenger Deep · 10,935 m · about 1,100 atm</span><div class="at-floorbtns"><button class="at-btn at-surface" type="button"><span class="material-symbols-outlined">north</span>Back to the surface</button><a class="at-tocol" href="#instruments"><span>Explore the water column in 3D</span><i></i></a></div></div>';
+    html += '<div class="at-floor"><span>Challenger Deep · ' + U('10,935 m') + ' · about 1,100 atm</span><div class="at-floorbtns"><button class="at-btn at-surface" type="button"><span class="material-symbols-outlined">north</span>Back to the surface</button><a class="at-tocol" href="#instruments"><span>Explore the water column in 3D</span><i></i></a></div></div>';
     track.insertAdjacentHTML('beforeend', html);
     leaders = document.createElementNS(NS, 'svg'); leaders.setAttribute('class', 'at-leaders'); track.insertBefore(leaders, track.firstChild);
     items = [].slice.call(track.querySelectorAll('.at-item')).map(function (el, i) { return { el: el, e: E[i] }; });
@@ -208,13 +212,13 @@
       var L = top.L >= 1 ? Math.round(top.L) + '%' : top.L >= 1e-4 ? top.L.toPrecision(1) + '%' : 'none';
       var mm = function (a) { return [Math.min.apply(null, a), Math.max.apply(null, a)]; };
       var t = mm(T), o = mm(O), c = mm(C);
-      el.innerHTML = '<div class="at-zrhead"><span>Zone ' + z.n + ' · ' + z.name + '</span><span>' + fmtM(z.a) + ' – ' + fmtM(b) + ' · ' + names[mode] + '</span></div>' +
+      el.innerHTML = '<div class="at-zrhead"><span>Zone ' + z.n + ' · ' + z.name + '</span><span>' + U(fmtR(z.a, b)) + ' · ' + names[mode] + '</span></div>' +
         '<dl>' +
         '<div><dt>Temperature</dt><dd>' + rng(t[0], t[1], 1, ' °C') + '</dd></div>' +
         '<div><dt>Oxygen</dt><dd>' + rng(o[0], o[1], 1, ' ml/L') + '</dd></div>' +
         '<div><dt>Pressure</dt><dd>' + Math.round(atm(z.a)).toLocaleString('en-US') + '–' + Math.round(atm(b)).toLocaleString('en-US') + ' atm</dd></div>' +
         '<div><dt>Sunlight at top</dt><dd>' + L + '</dd></div>' +
-        '<div><dt>Sound speed</dt><dd>' + Math.round(c[0]) + '–' + Math.round(c[1]) + ' m/s</dd></div>' +
+        '<div><dt>Sound speed</dt><dd>' + Math.round(c[0]).toLocaleString('en-US') + '–' + Math.round(c[1]).toLocaleString('en-US') + ' m/s</dd></div>' +
         '</dl>';
     });
   }

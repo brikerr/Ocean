@@ -33,6 +33,8 @@
   font-family: var(--font-mono); font-size: var(--t-label); font-weight: 400;
   letter-spacing: var(--tr-label); text-transform: uppercase; line-height: var(--lh-tight);
 }
+/* Units keep their case inside uppercase labels: 200 m, not 200 M (M is mega) */
+.u { text-transform: none !important; }
 .hero-title, .header-text h1, .lab-head h2, .at-item h3, .at-znick, .s3-card-name {
   font-family: var(--font-display); font-weight: 400; letter-spacing: var(--tr-display); line-height: var(--lh-display);
 }
