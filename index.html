@@ -929,7 +929,7 @@
     <canvas id="extraction"></canvas>
     <div class="phase-tooltip" id="phaseTooltip"></div>
     <div class="info-blurb">
-      <h3>The Ocean Column</h3>
+      <h3>The water column</h3>
       <p>Five zones, from the sunlit surface to the hadal trenches, each shaped by light, temperature and pressure.</p>
     </div>
     <div id="puck3dContainer">
@@ -971,14 +971,14 @@
   </div>
 
   <div class="legend" id="legendBar" style="animation: rise 800ms ease-in-out both; animation-delay: 400ms;">
-    <div class="legend-item" data-legend="light" data-tooltip="Light penetration gradient from surface. UV and visible light attenuate exponentially with depth."><div class="legend-dot" style="background:#FFD700"></div>Light Gradient</div>
+    <div class="legend-item" data-legend="light" data-tooltip="Light penetration gradient from surface. UV and visible light attenuate exponentially with depth."><div class="legend-dot" style="background:#FFD700"></div>Light gradient</div>
     <div class="legend-item" data-legend="thermocline" data-tooltip="The thermocline is a steep temperature gradient between the warm mixed layer and the cold deep ocean."><div class="legend-dot" style="background:transparent; border:1px dashed rgba(255,100,50,0.5); box-sizing:border-box"></div>Thermocline</div>
     <div class="legend-item" data-legend="currents" data-tooltip="Horizontal ocean currents driven by wind, thermohaline circulation, and Coriolis forces."><div class="legend-dot" style="background:#4ECDC4"></div>Currents</div>
-    <div class="legend-item" data-legend="biolum" data-tooltip="Bioluminescence produced by organisms. Most intense in the mesopelagic twilight zone (200-1000m)."><div class="legend-dot" style="background:#00FF88"></div>Bioluminescence</div>
-    <div class="legend-item" data-legend="snow" data-tooltip="Marine snow: organic particles drifting downward. The biological pump transporting carbon to the deep."><div class="legend-dot" style="background:rgba(200,220,255,0.6)"></div>Marine Snow</div>
-    <div class="legend-item" data-legend="pressure" data-tooltip="Hydrostatic pressure increases linearly with depth. Crushes gas-filled structures and shapes deep-sea adaptations."><div class="legend-dot" style="background:rgba(20,40,80,0.5)"></div>Pressure</div>
+    <div class="legend-item" data-legend="biolum" data-tooltip="Bioluminescence produced by organisms. Most intense in the mesopelagic twilight zone (200–1,000 m)."><div class="legend-dot" style="background:#00FF88"></div>Bioluminescence</div>
+    <div class="legend-item" data-legend="snow" data-tooltip="Marine snow: organic particles drifting downward. The biological pump transporting carbon to the deep."><div class="legend-dot" style="background:rgba(200,220,255,0.6)"></div>Marine snow</div>
+    <div class="legend-item" data-legend="pressure" data-tooltip="Hydrostatic pressure rises by about 1 atm every 10 m. It crushes gas-filled structures and shapes deep-sea adaptations."><div class="legend-dot" style="background:rgba(20,40,80,0.5)"></div>Pressure</div>
     <div class="legend-item" data-legend="migration" data-tooltip="Diel vertical migration: billions of organisms rise to feed at night and descend at dawn. The largest animal migration on Earth."><div class="legend-dot" style="background:rgba(180,140,255,0.6)"></div>Migration</div>
-    <div class="legend-item" data-legend="sofar" data-tooltip="SOFAR sound channel: sound speed minimum near 1,000m creates a waveguide where whale calls travel thousands of kilometers."><div class="legend-dot" style="background:rgba(255,200,100,0.6)"></div>Sound Channel</div>
+    <div class="legend-item" data-legend="sofar" data-tooltip="SOFAR sound channel: the sound-speed minimum, around 700–1,000 m, makes a waveguide where whale calls travel thousands of kilometers."><div class="legend-dot" style="background:rgba(255,200,100,0.6)"></div>Sound channel</div>
     <div class="legend-item" data-legend="zones" data-tooltip="Five depth zones from surface to trench. Each contains distinct ecological communities. Hover to explore." style="margin-left:4px; padding-left:12px; border-left:1px solid var(--border)"><div class="legend-dot" style="background:rgba(74,156,200,0.12); border:0.5px solid rgba(74,156,200,0.2)"></div>Zones</div>
     <span class="deep-links"><a class="lab-link" href="#lab">The lab<span class="material-symbols-outlined">south</span></a><a class="lab-link" href="#atlas">The atlas<span class="material-symbols-outlined">north</span></a></span>
   </div>
@@ -4342,14 +4342,14 @@ var tour = {
   blurbOriginalHTML: '', charEls: [], audioDuration: 0
 };
 
-var tourChapterTitles = ['Descent Through the Zones', 'The Ocean Column', 'The SOFAR Channel', 'The Great Migration', 'Ocean Conditions'];
+var tourChapterTitles = ['Descent through the zones', 'The water column', 'The SOFAR channel', 'The great migration', 'Ocean conditions'];
 
 var tourChapters = [
   {
     // Descent: 105s, reuses audio/02-zones.mp3 unchanged. The tour now glides
     // through the Atlas of the deep and lands on each animal or event as it is named.
     id: '02-zones', audio: 'audio/02-zones.mp3', atlas: true,
-    caption: 'Descending through the zones: from scuba divers at 40 m, past sperm whales hunting below 2,000 m, the Titanic at 3,800 m found with help from Alvin, the deepest fish at 8,336 m, to the Trieste on the floor of the Mariana Trench in 1960.',
+    caption: 'Descending through the zones: from scuba divers at 40 m, past sperm whales diving beyond 2,000 m, the Titanic at 3,800 m, found in 1985 by the towed sled Argo and first visited by Alvin in 1986, the deepest fish at 8,336 m in the hadal zone, to the Trieste on the floor of the Mariana Trench in 1960.',
     actions: [
       { time: 0, fn: function() { tourAction.atlas(null, 2200); } },
       // "The epipelagic, or sunlight zone..."
@@ -4405,7 +4405,7 @@ var tourChapters = [
   {
     // Ch3: 88s — "Now let's explore something invisible... the SOFAR channel"
     id: '03-sound', audio: 'audio/03-sound.mp3',
-    caption: 'The SOFAR channel — where sound speed hits a minimum at ~1,000m, trapping waves in a natural waveguide. Discovered in WWII when explosions were detected across entire oceans. Today it carries whale songs thousands of kilometers.',
+    caption: 'The SOFAR channel — where sound speed hits a minimum, around 700–1,000 m, trapping waves in a natural waveguide. Discovered in WWII when explosions were detected across entire oceans. Today it carries whale songs thousands of kilometers.',
     actions: [
       // 0-8s: "invisible but remarkable — the SOFAR channel"
       { time: 0, fn: function() { tourAction.ensureMigration(false); tourAction.ensureOverlay(false); tourAction.ensureHeatmap(false); tourAction.ensureSofar(true); tourAction.setLevel(1); tourAction.setMode('tropical'); tourAction.highlightLayer('sofar'); tourAction.hoverPhase(0); } },
@@ -4447,7 +4447,7 @@ var tourChapters = [
   {
     // Ch5: 71s — "The ocean isn't uniform..."
     id: '05-modes', audio: 'audio/05-modes.mp3',
-    caption: 'Tropical, polar, upwelling, and vent field — four ocean modes reveal how conditions vary across the globe. From warm stratified tropics to freezing polar seas, nutrient-rich upwelling zones to hydrothermal ecosystems independent of sunlight.',
+    caption: 'Tropical, polar, upwelling, and vent field — four sets of conditions show how the ocean varies across the globe. From warm stratified tropics to freezing polar seas, nutrient-rich upwelling zones to hydrothermal ecosystems independent of sunlight.',
     actions: [
       // 0-5s: "ocean isn't uniform"
       { time: 0, fn: function() { tourAction.ensureMigration(false); tourAction.ensureSofar(false); tourAction.ensureHeatmap(true); tourAction.ensureOverlay(true); tourAction.setLevel(1); tourAction.hoverPhase(0); tourAction.spotlightElement('#modeToggle'); tourAction.setMode('tropical'); } },
@@ -4626,7 +4626,7 @@ function tourNextChapter() {
   });
   var blurbEl = document.querySelector('.info-blurb');
   var chars = chapter.caption.split('');
-  var chapterTitle = tourChapterTitles[tour.currentChapter] || 'Guided Tour';
+  var chapterTitle = tourChapterTitles[tour.currentChapter] || 'Guided tour';
   blurbEl.innerHTML = '<h3>' + chapterTitle + '</h3><p>' +
     // Words fade in at reading pace, ahead of the narration, on their own clock
     chapter.caption.split(/\s+/).map(function(w, i) {
