@@ -1,0 +1,440 @@
+/* ============================================================
+   ATLAS OF THE DEEP: one long descent from the surface to the trench.
+   Marine life, record dives and historic vessels placed at their true
+   depths on a piecewise depth scale. Plates come from atlas-plates.js.
+   Reads the page's globals when present: state, oceanLab.
+   Exposes window.OceanAtlas = { entries, goTo, depthAt }.
+   ============================================================ */
+(function () {
+  'use strict';
+  var PL = window.ATLAS_PLATES || {};
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // ---------- Entries (ids match the 3D prototype's CREATURES where they overlap) ----------
+  // kind: plate | note. size in metres (body length; wingspan for manta). rec: a record dive below the usual depth.
+  var E = [
+    { id: 'turtle', kind: 'plate', name: 'Green sea turtle', sub: 'Chelonia mydas', depth: 30, size: 1.1, fact: 'Grazes seagrass in the sunlit shallows; most dives stay above 40 m.' },
+    { id: 'scuba-limit', kind: 'note', name: 'Recreational scuba limit', depth: 40, fact: 'Below 40 m, nitrogen narcosis and long decompression stops take over.' },
+    { id: 'penguin', kind: 'plate', name: 'Emperor penguin', sub: 'Aptenodytes forsteri', depth: 60, size: 1.2, rec: 564, recLabel: 'Deepest dive', fact: 'Hunts fish and krill under the sea ice, holding its breath for up to 20 minutes.' },
+    { id: 'tuna', kind: 'plate', name: 'Yellowfin tuna', sub: 'Thunnus albacares', depth: 90, size: 2, fact: 'A surface-layer sprinter that keeps mostly above the thermocline.' },
+    { id: 'manta', kind: 'plate', name: 'Giant manta ray', sub: 'Mobula birostris', depth: 150, size: 7, sizeLabel: '7 m wide', fact: 'Filter-feeds near the surface, yet tagged mantas have dived past 1,000 m.' },
+    { id: 'one-percent', kind: 'note', name: '1% of sunlight left', depth: 200, fact: 'Photosynthesis stops here. The twilight zone begins.' },
+    { id: 'freedive', kind: 'note', name: 'Deepest free dive', when: 'Herbert Nitsch · 2007', depth: 214, fact: 'One breath, riding a weighted sled down and a lift bag back up.' },
+    { id: 'scuba', kind: 'note', name: 'Deepest scuba dive', when: 'Ahmed Gabr · 2014', depth: 332, fact: 'Twelve minutes down in the Red Sea, then about 14 hours of stops coming back up.' },
+    { id: 'narwhal', kind: 'plate', name: 'Narwhal', sub: 'Monodon monoceros', depth: 450, size: 4.5, fact: 'The tusk is a tooth. In winter it dives to the floor of Baffin Bay, often past 1,500 m.' },
+    { id: 'lantern', kind: 'plate', name: 'Lanternfish', sub: 'Family Myctophidae', depth: 550, size: 0.08, fact: 'Hides at 400–700 m by day and rises to feed at night: the largest migration on Earth.' },
+    { id: 'vampire', kind: 'plate', name: 'Vampire squid', sub: 'Vampyroteuthis infernalis', depth: 750, size: 0.3, fact: 'Lives in the oxygen minimum zone and lights its arm tips to confuse predators.' },
+    { id: 'squid', kind: 'plate', name: 'Giant squid', sub: 'Architeuthis dux', depth: 800, size: 12, fact: 'First filmed alive in its own habitat in 2012. Its eyes are the size of dinner plates.' },
+    { id: 'bathysphere', kind: 'plate', event: true, name: 'The Bathysphere', sub: 'Beebe and Barton · 15 Aug 1934', depth: 923, size: 1.45, sizeLabel: '1.45 m across', fact: 'Half a mile down: the first people to watch deep-sea life alive, through a quartz window.' },
+    { id: 'last-light', kind: 'note', name: 'The last of the sunlight', depth: 1000, fact: 'Below here, every glimmer of light is made by something alive.' },
+    { id: 'shark', kind: 'plate', name: 'Greenland shark', sub: 'Somniosus microcephalus', depth: 1100, size: 5, fact: 'Cruises cold water to 2,200 m at walking pace and may live 400 years.' },
+    { id: 'whale', kind: 'plate', name: 'Sperm whale', sub: 'Physeter macrocephalus', depth: 1200, size: 16, rec: 2250, recLabel: 'Record dive', fact: 'Hunts squid in total darkness, finding them by sound.' },
+    { id: 'jelly', kind: 'plate', name: 'Atolla jellyfish', sub: 'Atolla wyvillei', depth: 1400, size: 0.15, fact: 'Flashes a ring of blue light to call in bigger predators: a burglar alarm.' },
+    { id: 'angler', kind: 'plate', name: 'Humpback anglerfish', sub: 'Melanocetus johnsonii', depth: 2000, size: 0.18, fact: 'Lures prey with a glowing tip full of bacteria.' },
+    { id: 'worms', kind: 'plate', name: 'Giant tube worms', sub: 'Riftia pachyptila', depth: 2500, size: 2, fact: 'No mouth and no gut: bacteria inside them live off the vent chemicals.' },
+    { id: 'gulper', kind: 'plate', name: 'Gulper eel', sub: 'Eurypharynx pelecanoides', depth: 2600, size: 0.75, fact: 'A mouth bigger than its body, and a glowing tail tip.' },
+    { id: 'beaked', kind: 'note', name: 'Deepest dive by a mammal', when: 'Cuvier’s beaked whale · 2014', depth: 2992, fact: 'Tagged off California. Another dive lasted 137 minutes on one breath.' },
+    { id: 'titanic', kind: 'plate', event: true, name: 'RMS Titanic', sub: 'Bow section · found 1985', depth: 3800, size: 269, sizeLabel: '269 m ship', fact: 'Settled upright on the abyssal plain, 600 m from her stern.' },
+    { id: 'dumbo', kind: 'plate', name: 'Dumbo octopus', sub: 'Grimpoteuthis sp.', depth: 3900, size: 0.25, rec: 6957, recLabel: 'Deepest octopus filmed', fact: 'Flaps ear-like fins to hover just above the seafloor.' },
+    { id: 'abyssal-plain', kind: 'note', name: 'The abyssal plain', depth: 4000, fact: 'Most of the seafloor on Earth lies between 3,000 and 6,000 m, in total darkness.' },
+    { id: 'grenadier', kind: 'plate', name: 'Abyssal grenadier', sub: 'Coryphaenoides armatus', depth: 4800, size: 1, fact: 'A rattail scavenger, among the first to arrive at anything that sinks.' },
+    { id: 'alvin', kind: 'plate', event: true, name: 'DSV Alvin', sub: 'Research submersible · 1964–', depth: 6500, size: 7, sizeLabel: '7 m', fact: 'Rated to 6,500 m since 2022. In 1986 it took the first people to see the Titanic.' },
+    { id: 'snail', kind: 'plate', name: 'Hadal snailfish', sub: 'Pseudoliparis swirei', depth: 7800, size: 0.25, rec: 8336, recLabel: 'Deepest fish filmed', fact: 'Soft, scaleless and translucent: built for crushing pressure, not against it.' },
+    { id: 'amphipod', kind: 'plate', name: 'Trench amphipod', sub: 'Hirondellea gigas', depth: 10500, size: 0.04, fact: 'Scavenges the floor of the Mariana Trench and can digest sunken wood.' },
+    { id: 'cameron', kind: 'note', name: 'First solo dive to the bottom', when: 'James Cameron · 2012', depth: 10908, fact: 'Deepsea Challenger, a vertical sub he helped design.' },
+    { id: 'trieste', kind: 'plate', event: true, name: 'Trieste', sub: 'Bathyscaphe · 23 Jan 1960', depth: 10916, size: 18, sizeLabel: '18 m', fact: 'Piccard and Walsh reach the floor of the Challenger Deep, the first people ever.' },
+    { id: 'vescovo', kind: 'note', name: 'Limiting Factor', when: 'Victor Vescovo · 2019', depth: 10925, fact: 'The first sub built to dive the deepest point again and again.' },
+    { id: 'challenger', kind: 'note', name: 'Challenger Deep', depth: 10935, fact: 'The deepest known point on Earth, in the Mariana Trench.' }
+  ];
+  var LANDMARKS = [
+    { name: 'Eiffel Tower', depth: 330 },
+    { name: 'Burj Khalifa', depth: 828 },
+    { name: 'Grand Canyon', depth: 1857, verb: 'deep' },
+    { name: 'Mount Everest', depth: 8849, note: 'Its summit would still be 2 km under water' }
+  ];
+  var ZONES = [
+    { n: 1, a: 0, b: 200, name: 'Epipelagic', nick: 'The sunlight zone' },
+    { n: 2, a: 200, b: 1000, name: 'Mesopelagic', nick: 'The twilight zone' },
+    { n: 3, a: 1000, b: 4000, name: 'Bathypelagic', nick: 'The midnight zone' },
+    { n: 4, a: 4000, b: 6000, name: 'Abyssopelagic', nick: 'The abyss' },
+    { n: 5, a: 6000, b: 11000, name: 'Hadal', nick: 'The trenches' }
+  ];
+  var FLOOR = 11000;
+  // Depth scale: piecewise, so the busy upper ocean gets room and the trench still reads as far.
+  var BK = [0, 200, 1000, 4000, 6000, 11000], FR = [0, 0.13, 0.43, 0.70, 0.78, 1];
+  function frac(z) { for (var i = 0; i < 5; i++) if (z <= BK[i + 1] || i === 4) return FR[i] + (FR[i + 1] - FR[i]) * Math.min(1, Math.max(0, (z - BK[i]) / (BK[i + 1] - BK[i]))); return 1; }
+  function unfrac(f) { for (var i = 0; i < 5; i++) if (f <= FR[i + 1] || i === 4) return BK[i] + (BK[i + 1] - BK[i]) * Math.min(1, Math.max(0, (f - FR[i]) / (FR[i + 1] - FR[i]))); return FLOOR; }
+  function zoneOf(z) { for (var i = 0; i < 5; i++) if (z < ZONES[i].b) return ZONES[i]; return ZONES[4]; }
+  function fmtM(z) { return Math.round(z).toLocaleString('en-US') + ' m'; }
+  function fmtSize(e) {
+    if (e.sizeLabel) return e.sizeLabel;
+    var s = e.size; if (s == null) return '';
+    return s < 1 ? '~' + Math.round(s * 100) + ' cm' : '~' + (s % 1 ? s.toFixed(1) : s) + ' m';
+  }
+
+  // ---------- Colour of the water at depth ----------
+  function hex(c) { c = c.replace('#', ''); if (c.length === 3) c = c.replace(/./g, '$&$&'); return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)]; }
+  function rgbStr(a) { return 'rgb(' + a.map(Math.round).join(',') + ')'; }
+  function lin(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  function lum(a) { return 0.2126 * lin(a[0]) + 0.7152 * lin(a[1]) + 0.0722 * lin(a[2]); }
+  function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  var INK_L = hex('#12324a'), INK_D = hex('#cfe2f0');
+  function parseColor(s) { s = (s || '').trim(); if (s[0] === '#') return hex(s); var m = s.match(/\d+(\.\d+)?/g); return m ? m.slice(0, 3).map(Number) : [244, 248, 252]; }
+  var stops = [];
+  function buildStops() {
+    var bg = parseColor(getComputedStyle(document.body).getPropertyValue('--bg') || getComputedStyle(document.documentElement).getPropertyValue('--bg'));
+    var dark = lum(bg) < 0.2;
+    var list = dark
+      ? [[0, null], [200, '#0a1823'], [1000, '#07121b'], [4000, '#050c13'], [11000, '#02060a']]
+      : [[0, null], [120, '#dbe9f2'], [350, '#94b9cf'], [700, '#3e6d8c'], [1000, '#1c3b53'], [2000, '#10263a'], [4000, '#0a1826'], [11000, '#040a11']];
+    stops = list.map(function (s) { return { z: s[0], c: s[1] ? hex(s[1]) : bg }; });
+  }
+  function colorAt(z) {
+    for (var i = 0; i < stops.length - 1; i++) {
+      var a = stops[i], b = stops[i + 1];
+      if (z <= b.z) { var t = (z - a.z) / (b.z - a.z); return a.c.map(function (v, k) { return v + (b.c[k] - v) * t; }); }
+    }
+    return stops[stops.length - 1].c;
+  }
+  function isDarkAt(z) { var c = colorAt(z); return contrast(c, INK_D) > contrast(c, INK_L); }
+
+  // ---------- DOM ----------
+  var sec, track, leaders, hud, canvas, ctx, items = [], recs = [], ticks = [], zoneEls = [], lmEls = [];
+  var H = 9000, W = 1200, mobile = false;
+  var NS = 'http://www.w3.org/2000/svg';
+
+  function plateSVG(id) {
+    var f = PL[id]; if (!f) return '';
+    return '<svg class="at-plate" viewBox="0 0 240 160" aria-hidden="true">' + f() + '</svg>';
+  }
+  function build() {
+    sec = document.getElementById('atlas'); if (!sec) return false;
+    track = sec.querySelector('.at-track');
+    hud = sec.querySelector('.at-hud');
+    var html = '';
+    E.forEach(function (e) {
+      var head = '<div class="at-depth"><span>' + fmtM(e.depth) + '</span>' + (e.kind === 'plate' ? '<span class="at-zone">' + zoneOf(e.depth).name + '</span>' : '') + '</div>';
+      if (e.kind === 'plate') {
+        html += '<article class="at-item at-plateitem' + (e.event ? ' at-event' : '') + '" id="atlas-' + e.id + '" data-id="' + e.id + '">' +
+          '<div class="at-art">' + plateSVG(e.id) + '</div>' +
+          '<div class="at-cap">' + head + '<h3>' + e.name + '</h3><p class="at-sub">' + e.sub + '</p><p class="at-fact">' + e.fact + '</p>' +
+          '<div class="at-meta"><span>' + (e.event ? 'Event' : 'Size') + '</span><span>' + fmtSize(e) + '</span></div></div></article>';
+      } else {
+        html += '<article class="at-item at-note" id="atlas-' + e.id + '" data-id="' + e.id + '">' + head +
+          '<h3>' + e.name + '</h3>' + (e.when ? '<p class="at-sub">' + e.when + '</p>' : '') + '<p class="at-fact">' + e.fact + '</p></article>';
+      }
+    });
+    ZONES.forEach(function (z) {
+      html += '<div class="at-zoneblock" data-z="' + z.n + '"><div class="at-zonelabel"><span class="at-zn">0' + z.n + ' · ' + z.name + '</span><span class="at-znick">' + z.nick + '</span><span class="at-zr">' + fmtM(z.a) + ' – ' + fmtM(z.b === 11000 ? 10935 : z.b) + '</span></div></div>';
+    });
+    [0, 50, 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000, 11000].forEach(function (d) {
+      html += '<div class="at-tick" data-d="' + d + '"><span>' + (d >= 1000 ? (d / 1000) + ' km' : d + ' m') + '</span></div>';
+    });
+    E.filter(function (e) { return e.rec; }).forEach(function (e) {
+      html += '<div class="at-rec" data-id="' + e.id + '"><b>' + e.recLabel + '</b> ' + fmtM(e.rec) + '</div>';
+    });
+    LANDMARKS.forEach(function (l, i) {
+      html += '<div class="at-lm" data-i="' + i + '"><div class="at-lmbar"></div><div class="at-lmlabel"><b>' + l.name + '</b>' + fmtM(l.depth) + (l.verb ? ' ' + l.verb : '') + (l.note ? '<i>' + l.note + '</i>' : '') + '</div></div>';
+    });
+    html += '<div class="at-floor"><span>Challenger Deep · 10,935 m · about 1,100 atm</span><button class="at-btn at-surface" type="button"><span class="material-symbols-outlined">north</span>Back to the surface</button></div>';
+    track.insertAdjacentHTML('beforeend', html);
+    leaders = document.createElementNS(NS, 'svg'); leaders.setAttribute('class', 'at-leaders'); track.insertBefore(leaders, track.firstChild);
+    items = [].slice.call(track.querySelectorAll('.at-item')).map(function (el, i) { return { el: el, e: E[i] }; });
+    recs = [].slice.call(track.querySelectorAll('.at-rec'));
+    ticks = [].slice.call(track.querySelectorAll('.at-tick'));
+    zoneEls = [].slice.call(track.querySelectorAll('.at-zoneblock'));
+    lmEls = [].slice.call(track.querySelectorAll('.at-lm'));
+    canvas = sec.querySelector('.at-sparks'); ctx = canvas.getContext('2d');
+    return true;
+  }
+
+  function yOf(z) { return frac(z) * H; }
+
+  // ---------- Layout ----------
+  function layout() {
+    W = track.clientWidth;
+    mobile = W < 760;
+    H = mobile ? 15000 : Math.max(8600, Math.round(W * 7.4));
+    var spine = mobile ? 30 : Math.round(W / 2);
+    var itemW = mobile ? Math.min(W - 98, 380) : Math.min(300, Math.round(W * 0.25));
+    var off = mobile ? 26 : 64;
+    track.style.setProperty('--spine', spine + 'px');
+    track.style.setProperty('--itemw', itemW + 'px');
+    // Measure
+    items.forEach(function (it) { it.el.style.width = (it.e.kind === 'note' ? Math.round(itemW * 0.86) : itemW) + 'px'; });
+    items.forEach(function (it) { it.h = it.el.offsetHeight; it.anchor = it.e.kind === 'plate' ? Math.round(it.el.querySelector('.at-art').offsetHeight / 2) : 10; });
+    // Sides
+    var sides = { l: [], r: [] };
+    items.forEach(function (it, i) { it.side = mobile ? 'r' : (i % 2 ? 'l' : 'r'); sides[it.side].push(it); });
+    var bottom = H - 40;
+    ['l', 'r'].forEach(function (s) {
+      var list = sides[s], gap = mobile ? 34 : 40, prev = 60;
+      list.forEach(function (it) { it.want = yOf(it.e.depth) - it.anchor; it.top = Math.max(it.want, prev); prev = it.top + it.h + gap; });
+      var lim = bottom;
+      for (var k = list.length - 1; k >= 0; k--) { var it = list[k]; if (it.top + it.h > lim) it.top = lim - it.h; lim = it.top - gap; }
+    });
+    var maxB = 0;
+    items.forEach(function (it) {
+      var x = it.side === 'r' ? spine + off : spine - off - it.el.offsetWidth;
+      it.x = x; it.el.style.transform = 'translate(' + x + 'px,' + it.top + 'px)';
+      it.el.classList.toggle('at-left', it.side === 'l');
+      maxB = Math.max(maxB, it.top + it.h);
+    });
+    track.style.height = Math.max(H, maxB + 80) + 'px';
+    // Leaders + record bars
+    var d = '', dots = '', rd = '';
+    items.forEach(function (it) {
+      var y0 = yOf(it.e.depth), y1 = it.top + it.anchor, dir = it.side === 'r' ? 1 : -1;
+      var xa = spine + dir * 5, xb = spine + dir * (off * 0.42), xe = it.side === 'r' ? it.x - 8 : it.x + it.el.offsetWidth + 8;
+      if (it.e.kind === 'plate') xe = it.side === 'r' ? it.x + 4 : it.x + it.el.offsetWidth - 4;
+      d += 'M' + xa + ',' + y0.toFixed(1) + ' L' + xb + ',' + y0.toFixed(1) + ' L' + (xb + dir * 10) + ',' + y1.toFixed(1) + ' L' + xe + ',' + y1.toFixed(1) + ' ';
+      dots += '<circle class="at-dot" cx="' + spine + '" cy="' + y0.toFixed(1) + '" r="3"/>';
+      if (it.e.rec) {
+        var yr = yOf(it.e.rec), xr = spine + dir * -9;
+        rd += '<path class="at-recbar" d="M' + xr + ',' + y0.toFixed(1) + ' L' + xr + ',' + yr.toFixed(1) + '"/><circle class="at-recdot" cx="' + xr + '" cy="' + yr.toFixed(1) + '" r="2.2"/>';
+        var lab = track.querySelector('.at-rec[data-id="' + it.e.id + '"]');
+        lab.style.transform = 'translate(' + (it.side === 'r' ? (mobile ? spine + 18 : spine - 16) : spine + 16) + 'px,' + (yr - 8) + 'px)';
+        lab.classList.toggle('at-left', !mobile && it.side === 'r');
+        lab.dataset.depth = it.e.rec;
+      }
+    });
+    leaders.setAttribute('width', W); leaders.setAttribute('height', track.offsetHeight);
+    leaders.innerHTML = '<path class="at-spine" d="M' + spine + ',0 L' + spine + ',' + H + '"/><path class="at-lead" d="' + d + '"/>' + rd + dots;
+    ticks.forEach(function (t) { var z = +t.dataset.d; t.style.transform = 'translate(' + spine + 'px,' + yOf(z) + 'px)'; t.dataset.depth = z; });
+    zoneEls.forEach(function (zb, i) { var z = ZONES[i]; zb.style.top = yOf(z.a) + 'px'; zb.style.height = (yOf(z.b) - yOf(z.a)) + 'px'; zb.dataset.depth = z.a + 1; });
+    lmEls.forEach(function (lm, i) { var l = LANDMARKS[i]; lm.style.height = yOf(l.depth) + 'px'; lm.style.right = (mobile ? 6 + i * 10 : 22 + i * 26) + 'px'; lm.dataset.depth = l.depth; });
+    track.querySelector('.at-floor').style.top = H + 'px';
+    paint();
+  }
+
+  // ---------- Colour pass: water gradient + ink per element ----------
+  function paint() {
+    buildStops();
+    var g = [];
+    for (var z = 0; z <= FLOOR; z += (z < 1000 ? 100 : 500)) g.push(rgbStr(colorAt(z)) + ' ' + yOf(z).toFixed(0) + 'px');
+    track.parentNode.style.background = 'linear-gradient(to bottom,' + g.join(',') + ')';
+    track.style.setProperty('--floorc', rgbStr(stops[stops.length - 1].c));
+    sec.style.setProperty('--topc', rgbStr(stops[0].c));
+    items.forEach(function (it) { it.el.classList.toggle('on-dark', isDarkAt(it.e.depth)); });
+    recs.forEach(function (r) { r.classList.toggle('on-dark', isDarkAt(+r.dataset.depth || 0)); });
+    ticks.forEach(function (t) { t.classList.toggle('on-dark', isDarkAt(+t.dataset.depth)); });
+    lmEls.forEach(function (l) { l.classList.toggle('on-dark', isDarkAt(+l.dataset.depth)); });
+    zoneEls.forEach(function (zb) { zb.classList.toggle('on-dark', isDarkAt(+zb.dataset.depth + 100)); });
+    updateHud(true);
+  }
+
+  // ---------- Depth under the viewport centre ----------
+  function trackTop() { return track.getBoundingClientRect().top + scrollY; }
+  function depthAtPageY(py) { var f = (py - trackTop()) / H; return unfrac(Math.max(0, Math.min(1, f))); }
+  function depthAt(clientY) { return depthAtPageY(clientY + scrollY); }
+
+  var hudEls = {};
+  var lastHud = '';
+  function updateHud(force) {
+    if (!hud) return;
+    var r = track.getBoundingClientRect();
+    var cy = innerHeight * 0.5;
+    var z = r.top > cy ? 0 : depthAt(cy);
+    var key = Math.round(z) + '|' + (window.state ? state.activeMode : '');
+    if (!force && key === lastHud) return; lastHud = key;
+    var mode = window.state && state.activeMode || 'tropical';
+    var smp = window.oceanLab ? oceanLab.sample(mode, z) : { T: 4, L: 100 * Math.exp(-z / 43.4), P: 1 + z / 10.06 };
+    var zone = zoneOf(z);
+    hudEls.depth.textContent = fmtM(z);
+    hudEls.zone.textContent = zone.nick;
+    hudEls.press.textContent = Math.round(smp.P).toLocaleString('en-US') + ' atm';
+    hudEls.temp.textContent = smp.T.toFixed(1).replace('-', '−') + ' °C';
+    hudEls.light.textContent = smp.L >= 1 ? Math.round(smp.L) + '%' : smp.L >= 0.001 ? smp.L.toPrecision(1) + '%' : (z < 1000 ? 'trace' : 'none');
+    hudEls.bar.style.transform = 'scaleX(' + frac(z) + ')';
+    hud.classList.toggle('on-dark', isDarkAt(z));
+    var zl = r.top > 176 ? 0 : depthAt(200);
+    sec.classList.toggle('at-darknow', isDarkAt(zl));
+    hud.style.setProperty('--hudbg', rgbStr(colorAt(z)));
+  }
+
+  // ---------- Navigation ----------
+  function scrollToY(y, smooth) { window.scrollTo({ top: y, behavior: smooth && !reduce.matches ? 'smooth' : 'auto' }); }
+  function goTo(target) {
+    if (!track) return;
+    var it = null;
+    if (typeof target === 'string') it = items.find(function (x) { return x.e.id === target; });
+    else {
+      var best = Infinity;
+      items.forEach(function (x) { var dd = Math.abs(Math.log((x.e.depth + 20) / (target + 20))); if (dd < best) { best = dd; it = x; } });
+    }
+    if (!it) return;
+    stopDive();
+    scrollToY(trackTop() + it.top + Math.min(it.h, 260) / 2 - innerHeight * 0.5, true);
+    flash(it);
+  }
+  function flash(it) {
+    it.el.classList.remove('at-flash'); void it.el.offsetWidth; it.el.classList.add('at-flash');
+    setTimeout(function () { it.el.classList.remove('at-flash'); }, 2600);
+  }
+  var lastPick = -1;
+  function surprise() {
+    var pool = items.map(function (x, i) { return i; }).filter(function (i) { return i !== lastPick; });
+    var i = pool[Math.floor(Math.random() * pool.length)]; lastPick = i;
+    goTo(items[i].e.id);
+  }
+
+  // ---------- Dive mode: a slow, steady descent ----------
+  var dive = { on: false, last: 0 };
+  function startDive() {
+    var r = track.getBoundingClientRect();
+    if (r.bottom < innerHeight * 0.7 || r.top > innerHeight * 0.5) scrollToY(trackTop() - innerHeight * 0.5 + 20, false);
+    dive.on = true; dive.last = 0; sec.classList.add('diving');
+    hudEls.dive.querySelector('.lbl').textContent = 'Pause';
+    hudEls.dive.querySelector('.material-symbols-outlined').textContent = 'pause';
+    requestAnimationFrame(diveStep);
+  }
+  function stopDive() {
+    if (!dive.on) return;
+    dive.on = false; sec.classList.remove('diving');
+    hudEls.dive.querySelector('.lbl').textContent = 'Dive';
+    hudEls.dive.querySelector('.material-symbols-outlined').textContent = 'south';
+  }
+  var diveAcc = 0;
+  function diveStep(t) {
+    if (!dive.on) return;
+    if (dive.last) {
+      var dt = Math.min(64, t - dive.last), r = track.getBoundingClientRect();
+      if (r.bottom - innerHeight * 0.5 <= 4) { stopDive(); hudEls.dive.querySelector('.lbl').textContent = 'Dive again'; return; }
+      // Ease in at the surface, a touch faster through the long empty abyss.
+      var z = depthAt(innerHeight * 0.5), v = (z < 1000 ? 95 : z < 6000 ? 120 : 105) * (reduce.matches ? 0 : 1);
+      diveAcc += v * dt / 1000;
+      var step = Math.floor(diveAcc); if (step) { diveAcc -= step; window.scrollBy(0, step); }
+      if (reduce.matches) { stopDive(); return; }
+      if (Math.random() < 0.04 && z > 250) spawn(Math.random() * innerWidth, innerHeight * (0.2 + Math.random() * 0.6), 1 + Math.random() * 3);
+    }
+    dive.last = t;
+    requestAnimationFrame(diveStep);
+  }
+
+  // ---------- Sparks (bioluminescence stirred by the pointer) and marine snow ----------
+  var sparks = [], snow = [], visible = false, dpr = 1;
+  function sizeCanvas() { dpr = Math.min(2, devicePixelRatio || 1); canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; canvas.style.width = innerWidth + 'px'; canvas.style.height = innerHeight + 'px'; }
+  function spawn(x, y, n) {
+    if (reduce.matches) return;
+    for (var i = 0; i < n; i++) sparks.push({ x: x + (Math.random() - 0.5) * 28, y: y + (Math.random() - 0.5) * 28, life: 1, max: 0.8 + Math.random() * 1.4, r: 0.8 + Math.random() * 1.6, vy: -4 - Math.random() * 6, vx: (Math.random() - 0.5) * 6, t: 0 });
+    if (sparks.length > 260) sparks.splice(0, sparks.length - 260);
+  }
+  function initSnow() { snow = []; for (var i = 0; i < 70; i++) snow.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 0.4 + Math.random() * 1.1, v: 6 + Math.random() * 12, w: Math.random() * 6.28 }); }
+  var lastT = 0;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (!visible || reduce.matches) { if (ctx && lastT) { ctx.clearRect(0, 0, canvas.width, canvas.height); lastT = 0; } return; }
+    var dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0.016; lastT = t;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    var tr = track.getBoundingClientRect();
+    var glowc = getComputedStyle(sec).getPropertyValue('--a-glow-dark').trim() || '#78f0c8';
+    var gc = hex(glowc);
+    // marine snow: only visible where the water is dark
+    snow.forEach(function (s) {
+      s.y += s.v * dt; s.w += dt * 0.6; s.x += Math.sin(s.w) * 4 * dt;
+      if (s.y > innerHeight) { s.y = -4; s.x = Math.random() * innerWidth; }
+      if (s.y < tr.top || s.y > tr.bottom) return;
+      var z = depthAt(s.y); if (z < 300) return;
+      var a = Math.min(1, (z - 300) / 700) * 0.35;
+      ctx.fillStyle = 'rgba(215,230,240,' + a + ')';
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+    });
+    for (var i = sparks.length - 1; i >= 0; i--) {
+      var s = sparks[i]; s.t += dt;
+      var k = s.t / s.max; if (k >= 1) { sparks.splice(i, 1); continue; }
+      s.x += s.vx * dt; s.y += s.vy * dt;
+      var a = (k < 0.12 ? k / 0.12 : 1 - (k - 0.12) / 0.88);
+      a = a * a;
+      var rr = s.r * 7;
+      var grd = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, rr);
+      grd.addColorStop(0, 'rgba(' + gc.join(',') + ',' + (0.9 * a) + ')');
+      grd.addColorStop(0.25, 'rgba(' + gc.join(',') + ',' + (0.35 * a) + ')');
+      grd.addColorStop(1, 'rgba(' + gc.join(',') + ',0)');
+      ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(s.x, s.y, rr, 0, 6.283); ctx.fill();
+    }
+    updateHud(false);
+  }
+  var lastMove = 0, lastPt = null;
+  function onMove(e) {
+    if (!visible || reduce.matches) return;
+    var now = performance.now();
+    if (now - lastMove < 24) return; lastMove = now;
+    var z = depthAt(e.clientY);
+    if (z < 220) return;
+    var sp = lastPt ? Math.hypot(e.clientX - lastPt[0], e.clientY - lastPt[1]) : 0; lastPt = [e.clientX, e.clientY];
+    var n = Math.min(4, Math.round(sp / 18)) * Math.min(1, (z - 220) / 500);
+    if (Math.random() < n % 1) n = Math.ceil(n); else n = Math.floor(n);
+    if (n > 0) spawn(e.clientX, e.clientY, n);
+  }
+
+  // ---------- Animation: only the plates on screen move ----------
+  function setupObservers() {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (en) { en.target.classList.toggle('live', en.isIntersecting); if (en.isIntersecting) en.target.classList.add('seen'); });
+    }, { rootMargin: '80px 0px' });
+    items.forEach(function (it, i) {
+      it.el.style.setProperty('--ph', (-(i * 1.37) % 7).toFixed(2) + 's');
+      io.observe(it.el);
+    });
+    new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (!visible) stopDive(); }, { rootMargin: '0px' }).observe(track);
+  }
+
+  // ---------- Links from the main view ----------
+  var RECORD_MAP = { 40: 'scuba-limit', 332: 'scuba', 2250: 'whale', 3800: 'titanic', 6500: 'alvin', 8336: 'snail', 10916: 'trieste' };
+  function markAt(e) {
+    var cv = document.getElementById('extraction'); if (!cv || !window.state || !state.recordMarks) return null;
+    var r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    for (var i = 0; i < state.recordMarks.length; i++) { var m = state.recordMarks[i]; if (mx >= m.x0 - 4 && mx <= m.x1 + 4 && my >= m.y0 && my <= m.y1) return m; }
+    return null;
+  }
+  function wireMain() {
+    var cv = document.getElementById('extraction');
+    if (cv) {
+      cv.addEventListener('mousemove', function (e) { if (window.tour && tour.active) return; var m = markAt(e); cv.classList.toggle('at-hot', !!m); });
+      cv.addEventListener('click', function (e) {
+        if (window.tour && tour.active) return;
+        var m = markAt(e); if (!m) return;
+        e.stopImmediatePropagation();
+        goTo(RECORD_MAP[m.depth] || m.depth);
+      }, true);
+    }
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-atlas-depth], [data-atlas-id]'); if (!a) return;
+      e.preventDefault();
+      if (window.oceanLab && oceanLab.closeInspector) oceanLab.closeInspector();
+      goTo(a.dataset.atlasId || +a.dataset.atlasDepth);
+    });
+  }
+
+  // ---------- HUD wiring ----------
+  function wireHud() {
+    ['depth', 'zone', 'press', 'temp', 'light', 'bar', 'dive', 'surprise', 'lm'].forEach(function (k) { hudEls[k] = hud.querySelector('[data-h="' + k + '"]'); });
+    hudEls.dive.addEventListener('click', function () { dive.on ? stopDive() : startDive(); });
+    hudEls.surprise.addEventListener('click', surprise);
+    track.querySelector('.at-surface').addEventListener('click', function () { scrollToY(sec.getBoundingClientRect().top + scrollY, true); });
+    hudEls.lm.addEventListener('click', function () {
+      var on = !sec.classList.contains('show-lm'); sec.classList.toggle('show-lm', on); hudEls.lm.setAttribute('aria-pressed', on);
+    });
+    ['wheel', 'touchstart', 'keydown'].forEach(function (ev) { addEventListener(ev, function (e) { if (dive.on && !(e.target.closest && e.target.closest('.at-hud'))) stopDive(); }, { passive: true }); });
+  }
+
+  // ---------- Init ----------
+  function init() {
+    if (!build()) return;
+    wireHud(); wireMain(); setupObservers();
+    sizeCanvas(); initSnow();
+    layout();
+    addEventListener('resize', function () { clearTimeout(init.t); init.t = setTimeout(function () { sizeCanvas(); layout(); }, 120); });
+    addEventListener('pointermove', onMove, { passive: true });
+    addEventListener('scroll', function () { updateHud(false); }, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+    var key = '';
+    setInterval(function () { var k = window.state ? state.isDark + '|' + state.palette : ''; if (k !== key) { var first = !key; key = k; if (!first) paint(); } }, 400);
+    requestAnimationFrame(frame);
+    if (/^#atlas-/.test(location.hash)) setTimeout(function () { goTo(location.hash.slice(7)); }, 600);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+
+  window.OceanAtlas = { entries: E, goTo: goTo, depthAt: function (y) { return depthAt(y); }, zones: ZONES };
+})();

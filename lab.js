@@ -650,7 +650,8 @@
         return '<div><dt>' + row[0] + '</dt><dd>' + row[1] + '</dd>' + (row[2] ? '<span class="insp-sparkwrap">' + row[2] + '</span>' : '') + '</div>';
       }).join('') + '</dl>' +
       '<ul class="insp-items">' + info.items.slice(0, 3).map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' +
-      '<a href="#lab" class="insp-link">Full profiles in the lab <span class="material-symbols-outlined">south</span></a>';
+      '<div class="insp-links"><a href="#lab" class="insp-link">Full profiles in the lab <span class="material-symbols-outlined">south</span></a>' +
+      '<a href="#atlas" class="insp-link" data-atlas-depth="' + Math.round(st.a + (st.b - st.a) * 0.25) + '">Who lives here <span class="material-symbols-outlined">south</span></a></div>';
     box.classList.add('open');
     document.body.classList.add('inspector-open');
     box.querySelector('.insp-close').addEventListener('click', closeInspector);
