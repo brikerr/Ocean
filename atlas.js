@@ -563,8 +563,13 @@
   }
   function setupObservers() {
     var io = new IntersectionObserver(function (es) {
-      es.forEach(function (en) { en.target.classList.toggle('live', en.isIntersecting); if (en.isIntersecting) en.target.classList.add('seen'); });
+      es.forEach(function (en) { en.target.classList.toggle('live', en.isIntersecting); });
     }, { rootMargin: '80px 0px' });
+    // Reveal each entry once it is well inside the screen, so it unfolds in front of you
+    var rio = new IntersectionObserver(function (es) {
+      es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('seen'); rio.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -14% 0px' });
+    items.forEach(function (it) { rio.observe(it.el); });
     items.forEach(function (it, i) {
       it.el.style.setProperty('--ph', (-(i * 1.37) % 7).toFixed(2) + 's');
       io.observe(it.el);
