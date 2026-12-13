@@ -3,9 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Interactive pelagic zone visualization — ocean depth layers, temperature, pressure, and bioluminescence in a vertical column view.">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="description" content="Dive from the sunlit surface to the bottom of the Mariana Trench, past animals, record dives and shipwrecks, each at its true depth.">
+<meta name="theme-color" content="#e4eef5">
 <title>Ocean Depths</title>
+<link rel="canonical" href="https://www.depth.surf/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ocean Depths">
+<meta property="og:title" content="Ocean Depths">
+<meta property="og:description" content="Dive from the sunlit surface to the bottom of the Mariana Trench, past animals, record dives and shipwrecks, each at its true depth.">
+<meta property="og:url" content="https://www.depth.surf/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Ocean Depths">
+<meta name="twitter:description" content="Dive from the sunlit surface to the bottom of the Mariana Trench, past animals, record dives and shipwrecks, each at its true depth.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#x1F30A;</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -840,16 +849,6 @@
 <link rel="stylesheet" href="type.css">
 </head>
 <body>
-<div class="palette-picker" id="palettePicker">
-  <button class="palette-dot" data-palette="abyss" style="background:#1a3a5c;" title="Abyss"></button>
-  <button class="palette-dot" data-palette="bioluminescent" style="background:#00e5a0;" title="Bioluminescent"></button>
-  <button class="palette-dot" data-palette="thermal" style="background:#ff6633;" title="Thermal"></button>
-  <button class="palette-dot active" data-palette="arctic" style="background:#a0d8ef;" title="Arctic"></button>
-  <button class="palette-dot" data-palette="coral" style="background:#ff7f7f;" title="Coral"></button>
-</div>
-<button class="theme-btn" id="themeToggle" aria-label="Toggle theme">
-  <span class="material-symbols-outlined" id="themeIcon">light_mode</span>
-</button>
 <button class="sound-btn" id="ambianceBtn" type="button" aria-pressed="false" aria-label="Ambient sound" title="Ambient sound"><span class="material-symbols-outlined">volume_off</span></button>
 <button class="tour-btn-fixed" id="tourStartBtn" aria-label="Start guided tour">
   <span class="material-symbols-outlined">auto_stories</span>
@@ -865,10 +864,9 @@
     </div>
     <ul class="hero-how">
       <li><span class="material-symbols-outlined">swipe_down</span>Scroll to descend, or press Dive and let the ocean take you down</li>
-      <li><span class="material-symbols-outlined">blur_on</span>Below 200 m, move through the dark to stir up bioluminescence</li>
-      <li><span class="material-symbols-outlined">straighten</span>Landmarks shows how far down familiar heights would reach</li>
+      <li><span class="material-symbols-outlined">blur_on</span>Below 200 m, move or drag through the dark to stir up bioluminescence</li>
+      <li><span class="material-symbols-outlined">straighten</span>Landmarks shows how far down familiar heights and depths would reach</li>
     </ul>
-    <p class="hero-credit">Designed by <a href="https://briankerr.design" target="_blank" rel="noopener">Brian Kerr</a> &middot; 2026</p>
   </div>
   <div class="hero-gulls" aria-hidden="true">
     <div class="gull g1"><div class="gull-bob"><svg viewBox="0 0 120 44" aria-hidden="true"><g class="gw gw-l"><path d="M60,22 C52,14 44,10 36,11 C26,12 16,17 6,24"/><path class="gd" d="M36,11 C32,15 30,18 29,20"/></g><g class="gw gw-r"><path d="M60,22 C68,14 76,10 84,11 C94,12 104,17 114,24"/><path class="gd" d="M84,11 C88,15 90,18 91,20"/></g><path d="M54,22 C57,26 63,26 66,22 M57,24.5 L56,29 M63,24.5 L64,29"/><path class="gh" d="M58,21.5 C59,19 61,19 62,21.5"/></svg></div></div>
@@ -912,7 +910,7 @@
     <div class="header-text">
       <div class="eyebrow">Instruments &middot; <a href="#surface" class="back-up">back to the surface</a></div>
       <h1>The water column</h1>
-      <p class="section-lede">The whole descent as one block of water. Drag to turn it, hover a zone for its readings, click one to open the inspector.</p>
+      <p class="section-lede">The whole descent as one block of water. Hover a zone for its readings, click one to open the inspector.</p>
     </div>
   <div class="stats" style="animation: rise 800ms ease-in-out both; animation-delay: 100ms;">
     <div class="stat c-primary" id="statTempPill" data-tooltip="Tropical surface water averages 26–28 °C, falling to about 2 °C in the deep."><span class="k">Temp</span><span class="v" id="statTemp">26 °C</span></div>
@@ -1647,7 +1645,6 @@ function loadStateFromURL() {
     if (th === 'dark' || th === 'light') {
       state.isDark = th === 'dark';
       document.documentElement.setAttribute('data-theme', th);
-      document.getElementById('themeIcon').textContent = state.isDark ? 'dark_mode' : 'light_mode';
     }
   }
   if (p.has('palette')) {
@@ -1673,22 +1670,12 @@ loadStateFromURL();
 // ============================================================
 // EVENT HANDLERS
 // ============================================================
-var themeToggle = document.getElementById('themeToggle');
-var themeIcon = document.getElementById('themeIcon');
-themeToggle.addEventListener('click', function() { setTheme(state.isDark ? 'light' : 'dark'); });
+// Depth drives colour (atlas.js depthTheme); there is no user-facing theme or palette control.
 function setTheme(t) {
   state.isDark = t === 'dark';
   document.documentElement.setAttribute('data-theme', t);
-  themeIcon.textContent = state.isDark ? 'dark_mode' : 'light_mode';
   applyPalette(); pushStateToURL();
 }
-
-document.getElementById('palettePicker').addEventListener('click', function(e) {
-  var dot = e.target.closest('.palette-dot');
-  if (!dot) return;
-  state.palette = dot.dataset.palette;
-  applyPalette(); pushStateToURL();
-});
 
 document.getElementById('levelGroup').addEventListener('click', function(e) {
   var btn = e.target.closest('.gbtn');

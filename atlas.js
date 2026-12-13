@@ -366,6 +366,7 @@
   function depthAt(clientY) { return depthAtPageY(clientY + scrollY); }
 
   var hudEls = {};
+  var metaTheme = document.querySelector('meta[name="theme-color"]');
   var lastHud = '';
   // The gauge's numbers roll toward the depth you've scrolled to rather than jumping.
   var heroSecEl = document.getElementById('surface');
@@ -416,6 +417,7 @@
     hudEls.bar.style.transform = 'scaleX(' + frac(z) + ')';
     applyInks(hud, inksFor(Math.max(0, z - 25), z + 25));
     root.style.setProperty('--water', rgbStr(colorAt(z)));
+    if (metaTheme) metaTheme.setAttribute('content', rgbStr(colorAt(z))); // browser chrome follows the water
     var zt = Math.max(0, depthAt(34)); root.style.setProperty('--chrome-ink', inksFor(Math.max(0, zt - 30), zt + 30).text);
     moveMini(z);
     // Zone labels are sticky, so ink each one for the water it is over right now.
