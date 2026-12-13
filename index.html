@@ -2023,6 +2023,19 @@ var drawTime = 0;
 var drawParked = false;
 function wakeDraw() { if (drawParked) { drawParked = false; requestAnimationFrame(draw); } }
 (function () {
+  // The day/night migration clock used to advance only while the flat chart painted
+  // (+1/60 per frame). It is now wall-clock based (same 1 unit per second at 60 fps),
+  // so the 3D slice, the drawn column and the lab marker keep their day/night cycle
+  // while the chart is parked. It pauses while migration is switched off, as before.
+  var mBase = state.migrationTime || 0, mSince = performance.now(), mOn = !!state.showMigration;
+  function mNow() { return mOn ? mBase + (performance.now() - mSince) / 1000 : mBase; }
+  Object.defineProperty(state, 'migrationTime', { enumerable: true, configurable: true,
+    get: mNow, set: function (v) { mBase = v; mSince = performance.now(); } });
+  Object.defineProperty(state, 'showMigration', { enumerable: true, configurable: true,
+    get: function () { return mOn; },
+    set: function (v) { v = !!v; if (v !== mOn) { mBase = mNow(); mSince = performance.now(); mOn = v; } } });
+  Object.defineProperty(state, 'isNight', { enumerable: true, configurable: true,
+    get: function () { return (Math.sin(mNow() * 0.16) + 1) / 2 < 0.5; }, set: function () {} });
   ['targetLevel', 'activeMode'].forEach(function (k) {
     var v = state[k];
     Object.defineProperty(state, k, { enumerable: true, configurable: true,
@@ -2331,9 +2344,8 @@ function draw() {
   if (state.showMigration) {
     ctx.globalAlpha = lA('migration');
     // Slow day/night cycle (~40 seconds per full cycle)
-    state.migrationTime += 1/60;
+    // state.migrationTime is a wall clock (see the accessors above draw()); isNight follows it
     var dayCycle = (Math.sin(state.migrationTime * 0.16) + 1) / 2; // 0=night, 1=day
-    state.isNight = dayCycle < 0.5;
     var migT = state.isNight ? 1 - dayCycle * 2 : (dayCycle - 0.5) * 2; // 0-1 rise, 1-0 descend
 
     // Day/night indicator — subtle glow at top
