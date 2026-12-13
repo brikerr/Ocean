@@ -115,6 +115,9 @@ html, body { overflow-x: clip; }
   }
   .inspector.open { transform: none; }
   .inspector:not(.open) { transform: translateY(16px); }
+  /* The column (an animated, so stacking, box) must sit above the controls for its sheet
+     to cover them, and stay below the fixed header (z 49) */
+  body.inspector-open .instruments .viz { z-index: 48; }
 }
 /* Portrait phones: the gauge is one row (depth, zone, three icon buttons), not two */
 @media (max-width: 480px) and (orientation: portrait) {
