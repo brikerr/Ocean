@@ -417,23 +417,36 @@
     // Light at the surface, dark once the instruments (on the seafloor) come into view
     // Depth sets the colour now; the page chrome stays dark (no theme swap, so no flash
     // when the instruments arrive). The hero and atlas paint their own water.
-    if (!state.isDark) setTheme('dark');
+    // Set the attribute directly: setTheme() also rewrites the URL, which used to wipe #hash deep links on load.
+    if (!state.isDark) {
+      state.isDark = true; document.documentElement.setAttribute('data-theme', 'dark');
+      var ti = document.getElementById('themeIcon'); if (ti) ti.textContent = 'dark_mode';
+      if (typeof window.applyPalette === 'function') applyPalette();
+    }
     var ins = document.getElementById('instruments');
     if (ins) document.documentElement.classList.toggle('over-inst', ins.getBoundingClientRect().top < 70);
   }
 
   // A slow, eased glide to an entry (used by the guided tour).
   var glide = null;
+  function cancelGlide() { glide = null; }
+  // Middle of what the reader can see: below the pinned depth gauge, not the raw viewport centre.
+  function viewMid() {
+    var hb = 68;
+    if (hud && hud.parentNode) { var t = parseFloat(getComputedStyle(hud.parentNode).top); if (!isNaN(t)) hb = Math.max(hb, t + hud.offsetHeight); }
+    hb = Math.min(hb, innerHeight * 0.5);
+    return hb + (innerHeight - hb) * 0.5;
+  }
   function glideTo(target, ms) {
     var it = typeof target === 'string' ? items.find(function (x) { return x.e.id === target; }) : null;
-    var y = it ? trackTop() + it.top + Math.min(it.h, 260) / 2 - innerHeight * 0.5 : (typeof target === 'number' ? target : trackTop() - 100);
+    var y = it ? trackTop() + it.top + Math.min(it.h, 260) / 2 - viewMid() : (typeof target === 'number' ? target : trackTop() - 100);
     stopDive();
     var y0 = scrollY, t0 = performance.now(), d = reduce.matches ? 0 : (ms || 2600);
     var id = {}; glide = id;
     (function step(t) {
       if (glide !== id) return;
       var k = d ? Math.min(1, (t - t0) / d) : 1, e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-      window.scrollTo(0, y0 + (y - y0) * e);
+      window.scrollTo({ top: y0 + (y - y0) * e, behavior: 'instant' });
       if (k < 1) requestAnimationFrame(step); else if (it) flash(it);
     })(t0);
   }
@@ -444,7 +457,7 @@
     var y = hero ? hero.getBoundingClientRect().bottom + scrollY - Math.min(190, innerHeight * 0.22) : 0;
     scrollToY(Math.max(0, y), true);
   }
-  function scrollToY(y, smooth) { window.scrollTo({ top: y, behavior: smooth && !reduce.matches ? 'smooth' : 'auto' }); }
+  function scrollToY(y, smooth) { window.scrollTo({ top: y, behavior: smooth && !reduce.matches ? 'smooth' : 'instant' }); }
   function goTo(target) {
     if (!track) return;
     var it = null;
@@ -454,8 +467,8 @@
       items.forEach(function (x) { var dd = Math.abs(Math.log((x.e.depth + 20) / (target + 20))); if (dd < best) { best = dd; it = x; } });
     }
     if (!it) return;
-    stopDive();
-    scrollToY(trackTop() + it.top + Math.min(it.h, 260) / 2 - innerHeight * 0.5, true);
+    stopDive(); cancelGlide();
+    scrollToY(trackTop() + it.top + Math.min(it.h, 260) / 2 - viewMid(), true);
     flash(it);
   }
   function flash(it) {
@@ -494,7 +507,7 @@
       // Ease in at the surface, a touch faster through the long empty abyss.
       var z = depthAt(innerHeight * 0.5), v = (z < 1000 ? 95 : z < 6000 ? 120 : 105) * (reduce.matches ? 0 : 1);
       diveAcc += v * dt / 1000;
-      var step = Math.floor(diveAcc); if (step) { diveAcc -= step; window.scrollBy(0, step); }
+      var step = Math.floor(diveAcc); if (step) { diveAcc -= step; window.scrollBy({ top: step, behavior: 'instant' }); }
       if (reduce.matches) { stopDive(); return; }
       if (Math.random() < 0.04 && z > 250) spawn(Math.random() * innerWidth, innerHeight * (0.2 + Math.random() * 0.6), 1 + Math.random() * 3);
     }
@@ -671,6 +684,11 @@
       var on = !sec.classList.contains('show-lm'); sec.classList.toggle('show-lm', on); hudEls.lm.setAttribute('aria-pressed', on);
     });
     ['wheel', 'touchstart', 'keydown'].forEach(function (ev) { addEventListener(ev, function (e) { if (dive.on && !(e.target.closest && e.target.closest('.at-hud'))) stopDive(); }, { passive: true }); });
+    // The reader scrolling takes over from any glide (tour or jump) still in flight
+    var scrollKeys = { ArrowUp: 1, ArrowDown: 1, PageUp: 1, PageDown: 1, Home: 1, End: 1, ' ': 1 };
+    addEventListener('wheel', cancelGlide, { passive: true });
+    addEventListener('touchstart', function (e) { if (!(e.target.closest && e.target.closest('.tour-controls, .tour-btn-fixed'))) cancelGlide(); }, { passive: true });
+    addEventListener('keydown', function (e) { if (scrollKeys[e.key] && !e.defaultPrevented) cancelGlide(); });
   }
 
   // ---------- Init ----------
@@ -680,9 +698,38 @@
     sizeCanvas(); initSnow();
     fillReadouts();
     layout();
-    addEventListener('resize', function () { clearTimeout(init.t); init.t = setTimeout(function () { sizeCanvas(); layout(); }, 120); });
+    // Resizing re-lays out the atlas (its height follows the width), so remember where the reader is
+    // (a depth in the atlas, or a section below it) and put them back there afterwards.
+    var anchor = null, anchorT = 0, resizing = false;
+    function takeAnchor() {
+      var mid = innerHeight * 0.5, r = track.getBoundingClientRect();
+      anchor = null;
+      if (r.top > mid) return;
+      if (r.top + H >= mid) anchor = { depth: depthAt(mid) };
+      else {
+        var els = document.querySelectorAll('#instruments, #instruments .viz, #lab, #lab > *'), pick = null;
+        for (var i = 0; i < els.length; i++) { var b = els[i].getBoundingClientRect(); if (b.height && b.top <= 80 && b.bottom > 80) pick = { el: els[i], top: b.top }; }
+        anchor = pick;
+      }
+      if (anchor) anchor.w = innerWidth;
+    }
+    function restoreAnchor() {
+      // Width only: phones change innerHeight as the URL bar slides, and that must not fight the scroll
+      if (!anchor || anchor.w === innerWidth) return;
+      var y = anchor.el ? scrollY + anchor.el.getBoundingClientRect().top - anchor.top : trackTop() + yOf(anchor.depth) - innerHeight * 0.5;
+      window.scrollTo({ top: Math.max(0, y), behavior: 'instant' });
+      anchor.w = innerWidth;
+    }
+    addEventListener('resize', function () {
+      resizing = true; clearTimeout(anchorT);
+      clearTimeout(init.t); init.t = setTimeout(function () { sizeCanvas(); layout(); restoreAnchor(); resizing = false; }, 120);
+    });
     addEventListener('pointermove', onMove, { passive: true });
-    addEventListener('scroll', function () { updateHud(false); depthTheme(); }, { passive: true });
+    addEventListener('scroll', function () {
+      updateHud(false); depthTheme();
+      if (!resizing) { clearTimeout(anchorT); anchorT = setTimeout(takeAnchor, 150); }
+    }, { passive: true });
+    takeAnchor();
     depthTheme();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
     var key = '';
@@ -696,5 +743,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.OceanAtlas = { entries: E, toWaterline: toWaterline, goTo: goTo, glideTo: glideTo, top: function () { return trackTop(); }, depthAt: function (y) { return depthAt(y); }, zones: ZONES, waterAt: function (z) { return colorAt(z).map(Math.round); } };
+  window.OceanAtlas = { entries: E, toWaterline: toWaterline, goTo: goTo, glideTo: glideTo, cancelGlide: cancelGlide, top: function () { return trackTop(); }, depthAt: function (y) { return depthAt(y); }, zones: ZONES, waterAt: function (z) { return colorAt(z).map(Math.round); } };
 })();
