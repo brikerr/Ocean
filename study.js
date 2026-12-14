@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const styles='<div class="studySet styles" role="group" aria-label="Artwork style"><button type="button" data-style="1">'+icon('M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22')+'Sculpted</button><button type="button" data-style="2">'+icon('M3 8Q10 2 21 8M3 12Q10 6 21 12M3 16Q10 10 21 16')+'Contour</button></div>';
  const pause=icon('M8 5V19 M16 5V19'),play=icon('M7 4L20 12L7 20Z');
  $('.at-hbtns').insertAdjacentHTML('beforeend',styles);
- document.body.insertAdjacentHTML('beforeend','<dialog class="studyModal" aria-labelledby="studyTitle"><div class="studyHead">'+styles+'<button id="more" aria-controls="reading" aria-expanded="false">'+book+'<span>Learn more</span></button><button aria-label="Close detail" class="circle" id="studyClose">'+icon('M5 5L19 19M19 5L5 19')+'</button></div><div class="stage"><canvas class="viewArea" tabindex="0" aria-label="Drag or use arrow keys to rotate"></canvas><aside id="reading" hidden aria-labelledby="noteTitle" tabindex="0"><div class="noteName"></div><h3 id="noteTitle"></h3><div class="specSize"></div><p id="inspect"></p><p id="detail"></p><section class="fieldNote"><h4 id="fieldTitle"></h4><p id="fieldBody"></p></section><div class="references"><span>Further reading</span><a id="source" target="_blank" rel="noopener noreferrer"></a><a id="secondSource" target="_blank" rel="noopener noreferrer" hidden></a></div><div class="compare"><span>Explore next</span><button id="related"></button></div></aside></div><div class="studyFoot"><div class="studyMeta"><div class="depthLine"></div><h2 id="studyTitle" aria-live="polite"></h2><p></p></div><div class="studyActions"><span>Drag to rotate</span><input type="range" aria-label="Zoom" min=".65" max="2.5" step=".01"><button class="circle" id="studyPlay"></button><button class="reset">Reset view</button></div></div></dialog>');
+ document.body.insertAdjacentHTML('beforeend','<dialog class="studyModal" aria-labelledby="studyTitle"><div class="studyHead">'+styles+'<button id="more" aria-controls="reading" aria-expanded="false">'+book+'<span>Learn more</span></button><button aria-label="Close detail" class="circle" id="studyClose">'+icon('M5 5L19 19M19 5L5 19')+'</button></div><div class="stage"><canvas class="viewArea" tabindex="0" role="img" aria-label="Drag or use arrow keys to rotate"></canvas><aside id="reading" hidden aria-labelledby="noteTitle" tabindex="0"><div class="noteName"></div><h3 id="noteTitle"></h3><div class="specSize"></div><p id="inspect"></p><p id="detail"></p><section class="fieldNote"><h4 id="fieldTitle"></h4><p id="fieldBody"></p></section><div class="references"><span>Further reading</span><a id="source" target="_blank" rel="noopener noreferrer"></a><a id="secondSource" target="_blank" rel="noopener noreferrer" hidden></a></div><div class="compare"><span>Explore next</span><button id="related"></button></div></aside></div><div class="studyFoot"><div class="studyMeta"><div class="depthLine"></div><h2 id="studyTitle" aria-live="polite"></h2><p></p></div><div class="studyActions"><span>Drag to rotate</span><input type="range" aria-label="Zoom" min=".65" max="2.5" step=".01"><button class="circle" id="studyPlay"></button><button class="reset">Reset view</button></div></div></dialog>');
  const modal=$('.studyModal'),view=$('.viewArea'),zoom=$('.studyModal input'),pp=$('#studyPlay'),panel=$('#reading'),more=$('#more');
  let style=1,focus=-1,yaw=0,pitch=0,paused=motion.matches,clock=0,last=0,dirty=true,engine,drag,origin,visible=[];
  function addModel(art,i){
@@ -105,8 +105,13 @@ document.addEventListener('DOMContentLoaded',()=>{
    if(!paused)clock+=Math.min(86,delta)/1000;
    if(focus>=0){
     if(redraw||(!entries[focus].event&&!paused))draw(ids[focus],view,clock,style===2,yaw,pitch,+zoom.value*.915,true);
-   }else for(const c of visible){
-    if(c.rendered===style&&(paused||c.e.event&&!redraw))continue;
+   }else{
+    // Software rendering costs ~50-100 ms per card, so without WebGL each card is drawn
+    // once (no idle motion or scroll parallax) and at most one new card per frame.
+    const soft=!engine.element;let budget=soft?1:Infinity;
+    for(const c of visible){
+    if(c.rendered===style&&(paused||soft&&c!==hero||c.e.event&&!redraw))continue;
+    if(c!==hero&&budget--<=0){dirty=true;continue}
     if(c===hero){
       if(!birds.every(v=>v.clientWidth&&v.clientHeight))continue;
       try {
@@ -115,11 +120,11 @@ document.addEventListener('DOMContentLoaded',()=>{
       } catch(err){console.warn('Using the still sky',err)}
       continue
     }
-    const shift=motion.matches?0:(c.art.getBoundingClientRect().top+c.art.offsetHeight/2)/innerHeight-.48;
+    const shift=motion.matches||soft?0:(c.art.getBoundingClientRect().top+c.art.offsetHeight/2)/innerHeight-.48;
     if(!c.canvas.clientWidth||!c.canvas.clientHeight)continue;
     draw(c.id,c.canvas,clock,style===2,shift*.26,-shift*.14,1,false);
     c.rendered=style;c.art.classList.add('show3d')
-   }
+   }}
   }else if(focus<0&&!visible.length)last=ms;
   requestAnimationFrame(tick)
  }
