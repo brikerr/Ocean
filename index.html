@@ -3135,6 +3135,26 @@ function updateCamera3D() {
   camera3d.position.set(dist * lateral * Math.sin(orbitTheta), lookY + dist * tilt, dist * lateral * Math.cos(orbitTheta));
   camera3d.lookAt(0, lookY, 0);
   camera3d.updateMatrixWorld();
+  centreBlockOnScreen(2 * halfH, S3.H * .5);
+}
+
+// The camera looks at the block's axis, but at an oblique angle the near corner swings the
+// silhouette off to one side. Shift the view so the block's outline, not its axis, sits in the
+// middle of the canvas (and so on the page grid), whichever way it has been turned.
+var _cornerV = null;
+function centreBlockOnScreen(totalH, midY) {
+  if (!_cornerV) _cornerV = new THREE.Vector3();
+  if (camera3d.view && camera3d.view.enabled) camera3d.clearViewOffset();
+  var minX = Infinity, maxX = -Infinity, y0 = midY - totalH / 2, y1 = midY + totalH / 2;
+  for (var i = 0; i < 8; i++) {
+    _cornerV.set((i & 1 ? 0.5 : -0.5) * SLICE_W, i & 2 ? y1 : y0, (i & 4 ? 0.5 : -0.5) * SLICE_D).project(camera3d);
+    if (_cornerV.x < minX) minX = _cornerV.x;
+    if (_cornerV.x > maxX) maxX = _cornerV.x;
+  }
+  var shift = (minX + maxX) / 2; // in NDC; +1 is the right edge
+  if (!isFinite(shift) || Math.abs(shift) < 0.002) return;
+  var fullH = 1000, fullW = fullH * camera3d.aspect;
+  camera3d.setViewOffset(fullW, fullH, shift / 2 * fullW, 0, fullW, fullH);
 }
 
 var reduceMotion3D = matchMedia('(prefers-reduced-motion: reduce)');
@@ -3722,7 +3742,11 @@ function drawColumnFallback() {
   var ry=rx*.3, dx=span*1.54*Math.sin(yaw),dy=-span*1.28*Math.cos(yaw)*Math.cos(tilt);
   var totalH = Math.min(H * 0.80 * (p3d.height / 4.0), H * 0.86 + dy);
   // On narrow boxes the records on the right are hidden, so move the column right to make room for the zone names
-  var cx = (W < 520 ? W * .64 : W * .44) + (.78*span-dx)*.5, baseY = H * 0.92;
+  // Centre the prism's outline (front face plus the receding side, so cx + dx/2) on the page
+  // grid when the records on the right have room; on tablets it never sits further left than
+  // before, and on phones (records hidden) it moves right to clear the zone names.
+  var outlineHalf = rx + Math.abs(dx) / 2, cxNarrow = (W < 520 ? W * .64 : W * .44) + (.78 * span - dx) * .5;
+  var cx = W < 520 ? cxNarrow : Math.max(cxNarrow, Math.min(W * .5, W - outlineHalf - 300) - dx * .5), baseY = H * 0.92;
   var topY = baseY - totalH;
   var hpF = focusZone(), dimF = focusDim();
   f.geo = { cx: cx, rx: rx, ry: ry, dx: dx, dy: dy, topY: topY, baseY: baseY, totalH: totalH, W: W, H: H, zt: zoneTable(f.level) };
