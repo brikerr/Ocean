@@ -1,5 +1,5 @@
 // Orthographic CPU path for browsers without WebGL. Same indexed meshes and material coordinates.
-window.drawSoftwarePlate=function(mesh,ctx,w,h,fw,k,t,etched){
+window.drawSoftwarePlate=function(mesh,ctx,w,h,fw,k,t,etched,sunlit){
  const g=mesh.geometry,a=g.attributes,p=a.position.array,n=a.normal.array,c=a.pigment.array,tags=a.part.array;
  const hard=k===2||k===11, tissue=k===5||k===6||k===7||k===9,ambient=a.occlusion.array;
  let e=mesh.matrixWorld.elements,idx=g.index.array,sc=w/fw,buf=new Float32Array(p.length/3*8);
@@ -39,6 +39,21 @@ window.drawSoftwarePlate=function(mesh,ctx,w,h,fw,k,t,etched){
   let R=(c[i]*(key*1.045+bounce*.08+soft*.48)+reflect*.41+gloss*.83)*ao;
   let G=(c[i+1]*(key*1.012+bounce*.18+soft*.249)+reflect*.79+gloss*.94)*ao;
   let B=(c[i+2]*(key*.97+bounce*.275+soft*.175)+reflect+gloss)*ao;
+  // Match the soft sky reflection, transmission and shallow-water light in render.js.
+  if(!etched&&k<12){
+   const edge=(1-Z)**2,sky=max(0,.61*Y+.77*Z-.18*X)**8,top=max(Y+.20*Z,0);
+   const silver=k===3&&c[i+2]>c[i];
+   const gleam=ao*(sky*(hard?.115:.069)+edge*(.054+.105*top)+(silver?.085*sky+.09*edge:0));
+   R+=.48*gleam;G+=.82*gleam;B+=gleam;
+   if(tissue){let glow=ao*(.21*edge+.13*bounce)*max(.15,c[i]);R+=.95*glow;G+=.36*glow;B+=.29*glow}
+   if(sunlit&&top>0){
+    const u=p[i]*6+1.7*p[i+1],v=p[i+2]*8+3.4*p[i+1];
+    const a=sin(u+.61*t+1.2*sin(v*.62-t*.45)),b=sin(v+cos(u*.83+.50*t)-.67*t);
+    const f=min(1,abs(a+.64*b+.24*sin(2.3*v+u+t))/.34);
+    const light=ao*top*(.18*(1-f*f*(3-2*f))+.06*a);
+    R+=light*(c[i]+.04);G+=light*(c[i+1]+.11);B+=light*(c[i+2]+.15);
+   }
+  }
   R-=.72*max(0,R-.87);G-=.72*max(0,G-.87);B-=.72*max(0,B-.87);
   if(k===12){
    let f1=.695+.83*d+.155*Y,f2=r*.36+l*.195,f3=.23*max(0,.94*X+.15*Y-.298*Z);

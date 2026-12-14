@@ -4,9 +4,10 @@ window.platePose={uboat:[.285,.49,-.023],scuba:[-.163,.312,.169],turtle:[.919,.2
 // One transparent drawing surface, shared by the atlas plates and the detail viewer.
 window.makePlateRenderer = function(cpuOnly=false){
  const T=THREE, cache={}, scene=new T.Scene(),camera=new T.OrthographicCamera(-3,3,2,-2,.01,60);
- let renderer;if(!cpuOnly)try{renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});
- renderer.setClearColor(0,0)}catch{}camera.position.z=10;camera.updateMatrixWorld();
- const uniforms={time:{value:0},typeId:{value:0},etch:{value:0}};
+ let renderer;if(!cpuOnly)try{
+ renderer=window.OceanSurface?OceanSurface.renderer(T,'low-power'):new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});
+ renderer?.setClearColor(0,0)}catch{}camera.position.z=10;camera.updateMatrixWorld();
+ const uniforms={sunlit:{value:0},time:{value:0},typeId:{value:0},etch:{value:0}};
  const shader=new T.ShaderMaterial({extensions:{derivatives:true},side:T.DoubleSide,uniforms,vertexShader:`
  attribute vec3 pigment;
  attribute float part,occlusion;
@@ -42,7 +43,7 @@ window.makePlateRenderer = function(cpuOnly=false){
   dir=normalMatrix*n;
   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
  }`, fragmentShader:`
- uniform float time,typeId,etch;
+ uniform float time,typeId,etch,sunlit;
  varying vec3 shade,dir,local;
  varying float bulb,vExposure;
  float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
@@ -73,6 +74,24 @@ window.makePlateRenderer = function(cpuOnly=false){
   vec3 col=base*ao+vec3(.41,.79,1.)*(fill*.318+rim*.216)*ao;
   if(tissue)col+=shade*vec3(.48,.249,.175)*(rim+.44*bounce)*ao;
   col+=vec3(.83,.94,1.)*(spec*gloss+wet*(hard?.36:.175))*ao*ao;
+  // Water filters the studio fill. Shallow subjects also receive a moving,
+  // concentrated pattern on upward-facing surfaces, anchored to the mesh.
+  if(etch<.5 && typeId<11.5){
+    float edge=pow(max(0.,1.-n.z),2.);
+    float sky=pow(max(0.,.61*n.y+.77*n.z-.18*n.x),8.);
+    float top=max(n.y+.20*n.z,0.);
+    float silver=typeId>2.5&&typeId<3.5&&shade.b>shade.r?1.:0.;
+    float gleam=sky*(hard?.115:.069)+edge*(.054+.105*top)+silver*(.085*sky+.09*edge);
+    col+=ao*vec3(.48,.82,1.)*gleam;
+    if(tissue)col+=ao*vec3(.95,.36,.29)*(.21*edge+.13*bounce)*max(.15,shade.r);
+    if(sunlit>.5){
+      vec2 p=local.xz*vec2(6.,8.)+vec2(1.7,3.4)*local.y;
+      float a=sin(p.x+.61*time+1.2*sin(p.y*.62-time*.45));
+      float b=sin(p.y+cos(p.x*.83+.50*time)-.67*time);
+      float line=1.-smoothstep(.0,.34,abs(a+.64*b+.24*sin(2.3*p.y+p.x+time)));
+      col+=ao*top*(.18*line+.06*a)*(shade+vec3(.04,.11,.15));
+    }
+  }
   col=col-.72*max(col-.87,vec3(0.));
   if(typeId>11.5&&typeId<12.5)col=shade*(.695+.83*diffuse+.155*n.y)+vec3(.67,.85,1.)*(rim*.36+spec*.195);
   if(typeId>1.5&&typeId<2.5)col*=smoothstep(-1.2,.28,local.y)*.57+.45;
@@ -105,6 +124,7 @@ window.makePlateRenderer = function(cpuOnly=false){
   let h=Math.round(w*canvas.clientHeight/canvas.clientWidth);
   if(renderer&&(renderer.domElement.width!==w||renderer.domElement.height!==h))renderer.setSize(w,h,false);
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  uniforms.sunlit.value=['manta','tuna','turtle','scuba','penguin'].includes(id)?1:0;
   uniforms.time.value=t;uniforms.typeId.value=k;uniforms.etch.value=etched?1:0;
   let fw;
   if(k===12){
@@ -143,7 +163,7 @@ window.makePlateRenderer = function(cpuOnly=false){
     renderer.render(scene,camera);
     if(renderer.info.programs.some(p=>p.diagnostics?.runnable===false))renderer=null;
   }else m.updateMatrixWorld();
-  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,w,h);if(renderer)ctx.drawImage(renderer.domElement,0,0);else drawSoftwarePlate(m,ctx,w,h,fw,k,t,etched);
+  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,w,h);if(renderer)ctx.drawImage(renderer.domElement,0,0);else drawSoftwarePlate(m,ctx,w,h,fw,k,t,etched,uniforms.sunlit.value);
   if(k===1){
    let pt=new T.Vector3(-1.8+.074*Math.sin(t*1.18),1.031+.057*Math.sin(t*1.38),.075).applyMatrix4(m.matrixWorld).project(camera);
    let x=(pt.x+1)*w*.5,y=(1-pt.y)*h*.5,r=w*(.552+.057*Math.sin(t*2))/fw;

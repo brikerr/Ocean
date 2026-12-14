@@ -222,6 +222,7 @@
 </footer>
 
 
+<script src="sea.js"></script>
 <script src="miniatures.js"></script>
 <script src="vendor/three-r128.min.js"></script>
 <script>
@@ -2004,10 +2005,10 @@ function init3D() {
   // acceleration off), fall back to a 2D column so the rest of the page
   // (tour, sound, lab) keeps working.
   if (typeof THREE === 'undefined') { initColumnFallback2D('three'); return; }
-  if (!webglAvailable()) { initColumnFallback2D('webgl'); return; }
   _proj = new THREE.Vector3(); _proj2 = new THREE.Vector3();
   try {
-    renderer3d = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'default' });
+    renderer3d = OceanSurface.renderer(THREE,'default');
+    if (!renderer3d) { initColumnFallback2D('webgl'); return; }
   } catch (e) {
     console.warn('WebGL renderer unavailable, using 2D column:', e && e.message);
     renderer3d = null;
@@ -2131,24 +2132,74 @@ function buildSliceLayers() {
 
 // ---------- Sea surface ----------
 function buildSurface() {
-  var geo = new THREE.PlaneGeometry(SLICE_W, SLICE_D, 36, 18);
+  var field = S3.water = OceanSurface.create();
+  var geo = new THREE.PlaneGeometry(SLICE_W, SLICE_D, OceanSurface.X, OceanSurface.Z);
   geo.rotateX(-Math.PI / 2);
-  var mat = new THREE.MeshPhongMaterial({ color: 0x5aaad8, transparent: true, opacity: 0.5, shininess: 90, specular: 0x99bbdd, flatShading: true, side: THREE.DoubleSide, depthWrite: false });
+  geo.setAttribute('color', new THREE.BufferAttribute(field.rgb, 3));
+  var mat = new THREE.MeshBasicMaterial({vertexColors:true, transparent:true, depthWrite:false, side:THREE.DoubleSide});
   S3.surface = new THREE.Mesh(geo, mat);
   S3.surface.renderOrder = 4;
-  S3.surfaceBase = geo.attributes.position.array.slice();
+  S3.surface.userData.zone = 1;
   S3.root.add(S3.surface);
+
+  // Only the sunlit zone needs a moving rim. Its side walls meet the very same
+  // perimeter vertices as the sea. Leave the other four zones on the shared box.
+  var X=OceanSurface.X, Z=OceanSurface.Z, ids=[], stride=X+1;
+  for (var i=0;i<X;i++) ids.push(i);
+  for (var j=0;j<Z;j++) ids.push(j*stride+X);
+  for (i=X;i>0;i--) ids.push(Z*stride+i);
+  for (j=Z;j>0;j--) ids.push(j*stride);
+  var pos=geo.attributes.position, walls=[], normals=[], triangles=[], lines=[];
+  for (var k=0;k<ids.length;k++) {
+    var id=ids[k], next=ids[(k+1)%ids.length];
+    var x=pos.getX(id), z=pos.getZ(id), x2=pos.getX(next), z2=pos.getZ(next);
+    var nx=Math.sign(z2-z),nz=Math.sign(x-x2);
+    walls.push(x,-.5,z,x,.5,z,x2,-.5,z2,x2,.5,z2);
+    for (var n=0;n<4;n++) normals.push(nx,0,nz);
+    var a=4*k;
+    triangles.push(a,a+1,a+2,a+2,a+1,a+3);
+    lines.push(x,.5,z,x2,.5,z2);
+  }
+  for (var corner of [0,X,X+Z,2*X+Z]) {
+    var v=ids[corner];
+    lines.push(pos.getX(v),-.5,pos.getZ(v),pos.getX(v),.5,pos.getZ(v));
+  }
+  var last=4*ids.length;
+  for (var c of [0,X,X+Z,2*X+Z]) {
+    var v0=ids[c], v1=ids[(c+(c===0||c===X+Z?X:Z))%ids.length];
+    walls.push(pos.getX(v0),-.5,pos.getZ(v0));normals.push(0,-1,0);
+    lines.push(pos.getX(v0),-.5,pos.getZ(v0),pos.getX(v1),-.5,pos.getZ(v1));
+  }
+  triangles.push(last,last+1,last+2,last,last+2,last+3);
+  var side=new THREE.BufferGeometry(), edge=new THREE.BufferGeometry(), top=S3.layers[0];
+  side.setAttribute('position',new THREE.Float32BufferAttribute(walls,3));
+  side.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+  side.setIndex(triangles);
+  edge.setAttribute('position',new THREE.Float32BufferAttribute(lines,3));
+  top.mesh.geometry=side; top.line.geometry=edge;
+  field.ids=ids;
 }
 function updateSurface(t, off) {
-  var pos = S3.surface.geometry.attributes.position, a = pos.array, b = S3.surfaceBase;
-  var amp = state.activeMode === 'polar' ? 0.018 : 0.036;
-  for (var i = 0; i < a.length; i += 3) {
-    var x = b[i], z = b[i + 2];
-    a[i + 1] = amp * (Math.sin(x * 2.6 + t * 1.1) + 0.55 * Math.sin(z * 5.2 - t * 1.7 + x * 1.3) + 0.3 * Math.sin((x + z) * 7.0 + t * 2.3));
+  var field=S3.water, top=S3.layers[0], height=top.mesh.scale.y;
+  var changed=field.update(t,state.activeMode,orbitTheta,orbitPhi);
+  var attr=S3.surface.geometry.attributes, h=field.heights;
+  if (changed) {
+    for (var i=0;i<h.length;i++) attr.position.setY(i,h[i]);
+    attr.position.needsUpdate=attr.color.needsUpdate=true;
   }
-  pos.needsUpdate = true;
-  S3.surface.geometry.computeVertexNormals();
-  S3.surface.position.set(off.x, yAtFrac(0, 0) + 0.002, off.z);
+  if (changed||field.lastHeight!==height) {
+    var side=top.mesh.geometry.attributes.position,edge=top.line.geometry.attributes.position;
+    var ids=field.ids, X=OceanSurface.X, Z=OceanSurface.Z;
+    for (var k=0;k<ids.length;k++) {
+      var y=.5+h[ids[k]]/height,y2=.5+h[ids[(k+1)%ids.length]]/height;
+      side.setY(k*4+1,y); side.setY(k*4+3,y2);
+      edge.setY(k*2,y); edge.setY(k*2+1,y2);
+    }
+    [0,X,X+Z,2*X+Z].forEach(function(c,i){edge.setY(2*ids.length+2*i+1,.5+h[ids[c]]/height)});
+    side.needsUpdate=edge.needsUpdate=true;
+    field.lastHeight=height;
+  }
+  S3.surface.position.set(off.x,yAtFrac(0,0),off.z);
 }
 
 // ---------- Seafloor ----------
@@ -2171,11 +2222,14 @@ function buildFloor() {
 // ---------- Light shafts ----------
 function buildLightShafts() {
   S3.shafts = [];
-  var tex = makeGradientTexture([[0, 'rgba(255,255,255,0.9)'], [0.35, 'rgba(255,255,255,0.35)'], [1, 'rgba(255,255,255,0)']]);
-  for (var i = 0; i < 7; i++) {
+  var tex = makeGradientTexture([[0, '#ffffff'], [.48, 'rgba(255,255,255,.32)'], [1, 'rgba(255,255,255,0)']], 64, 128);
+  var g=tex.image.getContext('2d'), feather=g.createLinearGradient(0,0,64,0);
+  feather.addColorStop(0,'transparent');feather.addColorStop(.43,'white');feather.addColorStop(1,'transparent');
+  g.globalCompositeOperation='destination-in';g.fillStyle=feather;g.fillRect(0,0,64,128);
+  for (var i = 0; i < 16; i++) {
     var mat = new THREE.MeshBasicMaterial({ map: tex, color: 0xffe08a, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     var m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
-    m.userData = { x: -SLICE_W / 2 + 0.3 + (i / 6) * (SLICE_W - 0.6) + (Math.random() - 0.5) * 0.15, z: (Math.random() - 0.5) * SLICE_D * 0.7, w: 0.08 + Math.random() * 0.16, ph: Math.random() * 6.28, len: 0.7 + Math.random() * 0.3 };
+    m.userData = { x: -SLICE_W / 2 + 0.3 + (i / 15) * (SLICE_W - 0.6) + (Math.random() - 0.5) * 0.15, z: (Math.random() - 0.5) * SLICE_D * 0.7, w: 0.08 + Math.random() * 0.16, ph: Math.random() * 6.28, len: 0.7 + Math.random() * 0.3 };
     m.renderOrder = 5;
     S3.root.add(m); S3.shafts.push(m);
   }
@@ -2648,7 +2702,7 @@ function buildCreatures3D() {
     for (var m = 0; m < n; m++) {
       var mat = new THREE.SpriteMaterial({ map: tex(c.glyph, false), color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false });
       var sp = new THREE.Sprite(mat);
-      var sz = c.size * (m ? 0.8 + Math.random() * 0.3 : 1);
+      var sz = c.size * 1.12 * (m ? 0.8 + Math.random() * 0.3 : 1);
       sp.scale.set(sz, sz / 2, 1);
       sp.renderOrder = 7;
       var cr = {
@@ -2945,7 +2999,6 @@ function applySliceTheme(force) {
     L.mesh.material.color.setHex(dark ? base[i] : sat[i]);
     L.line.material.color.setHex(dark ? sat[Math.max(0, i - 1)] : base[i]);
   });
-  S3.surface.material.color.setHex(dark ? sat[0] : base[0]);
   S3.floor.material.color.setHex(dark ? 0x1c2630 : 0xa9b7c2);
   var ink = dark ? 0xd8e8f4 : 0x14324a;
   S3.critters.forEach(function (cr) { cr.sprite.material.color.setHex(cr.c.colored ? 0xffffff : ink); });
@@ -2960,7 +3013,7 @@ function applySliceTheme(force) {
   S3.mig.pts.material.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
   S3.plume.pts.material.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
   S3.plume.pts.material.uniforms.uColor.value.setHex(dark ? 0xffb070 : 0x8a5a3a);
-  var heat = canvasRGB('heat');
+  var heat = 0xa6ecff;
   S3.shafts.forEach(function (m) { m.material.color.setHex(dark ? heat : 0xfff2c0); m.material.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending; });
   var cur = dark ? 0xffffff : canvasRGB('primary');
   S3.cursorLine.material.color.setHex(cur); S3.cursorFill.material.color.setHex(cur);
@@ -2991,13 +3044,13 @@ function updateSliceLayout() {
     var focus = hp > 0 ? (hp === i + 1 ? 1.5 : focusDim()) : 1;
     L.mesh.material.opacity = fillOps[i] * focus * zm;
     L.line.material.opacity = (dark ? 0.55 : 0.6) * Math.min(1.4, focus) * zm;
-    var lightBoost = (i === 0 && state.showHeatmap) ? (hl === 'light' ? 0.35 : 0.16) : 0;
-    L.mesh.material.emissive.setHex(dark ? canvasRGB('heat') : 0xfff4d0);
+    var lightBoost = (i === 0 && state.showHeatmap) ? (hl === 'light' ? .26 : .12) : 0;
+    L.mesh.material.emissive.setHex(dark ? 0x43c6df : 0xc1e4ff);
     L.mesh.material.emissiveIntensity = lightBoost + (hp === i + 1 ? 0.08 : 0);
   }
   // surface follows zone 1; floor follows zone 5
   peelOffset(0, off); updateSurface(clock3D, off);
-  S3.surface.material.opacity = (dark ? 0.55 : 0.6) * (hp > 1 ? 0.5 : 1);
+  S3.surface.material.opacity = (hp > 1 ? .48 : .97) * (.57 + .43 * Math.min(1,zm));
   peelOffset(4, off);
   S3.floor.position.set(off.x, yAtFrac(1, 4) + 0.001, off.z);
   S3.floor.material.opacity = (dark ? 0.85 : 0.6) * (hp > 0 && hp !== 5 ? 0.45 : 1);
@@ -3009,16 +3062,19 @@ function updateSliceLayout() {
     m.visible = state.showHeatmap;
     if (!m.visible) return;
     var d = m.userData, len = (yS - yE) * d.len;
-    m.scale.set(d.w, len, 1);
-    m.position.set(d.x + Math.sin(clock3D * 0.3 + d.ph) * 0.05 + off.x, yS - len / 2, d.z + off.z);
-    m.rotation.set(0, orbitTheta, Math.sin(clock3D * 0.25 + d.ph) * 0.06);
+    var x=d.x+.052*Math.sin(clock3D*.73+d.ph),z=d.z;
+    var crest = S3.water.sample(x,z), angle=.16+.07*Math.sin(clock3D*.37+d.ph);
+    var shift=.5*len*Math.sin(angle);
+    m.scale.set(d.w*(1+crest*2),len,1);
+    m.position.set(x+off.x+shift*Math.cos(orbitTheta),yS+crest-len*.5*Math.cos(angle),z+off.z-shift*Math.sin(orbitTheta));
+    m.rotation.set(0,orbitTheta,angle,'YXZ');
     m.material.opacity = (dark ? 0.16 : 0.32) * (0.75 + 0.25 * Math.sin(clock3D * 0.9 + d.ph)) * lm * (hp > 1 ? 0.4 : 1);
   });
   // ice
   S3.ice.visible = state.activeMode === 'polar';
   if (S3.ice.visible) {
     peelOffset(0, off);
-    S3.ice.children.forEach(function (m) { m.position.y = yS + 0.02 + Math.sin(clock3D * 0.8 + m.userData.ph) * 0.006; });
+    S3.ice.children.forEach(function (m) { m.position.y = yS + .024 + S3.water.sample(m.position.x,m.position.z); });
     S3.ice.position.set(off.x, 0, off.z);
   }
   updateRidge3D(off);
@@ -3039,7 +3095,7 @@ function updateCamera3D() {
   // Envelope of the rotating column, including the cursor, waves, and a fully
   // pulled-forward layer. Use a constant radius through the orbit to avoid
   // changing magnification as the column turns or a visitor hovers a layer.
-  var halfH = .5 * S3.H + 2 * SLICE_GAP * S3.explode + .06;
+  var halfH = .5 * S3.H + 2 * SLICE_GAP * S3.explode + .15;
   var radius = .52 * Math.hypot(SLICE_W, SLICE_D);
   var nearR = radius + .42;
   var tilt = Math.cos(orbitPhi), lateral = Math.sin(orbitPhi);
@@ -3062,13 +3118,13 @@ function updateCamera3D() {
 }
 
 var reduceMotion3D = matchMedia('(prefers-reduced-motion: reduce)');
-function updateIdleRotation() {
+function updateIdleRotation(dt) {
   if (reduceMotion3D.matches) return; // no self-starting motion with prefers-reduced-motion
   if (isDragging3D || pointerIn3D) { lastDragTime = clock3D; return; }
   var since = clock3D - lastDragTime;
   if (since < 2.5) return;
   var easeIn = Math.min(1, (since - 2.5) / 2);
-  orbitTheta += (Math.PI * 2) / (80 * 60) * easeIn;
+  orbitTheta += (Math.PI * 2) / 80 * dt * easeIn;
 }
 
 function resize3D() {
@@ -3095,6 +3151,7 @@ function pick3D(clientX, clientY) {
     return { kind: 'critter', cr: hit[0].object.userData.critter };
   }
   var meshes = S3.layers.filter(function (L) { return L.mesh.visible; }).map(function (L) { return L.mesh; });
+  meshes.push(S3.surface);
   var lh = S3.ray.intersectObjects(meshes, false);
   if (lh.length) {
     var zone = lh[0].object.userData.zone, i = zone - 1, zt = S3.zt;
@@ -3229,12 +3286,18 @@ var slice3DVisible = true;
 // With prefers-reduced-motion the column holds still: no idle orbit, no drifting snow, animals or waves.
 var reduceMotion3D = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { slice3DVisible = es[0].isIntersecting; }, { rootMargin: '200px 0px' }).observe(document.getElementById('canvasContainer'));
+function columnDelta(target) {
+  var now=performance.now(), delta=target.lastFrame==null?0:Math.min(.06,(now-target.lastFrame)/1000);
+  target.lastFrame=now;
+  return reduceMotion3D.matches?0:delta;
+}
 function animate3D() {
   requestAnimationFrame(animate3D);
   if (!renderer3d) return;
   if (!slice3DVisible && !document.body.classList.contains('tour-active')) return;
-  if (!reduceMotion3D.matches) clock3D += 1 / 60;
-  updateIdleRotation();
+  var dt=columnDelta(S3);
+  clock3D += dt;
+  updateIdleRotation(dt);
   updateSliceLayout();
   updateCamera3D();
   applySliceTheme();
@@ -3253,34 +3316,13 @@ function animate3D() {
 // ============================================================
 var columnFallback = null;
 
-var _webglOK = null;
-function webglAvailable() {
-  if (_webglOK !== null) return _webglOK;
-  return (_webglOK = probeWebGL());
-}
-function probeWebGL() {
-  try {
-    var c = document.createElement('canvas');
-    var gl = window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'));
-    // Give the probe context back straight away so it doesn't count against the browser's limit.
-    if (gl && gl.getExtension('WEBGL_lose_context')) gl.getExtension('WEBGL_lose_context').loseContext();
-    return !!gl;
-  } catch (e) { return false; }
-}
-
 // Tell the reader plainly when the 3D slice could not start, and why.
 function show3DNotice(why) {
   var viz = document.getElementById('canvasContainer'); if (!viz) return;
   var n = document.getElementById('gl-notice');
   if (!n) { n = document.createElement('div'); n.id = 'gl-notice'; n.className = 'gl-notice'; n.setAttribute('role', 'status'); viz.parentNode.insertBefore(n, viz); }
-  var msg = why === 'three' ? 'Showing a drawn column: the 3D library didn\u2019t load.'
-    : why === 'lost' ? 'Showing a drawn column: the graphics card dropped the 3D view.'
-    : 'Showing a drawn column: WebGL is off or blocked for this site in this browser.';
-  // Reloading only helps once the cause is gone, so say what the cause usually is.
-  var help = why === 'three' ? 'An ad or privacy blocker, a network filter or being offline can stop it.'
-    : why === 'lost' ? 'Reloading usually brings it back; if it keeps happening, close other graphics-heavy tabs.'
-    : 'For the 3D view, turn on hardware acceleration (in Chrome: Settings \u203a System), relaunch the browser and try again.';
-  n.innerHTML = '<span>' + msg + ' <span class="gl-help">' + help + '</span></span><button type="button">Try again</button>';
+  var msg = why === 'three' ? '3D library unavailable.' : why === 'lost' ? 'Graphics connection interrupted.' : 'WebGL unavailable.';
+  n.innerHTML = '<span>Software view · ' + msg + '</span><button type="button">Retry WebGL</button>';
   n.querySelector('button').onclick = function () { location.reload(); };
 }
 // While the GPU has dropped the context, keep the dead canvas and its labels out of sight.
@@ -3313,10 +3355,10 @@ function setColumnCopy() {
   var drawn = !!columnFallback, touch = touchOnly.matches;
   var lede = document.querySelector('#instruments .section-lede');
   if (lede) lede.textContent = drawn
-    ? 'The whole descent as one block of water. ' + (touch ? 'Tap a zone to open the inspector, or an animal for its card.' : 'Hover a zone for its readings, click one to open the inspector.')
+    ? 'Drag sideways to shift the view. ' + (touch ? 'Tap a zone to open the inspector, or an animal for its card.' : 'Hover a zone for its readings or click to open the inspector.')
     : 'The whole descent as one block of water. ' + (touch ? 'Drag sideways to turn it, tap a zone to open the inspector, or an animal for its card.' : 'Drag to turn it, hover a zone for its readings, click one to open the inspector.');
   var hint = puck3dContainer.querySelector('.rotate-hint');
-  if (hint) hint.innerHTML = drawn ? '<span class="material-symbols-outlined" aria-hidden="true">layers</span>Water column &middot; animals not to scale'
+  if (hint) hint.innerHTML = drawn ? '<span class="material-symbols-outlined" aria-hidden="true">layers</span>Drag to shift the view &middot; animals not to scale'
     : '<span class="material-symbols-outlined" aria-hidden="true">3d_rotation</span>' + (touch ? 'Drag sideways to orbit' : 'Drag to orbit') + ' &middot; animals not to scale';
   // The atlas gauge's shortcut promises a 3D view; without WebGL it leads to the drawn column.
   var gb = document.querySelector('.at-btn[data-h="inst"]');
@@ -3332,10 +3374,11 @@ function initColumnFallback2D(why) {
   show3DNotice(why || 'webgl');
   var cv = document.createElement('canvas');
   cv.className = 'column-fallback';
-  cv.style.cursor = 'default';
+  cv.style.cursor = 'grab';
   columnFallback = { canvas: cv, ctx: cv.getContext('2d'), snow: [], migrators: [], t: 0, level: state.currentLevel };
   puck3dContainer.insertBefore(cv, puck3dContainer.firstChild);
   puck3dContainer.classList.add('no-webgl');
+  document.body.classList.remove('slice-only');
   document.body.classList.add('no-webgl');
   setColumnCopy();
   for (var i = 0; i < 50; i++) columnFallback.snow.push({ x: Math.random(), y: Math.random(), v: 0.0012 + Math.random() * 0.0018 });
@@ -3343,6 +3386,7 @@ function initColumnFallback2D(why) {
     var dayY = 0.25 + Math.random() * 0.45, nightY = 0.80 + Math.random() * 0.15;
     columnFallback.migrators.push({ x: Math.random(), dayY: dayY, nightY: nightY, y: 0.5, phase: Math.random() * Math.PI * 2 });
   }
+  columnFallback.yaw=.53;columnFallback.tilt=1.18;
   buildFallbackOverlay(cv);
   resizeColumnFallback();
   window.addEventListener('resize', resizeColumnFallback);
@@ -3388,15 +3432,20 @@ function buildFallbackOverlay(cv) {
       var k = hits[i];
       if (Math.abs(x - k.x) < k.w / 2 && Math.abs(y - k.y) < k.h / 2 + 3) return { kind: 'critter', c: k.c, x: x, y: y };
     }
-    if (x < g.cx - g.rx || x > g.cx + g.rx + g.dx || y < g.topY + g.dy || y > g.baseY) return null;
-    var f = Math.max(0, Math.min(1, (y - g.topY) / g.totalH));
+    if (x < g.cx - g.rx || x > g.cx + g.rx + g.dx) return null;
+    var back=Math.min(1,(x-g.cx+g.rx)/g.dx);
+    var rise=columnFallback.water.sample((x-g.cx-back*g.dx)*1.5/g.rx,.75-back*1.5)*g.rx/1.5;
+    if (y < g.topY+back*g.dy-rise) return null;
+    var sideOffset=Math.max(0,(x-g.cx-g.rx)/g.dx)*g.dy;
+    if(y>g.baseY+sideOffset)return null;
+    var f = Math.max(0, Math.min(1, (y - g.topY-sideOffset) / g.totalH));
     return { kind: 'layer', zone: zoneIndexOfFrac(f, g.zt) + 1, depth: colFracToDepth(f, g.zt), y: y, x: x };
   }
   function setHover(h, tapped) {
     F.hover = h; F.tapped = !!(h && tapped);
     if (!h) {
       if (state.linkSource === 'fb') { state.linkCritter = null; state.linkSource = null; }
-      state.hoveredPhase = 0; cv.style.cursor = 'default';
+      state.hoveredPhase = 0; cv.style.cursor = 'grab';
       F.card.classList.remove('visible');
       return;
     }
@@ -3410,12 +3459,44 @@ function buildFallbackOverlay(cv) {
     placeCard(F.card, h.x, h.y, cv.clientWidth, cv.clientHeight);
     F.card.classList.add('visible');
   }
-  var lastTouch = false;
-  cv.addEventListener('pointerdown', function (e) { lastTouch = e.pointerType === 'touch'; });
-  cv.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') setHover(hitAt(e)); });
-  cv.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') setHover(null); });
+  // Keep the labels anchored while turning the oblique view. The angular
+  // range keeps the right face visible and leaves vertical touch scrolling native.
+  var lastTouch=false, drag=null, moved=false, f=columnFallback;
+  cv.tabIndex=0;
+  cv.setAttribute('aria-label','Ocean column. Drag or use the arrow keys to change the view. Home resets it.');
+  function aim(yaw,tilt) {
+    f.yaw=Math.max(.16,Math.min(.99,yaw));
+    f.tilt=Math.max(.87,Math.min(1.39,tilt));
+  }
+  cv.addEventListener('keydown',function(e){
+    if(e.key==='Home')aim(.53,1.18);
+    else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){
+      aim(f.yaw+(e.key==='ArrowLeft'?.08:e.key==='ArrowRight'?-.08:0),
+          f.tilt+(e.key==='ArrowUp'?.055:e.key==='ArrowDown'?-.055:0));
+    }else return;
+    e.preventDefault();setHover(null);
+  });
+  cv.addEventListener('pointerdown',function(e){
+    if(!e.isPrimary||e.button!==0)return;
+    lastTouch=e.pointerType==='touch';moved=false;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:f.yaw,tilt:f.tilt};
+    cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener('pointermove',function(e){
+    if(!drag){if(e.pointerType!=='touch')setHover(hitAt(e));return;}
+    if(e.pointerId!==drag.id)return;
+    var dx=e.clientX-drag.x, dy=lastTouch?0:e.clientY-drag.y;
+    if(!moved&&Math.abs(dx)+Math.abs(dy)<6)return;
+    if(!moved){setHover(null);moved=true;cv.style.cursor='grabbing';}
+    aim(drag.yaw-dx*.0045,drag.tilt-dy*.0035);
+  });
+  cv.addEventListener('lostpointercapture',function(e){
+    if(drag&&e.pointerId===drag.id){drag=null;cv.style.cursor='grab';}
+  });
+  cv.addEventListener('pointerleave',function(e){if(!drag&&e.pointerType!=='touch')setHover(null);});
   window.addEventListener('scroll', function () { if (F.tapped) setHover(null); }, { passive: true });
   cv.addEventListener('click', function (e) {
+    if(moved)return;
     var h = hitAt(e);
     if (!h) { if (lastTouch) setHover(null); if (window.oceanLab) oceanLab.closeInspector(); return; }
     if (lastTouch && h.kind === 'critter' && !(F.tapped && F.hover && F.hover.kind === 'critter' && F.hover.c.id === h.c.id)) { setHover(h, true); return; }
@@ -3545,7 +3626,7 @@ function drawFallbackCreatures(f, ctx, cx, rx, yAt, zoneMul, still) {
     else if (link != null) tg = Math.abs(fr - depthToColFrac(link, zt)) < 0.06 ? 1.5 : 0.35;
     else if (hp > 0) tg = (zi + 1) === hp ? 1.3 : 0.3;
     cr.hl += (tg - cr.hl) * (still ? 1 : 0.12);
-    var w = Math.max(14, c.size * rx * 0.62) * cr.scale * (1 + Math.max(0, cr.hl - 1) * 0.25), h = w / 2;
+    var w = Math.max(16, c.size * rx * 0.74) * cr.scale * (1 + Math.max(0, cr.hl - 1) * 0.25), h = w / 2;
     var x = cx + (cr.x0 + Math.sin(t) * cr.amp) * rx;
     x = Math.max(cx - rx + w * 0.55, Math.min(cx + rx - w * 0.55, x));
     var y = yAt(fr) + Math.sin(f.t * 0.8 + cr.ph) * 1.2 - (c.fixed ? h * 0.4 : 0);
@@ -3595,7 +3676,7 @@ function drawColumnFallback() {
   if (W < 2 || H < 2) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
-  if (!still) f.t += 1 / 60;
+  f.t += columnDelta(f);
   f.level += (state.currentLevel - f.level) * 0.08;
 
   var cfg = modeConfigs[state.activeMode];
@@ -3612,15 +3693,29 @@ function drawColumnFallback() {
   // Geometry: the same square prism as the 3D slice and the gauge's mini column, drawn
   // in oblique projection: a front face, the right-hand face receding up and back, and
   // the sea surface on top. rx is half the front face; (dx, dy) is the receding edge.
-  var rx = Math.min(W * 0.15, 124);
-  var ry = rx * 0.3, dx = rx * 0.78, dy = -rx * 0.42;
+  var yaw=f.yaw, tilt=f.tilt;
+  var span=Math.min(W*.16,148,H*.285);
+  var rx=span*(1+.60*(Math.cos(yaw)-Math.cos(.53)));
+  var ry=rx*.3, dx=span*1.54*Math.sin(yaw),dy=-span*1.28*Math.cos(yaw)*Math.cos(tilt);
   var totalH = Math.min(H * 0.80 * (p3d.height / 4.0), H * 0.86 + dy);
   // On narrow boxes the records on the right are hidden, so move the column right to make room for the zone names
-  var cx = W < 420 ? W * 0.64 : W * 0.44, baseY = H * 0.92;
+  var cx = (W < 420 ? W * .64 : W * .44) + (.78*span-dx)*.5, baseY = H * 0.92;
   var topY = baseY - totalH;
   var hpF = focusZone(), dimF = focusDim();
   f.geo = { cx: cx, rx: rx, ry: ry, dx: dx, dy: dy, topY: topY, baseY: baseY, totalH: totalH, W: W, zt: zoneTable(f.level) };
   updateFallbackOverlay(f.geo);
+  var water=f.water||(f.water=OceanSurface.create());
+  water.update(f.t,state.activeMode,yaw,tilt);
+  function waterline(back) {
+    var row=back?0:OceanSurface.Z, stride=OceanSurface.X+1;
+    for(var i=0;i<=OceanSurface.X;i++) ctx.lineTo(cx-rx+2*rx*i/OceanSurface.X+(back?dx:0),topY+(back?dy:0)-water.heights[row*stride+i]*rx/1.5);
+  }
+  function sideRim(right) {
+    for(var j=0;j<=OceanSurface.Z;j++){
+      var z=1-j/OceanSurface.Z;
+      ctx.lineTo(cx+(right?rx:-rx)+z*dx,topY+z*dy-water.heights[j*(OceanSurface.X+1)+(right?OceanSurface.X:0)]*rx/1.5);
+    }
+  }
   function yAt(frac) { return topY + frac * totalH; } // 0 = surface, 1 = floor
   // A horizontal plane through the prism at height y, scaled s about its centre
   function plane(y, s) {
@@ -3655,10 +3750,16 @@ function drawColumnFallback() {
     grad.addColorStop(0.45, hexA(sat[band.i], fillOps[band.i] * 1.2 * zm * pulse));
     grad.addColorStop(1, hexA(colors[band.i], fillOps[band.i] * 0.6 * zm * pulse));
     ctx.fillStyle = grad;
-    ctx.beginPath(); front(band.y0, band.y1); ctx.fill();
+    ctx.beginPath();
+    if(b===0){waterline(false);ctx.lineTo(cx+rx,band.y1);ctx.lineTo(cx-rx,band.y1);}
+    else front(band.y0,band.y1);
+    ctx.fill();
     // The side face is the same water in shade
     ctx.fillStyle = hexA(colors[band.i], fillOps[band.i] * 0.75 * zm * pulse);
-    ctx.beginPath(); side(band.y0, band.y1); ctx.fill();
+    ctx.beginPath();
+    if(b===0){sideRim(true);ctx.lineTo(cx+rx,band.y1);ctx.lineTo(cx+rx+dx,band.y1+dy);}
+    else side(band.y0,band.y1);
+    ctx.fill();
     var edge = dark ? sat[band.i] : colors[band.i];
     ctx.strokeStyle = hexA(edge, 0.7 * Math.min(1, zm));
     ctx.lineWidth = 1;
@@ -3668,37 +3769,19 @@ function drawColumnFallback() {
     ctx.beginPath(); ctx.moveTo(cx - rx, band.y1); ctx.lineTo(cx - rx + dx, band.y1 + dy); ctx.lineTo(cx + rx + dx, band.y1 + dy); ctx.stroke();
     ctx.restore();
     ctx.beginPath();
-    ctx.moveTo(cx - rx, band.y0); ctx.lineTo(cx - rx, band.y1);
-    ctx.moveTo(cx + rx, band.y0); ctx.lineTo(cx + rx, band.y1);
-    ctx.moveTo(cx + rx + dx, band.y0 + dy); ctx.lineTo(cx + rx + dx, band.y1 + dy);
+    ctx.moveTo(cx - rx, band.y0-(b?0:water.sample(-1.5,.75)*rx/1.5)); ctx.lineTo(cx - rx, band.y1);
+    ctx.moveTo(cx + rx, band.y0-(b?0:water.sample(1.5,.75)*rx/1.5)); ctx.lineTo(cx + rx, band.y1);
+    ctx.moveTo(cx + rx + dx, band.y0 + dy-(b?0:water.sample(1.5,-.75)*rx/1.5)); ctx.lineTo(cx + rx + dx, band.y1 + dy);
     ctx.stroke();
   }
 
-  // Water surface disc
-  ctx.fillStyle = hexA(p3d.screenColor, p3d.screenOpacity * Math.min(1, zm));
-  ctx.strokeStyle = hexA(p3d.screenColor, Math.min(1, p3d.screenOpacity + 0.35));
-  ctx.beginPath(); plane(topY, 1); ctx.fill(); ctx.stroke();
-  var wave = Math.sin(f.t * 1.6) * 0.06;
-  ctx.strokeStyle = hexA(p3d.screenColor, 0.35);
-  ctx.beginPath(); plane(topY, 0.6 + wave); ctx.stroke();
-
-  // Clip remaining effects to the prism's outline
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(cx - rx, topY); ctx.lineTo(cx - rx, baseY); ctx.lineTo(cx + rx, baseY); ctx.lineTo(cx + rx + dx, baseY + dy);
-  ctx.lineTo(cx + rx + dx, topY + dy); ctx.lineTo(cx - rx + dx, topY + dy);
-  ctx.closePath();
-  ctx.clip();
-
-  // Light penetration from the surface
-  if (state.showHeatmap) {
-    var lm = mul('light');
-    var lg = ctx.createLinearGradient(0, topY, 0, yAt(Math.min(1, ends[0] * 1.6)));
-    lg.addColorStop(0, 'rgba(255,215,0,' + (0.30 * lm) + ')');
-    lg.addColorStop(1, 'rgba(255,215,0,0)');
-    ctx.fillStyle = lg;
-    ctx.fillRect(cx - rx, topY + dy, rx * 2 + dx, yAt(Math.min(1, ends[0] * 1.6)) - topY - dy);
-  }
+  // Clip the light and suspended particles to the moving silhouette.
+  ctx.save();ctx.beginPath();
+  waterline(true);
+  ctx.lineTo(cx+rx+dx,baseY+dy);ctx.lineTo(cx+rx,baseY);ctx.lineTo(cx-rx,baseY);
+  ctx.lineTo(cx-rx,topY-water.sample(-1.5,.75)*rx/1.5);
+  ctx.closePath();ctx.clip();
+  if (state.showHeatmap) OceanSurface.rays(ctx,f.geo,f.t,totalH*ends[0]*1.45,mul('light')*(hpF>1?.35:1));
 
   // Horizontal currents (count and strength from level)
   var cm = mul('currents');
@@ -3785,11 +3868,11 @@ function drawColumnFallback() {
   }
 
   ctx.restore();
+  OceanSurface.draw(ctx,f,state.activeMode,(hpF>1?.49:.98)*(.60+.40*Math.min(1,zm)));
 }
 
-// Start the column. The drawn column needs nothing extra, so it starts at once when WebGL is off.
-// With WebGL, three.js (600 KB) is fetched and the scene built only when the Instruments come
-// within about a screen and a half, or the tour starts, so neither blocks the page load.
+// Negotiate WebGL 2 or 1 on the renderer canvas. A separate WebGL 1 probe
+// can give a false negative and needlessly allocates a temporary context.
 var THREE_SRC = 'vendor/three-r128.min.js'; // three.js r128 (npm three@0.128.0, MIT), self-hosted so no third-party script runs on the page
 var slice3DRequested = false;
 function start3D() {
@@ -3807,7 +3890,6 @@ function load3D() {
   document.head.appendChild(s);
 }
 function boot3D() {
-  if (!webglAvailable()) { initColumnFallback2D('webgl'); return; }
   // Reserve the 3D layout now, so the page doesn't shift when the scene arrives.
   document.body.classList.add('slice-only');
   setColumnCopy();
