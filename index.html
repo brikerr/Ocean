@@ -2861,10 +2861,29 @@ function placeTick(el, x, y, text) {
 // Zone range in house style (200–1,000 m), unit kept lowercase inside the uppercase label; the column's 11 km floor is the Challenger Deep.
 function fmtZoneRange(a, b) { a = Math.round(a); b = Math.min(10935, Math.round(b)); return a.toLocaleString('en-US') + '\u2013' + b.toLocaleString('en-US') + '<span class="u">\u00a0m</span>'; }
 
+// Tight profiles compress the upper zones. Move labels up just enough to
+// preserve their spacing while the actual depth ticks stay on the boundaries.
+function arrangeZones(labels, height, compact) {
+  var step=compact?50:58;
+  var y=height-step;
+  for(var i=labels.length-1;i>=0;i--) {
+    var el=labels[i];
+    el.__top=Math.min(y, el.__y-step*.5);
+    y=el.__top-step;
+  }
+  y=3;
+  for(var j=0;j<labels.length;j++) {
+    var item=labels[j];
+    item.__top=Math.max(y,item.__top);
+    placeZoneLabel(item,item.__edge,item.__top,compact?12:62);
+    y=item.__top+step;
+  }
+}
 function updateOverlay3D() {
   var w = puck3dContainer.clientWidth, h = puck3dContainer.clientHeight;
   var zt = S3.zt, mode = state.activeMode, cfg = modeConfigs[mode], hp = focusZone(), dimO = focusDim();
-  var small = w < 300;
+  var small = w < 300, compact = w < 900;
+  S3.ov.classList.toggle("tight",compact);
   S3.ov.classList.toggle('small', small);
   if (S3.ovW !== w) { S3.ovW = w; S3.zoneLbls.forEach(function (zl) { zl.__wdOut = 0; }); }
   // Choose the vertical edges that sit leftmost / rightmost on screen right now
@@ -2887,7 +2906,7 @@ function updateOverlay3D() {
     var p = toScreen(v, w, h);
     placeTick(el, p.x - 6, p.y - 6, i === 0 ? 'Surface' : fmtM(Math.min(zt.d[i], 10935)));
     var lit = hp > 0 && (i === hp - 1 || i === hp);
-    el.style.opacity = small ? 0 : (hp > 0 ? (lit ? 1 : dimO) : 0.8);
+    el.style.opacity = compact ? 0 : (hp > 0 ? (lit ? 1 : dimO) : 0.8);
   }
   // Right-edge anchors per zone, for the inspector's leader line
   S3.anchors = [];
@@ -2904,14 +2923,15 @@ function updateOverlay3D() {
     var fm = (zt.f[z] + zt.f[z + 1]) / 2;
     v.set(best.l[0] * SLICE_W / 2 + off.x, yAtFrac(fm, z), best.l[1] * SLICE_D / 2 + off.z);
     var q = toScreen(v, w, h);
-    var zk = (z + 1) + '|' + cfg.zoneNames[z] + '|' + zt.d[z] + '|' + zt.d[z + 1];
-    if (zl.__k !== zk) { zl.__k = zk; zl.__wdOut = 0; zl.innerHTML = '<span>Zone ' + (z + 1) + ' &middot; ' + fmtZoneRange(zt.d[z], zt.d[z + 1]) + '</span><b>' + cfg.zoneNames[z] + '</b>'; }
-    placeZoneLabel(zl, q.x, q.y - 22, 58);
+    var zk = compact + '|' + (z + 1) + '|' + cfg.zoneNames[z] + '|' + zt.d[z] + '|' + zt.d[z + 1];
+    if (zl.__k !== zk) { zl.__k = zk; zl.__wdOut = 0; zl.innerHTML = '<span>' + (compact ? '' : 'Zone ' + (z + 1) + ' &middot; ') + fmtZoneRange(zt.d[z], zt.d[z + 1]) + '</span><b>' + cfg.zoneNames[z] + '</b>'; }
+    zl.__edge=q.x;
     zl.__y = q.y;
-    var show = !small && (zt.f[z + 1] - zt.f[z]) > 0.035;
+    var show = !small;
     zl.style.opacity = show ? (hp > 0 && hp !== z + 1 ? dimO : 1) : 0;
     setShown(zl, show);
   }
+  arrangeZones(S3.zoneLbls,h,compact);
   // Minor ticks on the left edge, hidden where a zone label sits
   (S3.minor || []).forEach(function (m) {
     var f = depthToColFrac(m.d, zt), zi = zoneIndexOfFrac(f, zt);
@@ -2920,7 +2940,7 @@ function updateOverlay3D() {
     var p = toScreen(v, w, h);
     placeTick(m.el, p.x - 6, p.y - 6, fmtM(m.d));
     var clash = S3.zoneLbls.some(function (zl) { return zl.__y != null && Math.abs(zl.__y - p.y) < 34; }) || zt.d.some(function (d) { return Math.abs(depthToColFrac(d, zt) - f) * h < 16; });
-    m.el.style.opacity = small || clash || m.d > zt.d[5] ? 0 : (hp > 0 ? 0.25 : 0.55);
+    m.el.style.opacity = compact || clash || m.d > zt.d[5] ? 0 : (hp > 0 ? 0.25 : 0.55);
   });
   // Features of the water itself (thermocline, light limits, sound channel), from the lab's profiles
   if (S3.featMode !== mode && window.oceanLab && oceanLab.featureDepths) {
@@ -3509,7 +3529,8 @@ function buildFallbackOverlay(cv) {
 function updateFallbackOverlay(g) {
   var F = columnFallback.ov; if (!F) return;
   var zt = g.zt, mode = state.activeMode, cfg = modeConfigs[mode], hp = focusZone(), dimO = focusDim();
-  var W = g.W, small = W < 420;
+  var W = g.W, small = W < 520, compact=W<900;
+  F.ov.classList.toggle('tight',compact);
   F.ov.classList.toggle('small', small);
   if (F.ovW !== W) { F.ovW = W; F.zones.forEach(function (zl) { zl.__wdOut = 0; }); }
   var lx = g.cx - g.rx, rxE = g.cx + g.rx + g.dx;
@@ -3518,26 +3539,25 @@ function updateFallbackOverlay(g) {
     var el = F.ticks[i], y = yF(zt.f[i]);
     placeTick(el, lx - 6, y - 6, i === 0 ? 'Surface' : fmtM(Math.min(zt.d[i], 10935)));
     var lit = hp > 0 && (i === hp - 1 || i === hp);
-    el.style.opacity = small ? 0 : (hp > 0 ? (lit ? 1 : dimO) : 0.8);
+    el.style.opacity = compact ? 0 : (hp > 0 ? (lit ? 1 : dimO) : 0.8);
   }
   var zys = [];
   for (var z = 0; z < 5; z++) {
     var zl = F.zones[z], ym = yF((zt.f[z] + zt.f[z + 1]) / 2);
-    var zk = (z + 1) + '|' + cfg.zoneNames[z] + '|' + zt.d[z] + '|' + zt.d[z + 1];
-    if (zl.__k !== zk) { zl.__k = zk; zl.__wdOut = 0; zl.innerHTML = '<span>Zone ' + (z + 1) + ' &middot; ' + fmtZoneRange(zt.d[z], zt.d[z + 1]) + '</span><b>' + cfg.zoneNames[z] + '</b>'; }
+    var zk = compact + '|' + (z + 1) + '|' + cfg.zoneNames[z] + '|' + zt.d[z] + '|' + zt.d[z + 1];
+    if (zl.__k !== zk) { zl.__k = zk; zl.__wdOut = 0; zl.innerHTML = '<span>' + (compact ? '' : 'Zone ' + (z + 1) + ' &middot; ') + fmtZoneRange(zt.d[z], zt.d[z + 1]) + '</span><b>' + cfg.zoneNames[z] + '</b>'; }
     // ticks are hidden on small screens, so the names can sit closer to the column there
-    placeZoneLabel(zl, lx, ym - 24, small ? 14 : 58);
+    zl.__edge=lx;zl.__y=ym;
     zys.push(ym);
-    var show = (zt.f[z + 1] - zt.f[z]) * g.totalH > 26;
-    zl.style.opacity = show ? (hp > 0 && hp !== z + 1 ? dimO : 1) : 0;
-    zl.style.pointerEvents = show ? 'auto' : 'none';
-    setShown(zl, show);
+    zl.style.opacity = hp > 0 && hp !== z + 1 ? dimO : 1;
+    setShown(zl,true);
   }
+  arrangeZones(F.zones,g.H,compact);
   F.minor.forEach(function (m) {
     var f = depthToColFrac(m.d, zt), y = yF(f);
     placeTick(m.el, lx - 6, y - 6, fmtM(m.d));
     var clash = zys.some(function (zy) { return Math.abs(zy - y) < 36; }) || zt.f.some(function (bf) { return Math.abs(bf - f) * g.totalH < 16; });
-    m.el.style.opacity = small || clash || m.d > zt.d[5] ? 0 : (hp > 0 ? 0.25 : 0.55);
+    m.el.style.opacity = compact || clash || m.d > zt.d[5] ? 0 : (hp > 0 ? 0.25 : 0.55);
   });
   if (F.featMode !== mode && window.oceanLab && oceanLab.featureDepths) {
     F.featMode = mode;
@@ -3556,7 +3576,10 @@ function updateFallbackOverlay(g) {
     if (featOff(o)) { o.el.style.opacity = 0; return; }
     var f = depthToColFrac(r.depth, zt), zi = zoneIndexOfFrac(f, zt), qy = yF(f) + g.dy; // on the prism's far right edge
     var y = Math.max(qy, lastY + 22); lastY = y;
-    o.el.style.transform = 'translate(' + (rxE + 8).toFixed(1) + 'px,' + (y - 9).toFixed(1) + 'px)';
+    if(o.cmp!==compact){o.cmp=compact;o.el.classList.toggle('compact',compact);o.wd=0;}
+    if(!o.wd)o.wd=o.el.offsetWidth;
+    var recordX=Math.min(rxE+8,W-o.wd-3);
+    o.el.style.transform = 'translate(' + recordX.toFixed(1) + 'px,' + (y - 9).toFixed(1) + 'px)';
     o.el.style.setProperty('--dy', (qy - y).toFixed(1) + 'px');
     var lit = hp > 0 && ((r.depth >= zt.d[hp - 1] && r.depth <= zt.d[hp]) || (y >= yF(zt.f[hp - 1]) - 4 && y <= yF(zt.f[hp]) + 4));
     // Features stay fully opaque: the dashed rule and italic name already mark them as secondary (AA for the depth value)
@@ -3699,10 +3722,10 @@ function drawColumnFallback() {
   var ry=rx*.3, dx=span*1.54*Math.sin(yaw),dy=-span*1.28*Math.cos(yaw)*Math.cos(tilt);
   var totalH = Math.min(H * 0.80 * (p3d.height / 4.0), H * 0.86 + dy);
   // On narrow boxes the records on the right are hidden, so move the column right to make room for the zone names
-  var cx = (W < 420 ? W * .64 : W * .44) + (.78*span-dx)*.5, baseY = H * 0.92;
+  var cx = (W < 520 ? W * .64 : W * .44) + (.78*span-dx)*.5, baseY = H * 0.92;
   var topY = baseY - totalH;
   var hpF = focusZone(), dimF = focusDim();
-  f.geo = { cx: cx, rx: rx, ry: ry, dx: dx, dy: dy, topY: topY, baseY: baseY, totalH: totalH, W: W, zt: zoneTable(f.level) };
+  f.geo = { cx: cx, rx: rx, ry: ry, dx: dx, dy: dy, topY: topY, baseY: baseY, totalH: totalH, W: W, H: H, zt: zoneTable(f.level) };
   updateFallbackOverlay(f.geo);
   var water=f.water||(f.water=OceanSurface.create());
   water.update(f.t,state.activeMode,yaw,tilt);
