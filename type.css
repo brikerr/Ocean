@@ -3,9 +3,13 @@
    One type scale, one content column, one left edge.
    ============================================================ */
 :root {
-  /* Grid: one 1240px column, one gutter, so every section shares a left edge */
-  --grid-max: 1240px;
-  --gutter: clamp(20px, 3vw, 28px);
+  /* Grid: one wide column, one gutter, so every section shares a left edge.
+     1600px lets the water, the atlas and the instruments use a big screen the way the
+     sister sites do; running text keeps its own measure (ledes 560-640px) inside it. */
+  --grid-max: 1600px;
+  --gutter: clamp(20px, 3vw, 48px);
+  /* Chrome (guided tour, sound) sits in the screen corners, not on the content column */
+  --corner: clamp(12px, 1.6vw, 28px);
   --edge: max(var(--gutter), calc((100vw - var(--grid-max)) / 2 + var(--gutter)));
 
   /* Type scale */
@@ -103,7 +107,7 @@ html.chrome-water .sound-btn.ambiance-on { border-color: var(--chrome-ink) !impo
 .instruments .stat:last-child { padding-right: 0; }
 .stat .k { letter-spacing: var(--tr-label); }
 .stat .v { font-family: var(--font-mono); font-size: var(--t-data-l); font-weight: 400; letter-spacing: -0.02em; }
-.instruments .viz { flex: none; height: clamp(480px, calc(100svh - 330px), 900px); min-height: 0; margin: 0 calc(-1 * var(--gutter)); }
+.instruments .viz { flex: none; height: clamp(564px, calc(100svh - 242px), 988px); min-height: 0; margin: 0 calc(-1 * var(--gutter)); }
 body.slice-only .instruments .viz { min-height: 0; }
 body:not(.tour-active) .info-blurb { display: none !important; }
 .gl-notice { max-width: none; margin: 0 0 var(--s3); }
@@ -129,6 +133,8 @@ body:not(.tour-active) .info-blurb { display: none !important; }
 
 /* ---------- Atlas ---------- */
 .at-hudwrap { max-width: var(--grid-max); padding: 0 var(--gutter); }
+.at-head { max-width: var(--grid-max); padding: 0 var(--gutter) 28px; }
+.at-track { max-width: var(--grid-max); }
 .at-zoneblock { left: var(--gutter); }
 .at-zn { color: var(--l-muted); }
 .at-znick { font-style: italic; font-size: var(--t-display-m); }
@@ -157,7 +163,7 @@ body:not(.tour-active) .info-blurb { display: none !important; }
   .instruments .page { padding-top: var(--s5); }
 }
 @media (max-width: 700px) {
-  .instruments .viz { height: min(78vh, 680px); margin: 0 calc(-1 * var(--gutter)); }
+  .instruments .viz { height: clamp(448px, 82svh, 720px); margin: 0 calc(-1 * var(--gutter)); }
   .instruments .stat { padding: 0 var(--s2); }
   .instruments .controls { gap: var(--s2) var(--s3); }
   .instruments .btn-group { max-width: 100%; overflow-x: auto; }
@@ -232,15 +238,32 @@ html.over-inst .chrome-band { -webkit-backdrop-filter: none; backdrop-filter: no
 }
 @media (prefers-reduced-motion: reduce) { .title-wave .ht-ch { animation: none; font-variation-settings: 'wght' 340, 'opsz' 72; } }
 
-/* Designer credit: a quiet mono line in the hero and a footer under the lab */
+/* Hero credit and footer */
 .hero-credit { margin-top: var(--s4); font-family: var(--font-mono, 'Geist Mono', monospace); font-size: var(--t-label); letter-spacing: 0.14em; text-transform: uppercase; color: #47708f; }
-.hero-credit a, .sf-credit a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; text-decoration-color: currentColor; transition: color 160ms; }
+.hero-credit a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; text-decoration-color: currentColor; transition: color 160ms; }
 .hero-credit a:hover { color: #0a1a2a; }
 .site-foot { border-top: 1px solid rgba(255,255,255,0.1); padding: var(--s4) 0 var(--s5); }
 .sf-inner { max-width: var(--grid-max); margin: 0 auto; padding: 0 var(--gutter); display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); flex-wrap: wrap; }
 .sf-title { font-family: var(--font-display); font-style: italic; font-size: var(--t-body-l); color: rgba(255,255,255,0.86); }
-.sf-credit { font-family: var(--font-mono, 'Geist Mono', monospace); font-size: var(--t-label); letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.62); }
-.sf-credit a:hover { color: #fff; }
+.sf-design, .sf-credit, .ds footer a {
+  font: 500 var(--t-body-s)/var(--lh-body) var(--font-body);
+  letter-spacing: normal;
+}
+.sf-design, .sf-credit { color: var(--text-secondary); }
+.sf-design, .ds footer a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.sf-credit a { color: inherit; }
+.site-foot a, .ds footer a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
+}
+.site-foot a:is(:hover, :focus-visible) { color: var(--text); }
+.site-foot a:is(:hover, :focus-visible), .ds footer a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
+@media (max-width: 600px) {
+  .sf-inner { gap: 6px var(--s2); }
+  .sf-credit { flex-basis: 100%; }
+}
 
 /* Zone labels on the slice (3D and drawn): larger, so they read at a glance */
 .s3-zone span { font-size: 11px; }

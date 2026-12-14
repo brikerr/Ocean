@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design system · Ocean Depths</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300..600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="atlas.css">
+<link media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,300,0,0&icon_names=3d_rotation,auto_stories,blur_on,close,dark_mode,graphic_eq,layers,light_mode,north,pause,play_arrow,skip_next,south,stop_circle,straighten,swap_vert,swipe_down,unfold_less,unfold_more,view_in_ar,volume_off,volume_up&display=block" rel="stylesheet">
+<link rel="stylesheet" href="foundation.css">
+<link rel="stylesheet" href="type.css">
+<link rel="stylesheet" href="adapt.css">
+<link rel="stylesheet" href="study.css">
+<link rel="stylesheet" href="posters.css">
+<link rel="stylesheet" href="design.css">
+</head>
+<body>
+<main class="ds" aria-labelledby="ds-title" id="ds-top">
+<div class="ds-sky">
+<div class="ds-wrap">
+<nav aria-label="Design system sections"><a class="ds-return" href="index.html#design-link">← &nbsp; Ocean Depths</a><div><a href="#ds-color">Color</a><a href="#ds-type">Type</a><a href="#ds-layout">Layout</a><a href="#ds-controls">Controls</a><a href="#ds-icons">Icons</a><a href="#ds-artwork">Artwork</a></div></nav>
+<div class="ds-lead">
+<div><small>Ocean Depths &nbsp; / &nbsp; Interface guide</small>
+<h1 id="ds-title" tabindex="-1">Design system</h1>
+<p>How the atlas moves from daylight to darkness. Try the two rendering styles, sample the water colors or pick a model from the collection.</p>
+<div class="at-hbtns ds-mode"><div class="studySet" role="group" aria-label="Model rendering"><button data-look="1" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22"/></svg>Sculpted</button><button data-look="2" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8Q10 2 21 8M3 12Q10 6 21 12M3 16Q10 10 21 16"/></svg>Contour</button></div></div>
+</div>
+<figure><canvas role="img" aria-label="Rotate the specimen by dragging or using the arrow keys" tabindex="0"></canvas>
+<figcaption><span aria-live="polite" id="ds-name">Giant manta ray · 150 m</span><button id="ds-reset">Reset view</button></figcaption>
+</figure></div></div>
+<svg class="hero-sea" viewBox="0 0 2880 140" preserveAspectRatio="none" aria-hidden="true">
+    <path class="hs-back" d="M0,62 C120,48 240,48 360,62 S600,76 720,62 S960,48 1080,62 S1320,76 1440,62 S1680,48 1800,62 S2040,76 2160,62 S2400,48 2520,62 S2760,76 2880,62 V140 H0 Z"/>
+    <path class="hs-front" d="M0,78 C160,64 320,64 480,78 S800,92 960,78 S1280,64 1440,78 S1760,92 1920,78 S2240,64 2400,78 S2720,92 2880,78 V140 H0 Z"/>
+    <path class="hs-line" d="M0,78 C160,64 320,64 480,78 S800,92 960,78 S1280,64 1440,78 S1760,92 1920,78 S2240,64 2400,78 S2720,92 2880,78"/>
+  </svg>
+</div>
+<div class="ds-wrap">
+<section class="ds-section" id="ds-color"><header><small>01 &nbsp; / &nbsp; Color</small><h2>Water &amp; ink</h2><p>Select a color stop to try the gauge at that depth. The atlas blends between these stops and adjusts its text as the water darkens.</p></header>
+<div class="ds-water"><button data-water="#e4eef5" aria-pressed="false" style="background:#e4eef5;color:#0a1a2a"><b>0 m</b><code>#E4EEF5</code></button><button data-water="#d3e5f0" aria-pressed="false" style="background:#d3e5f0;color:#0a1a2a"><b>120 m</b><code>#D3E5F0</code></button><button data-water="#94b9cf" aria-pressed="true" style="background:#94b9cf;color:#0a1a2a"><b>350 m</b><code>#94B9CF</code></button><button data-water="#3e6d8c" aria-pressed="false" style="background:#3e6d8c;color:#e8f1f8"><b>700 m</b><code>#3E6D8C</code></button><button data-water="#1c3b53" aria-pressed="false" style="background:#1c3b53;color:#e8f1f8"><b>1,000 m</b><code>#1C3B53</code></button><button data-water="#10263a" aria-pressed="false" style="background:#10263a;color:#e8f1f8"><b>2,000 m</b><code>#10263A</code></button><button data-water="#0a1826" aria-pressed="false" style="background:#0a1826;color:#e8f1f8"><b>4,000 m</b><code>#0A1826</code></button><button data-water="#040a11" aria-pressed="false" style="background:#040a11;color:#e8f1f8"><b>11,000 m</b><code>#040A11</code></button></div>
+<div class="ds-sample" aria-live="polite" style="background:#94b9cf"><div><small>Depth</small><strong>350 m</strong></div><em>The twilight zone</em><code>#94B9CF</code></div>
+<div class="ds-roles"><div><b>Ink role</b><b>Light water</b><b>Dark water</b><b>Target</b></div><div><b>Text</b><code><i style="background:#0a1a2a"></i>#0A1A2A</code><code><i style="background:#e8f1f8"></i>#E8F1F8</code><span>7∶1</span></div><div><b>Supporting text</b><code><i style="background:#2e5574"></i>#2E5574</code><code><i style="background:#a6c1d5"></i>#A6C1D5</code><span>4.6∶1</span></div><div><b>Labels</b><code><i style="background:#47708f"></i>#47708F</code><code><i style="background:#7299b5"></i>#7299B5</code><span>4.6∶1</span></div><div><b>Line art</b><code><i style="background:#12324a"></i>#12324A</code><code><i style="background:#cfe2f0"></i>#CFE2F0</code><span>4.5∶1</span></div></div>
+<p class="ds-footnote">These are the starting colors and contrast targets. The deepest color stop sits just beyond the atlas floor at 10,935 m.</p>
+</section>
+<section class="ds-section" id="ds-type"><header><small>02 &nbsp; / &nbsp; Type</small><h2>Type in the atlas</h2><p>The serif names the subject. The sans serif tells its story. Monospaced numbers keep the depth gauge steady as the values change.</p></header>
+<div class="ds-type">
+<div><span>Instrument Serif · Italic<code>Opening title · 58–114 px</code></span><em>Ocean Depths</em></div>
+<div><span>Instrument Serif<code>Sections · 38–56 px</code></span><strong>The twilight zone</strong></div>
+<div><span>Instrument Serif<code>Entry · 24–28 px / Species · 15 px</code></span><div class="ds-spec">Giant manta ray<i>Mobula birostris</i></div></div>
+<div><span>Geist · Regular<code>Body · 14 px / Notes · 16 px</code></span><p>Look straight at the mouth. The two rolled lobes on either side are a separate pair of fins.</p></div>
+<div><span>Geist Mono<code>Labels · 10–11 px / Gauge · 22 px</code></span><div><small>Depth &nbsp; / &nbsp; Hadal</small><strong class="ds-data">10,935 m</strong></div></div>
+</div>
+<p class="ds-footnote">Keep units lowercase, group thousands with commas and write a range with one unit, as in 200–1,000 m. Offline, the atlas uses Georgia, bundled Geist and a system monospace.</p>
+</section>
+<section class="ds-section" id="ds-layout"><header><small>03 &nbsp; / &nbsp; Layout</small><h2>Grid &amp; scale</h2><p>A shared column grows to 1,600 px. Its gutters follow 3% of the viewport between 20 and 48 px. Atlas entries alternate around a depth line and move to one side on narrow screens.</p></header>
+<div class="ds-split"><div><h3>Spacing</h3><div class="ds-spaces"><div><span style="width:var(--s1)"></span><code>8 px</code></div><div><span style="width:var(--s2)"></span><code>16 px</code></div><div><span style="width:var(--s3)"></span><code>24 px</code></div><div><span style="width:var(--s4)"></span><code>40 px</code></div><div><span style="width:var(--s5)"></span><code>64 px</code></div><div><span style="width:var(--s6)"></span><code>104 px</code></div></div></div>
+<div><h3>Depth axis</h3>
+<div class="ds-axis"><div>Sunlight<code>0 m</code></div><div>Twilight<code>200 m</code></div><div>Midnight<code>1,000 m</code></div><div>Abyss<code>4,000 m</code></div><div>Hadal<code>6,000 m</code></div></div></div></div>
+<p class="ds-footnote">The first 1,000 m take up 43% of the vertical scale. Thin rules connect entries to their depths. Dashed lines mark a separate record depth.</p>
+</section>
+<section class="ds-section" id="ds-controls"><header><small>04 &nbsp; / &nbsp; Controls</small><h2>Controls &amp; feedback</h2><p>Round controls guide the descent. Compact rectangular controls adjust the water column. Each example below responds to selection.</p></header>
+<div class="ds-controls"><div><h3>Atlas actions</h3><div class="ds-actions"><button class="at-btn primary" id="ds-dive">↓ &nbsp; Dive</button><button class="at-btn" aria-pressed="false" id="ds-landmarks">Landmarks</button></div>
+<div class="ds-track"><i></i><span hidden>200 m</span></div><p>A filled pill starts or pauses motion. A tinted pill keeps a layer visible. The depth header rounds its corners at 16 px.</p></div>
+<div data-theme="dark" style="--bg:#080e14;--surface:#0e1820;--surface-hover:#14222e;--text:#d8e8f4;--text-secondary:#90b8d4;--text-muted:#5888a8;--border:rgba(160,216,239,0.12);--border-hover:rgba(160,216,239,0.22);--primary:#A0D8EF;--secondary:#70C0E0;--secondary-muted:rgba(112,192,224,0.08);--tertiary:#5AA0C0;--tertiary-muted:rgba(90,160,192,0.06);--tooltip-bg:#d8e8f4;--tooltip-text:#080e14;--dot-color:rgba(160,216,239,0.03)"><h3>Water column</h3><div class="chip-row">
+    <button class="chip temp on" aria-pressed="true"><span class="material-symbols-outlined" aria-hidden="true" data-mark="☼">light_mode</span>Light</button>
+    <button class="chip overlay on" aria-pressed="true"><span class="material-symbols-outlined" aria-hidden="true" data-mark="⠿">blur_on</span>Bio</button>
+    <button class="chip overlay on" aria-pressed="true"><span class="material-symbols-outlined" aria-hidden="true" data-mark="↕">swap_vert</span>Migration</button>
+    <button class="chip temp on" aria-pressed="true"><span class="material-symbols-outlined" aria-hidden="true" data-mark="♫">graphic_eq</span>Sound</button>
+    </div><p>Try switching layers on and off. The 3 px corners group the instruments. A filled dot and brighter border mark each active layer.</p></div></div>
+<div class="ds-split"><div><h3>Inspect a model</h3><p>Select a model or its expand icon. Drag or use the arrow keys to rotate, then zoom with the wheel or slider. Learn more opens alongside the model on desktop and underneath it on a phone.</p></div>
+<div><h3>Motion &amp; focus</h3><p>The title rises and falls over 6.5 seconds. Two wave layers move in 14 and 22 seconds. Reduced motion holds the models still on entry. Tab reveals a focus ring and Escape closes the detail view.</p></div></div>
+</section>
+<section class="ds-section" id="ds-icons"><header><small>05 &nbsp; / &nbsp; Icons</small><h2>Icons &amp; signals</h2><p>Material Symbols Outlined identify actions. Custom line icons mark the two model styles, the expanded view and the reading panel.</p></header>
+<div class="ds-icons"><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="⟳">3d_rotation</span>Orbit</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="☷">auto_stories</span>Guided tour</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="⠿">blur_on</span>Biology</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="×">close</span>Close</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="◐">dark_mode</span>Dark theme</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="♫">graphic_eq</span>Sound layer</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="▤">layers</span>Layers</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="☼">light_mode</span>Light</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="↑">north</span>Return</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="Ⅱ">pause</span>Pause</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="▶">play_arrow</span>Play</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="▷|">skip_next</span>Skip</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="↓">south</span>Dive</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="◼">stop_circle</span>Stop</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="⌗">straighten</span>Landmarks</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="↕">swap_vert</span>Migration</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="⇣">swipe_down</span>Swipe</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="↥">unfold_less</span>Collapse</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="↧">unfold_more</span>Expand</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="◇">view_in_ar</span>3D view</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="♩">volume_off</span>Muted</div><div><span aria-hidden="true" class="material-symbols-outlined" data-mark="♫">volume_up</span>Sound on</div><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22"/></svg>Sculpted</div><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8Q10 2 21 8M3 12Q10 6 21 12M3 16Q10 10 21 16"/></svg>Contour</div><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4H10 M14 4H20V10 M20 14V20H14 M10 20H4V14"/></svg>Inspect</div><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></svg>Learn more</div></div>
+<h3>Instrument palette</h3><div class="ds-key" data-theme="dark" style="--bg:#080e14;--surface:#0e1820;--surface-hover:#14222e;--text:#d8e8f4;--text-secondary:#90b8d4;--text-muted:#5888a8;--border:rgba(160,216,239,0.12);--border-hover:rgba(160,216,239,0.22);--primary:#A0D8EF;--secondary:#70C0E0;--secondary-muted:rgba(112,192,224,0.08);--tertiary:#5AA0C0;--tertiary-muted:rgba(90,160,192,0.06);--tooltip-bg:#d8e8f4;--tooltip-text:#080e14;--dot-color:rgba(160,216,239,0.03)"><div><i style="background:#080e14"></i><b>Background</b><code>#080E14</code></div><div><i style="background:#0e1820"></i><b>Panel</b><code>#0E1820</code></div><div><i style="background:#14222e"></i><b>Hover</b><code>#14222E</code></div><div><i style="background:#d8e8f4"></i><b>Text</b><code>#D8E8F4</code></div><div><i style="background:#90b8d4"></i><b>Secondary</b><code>#90B8D4</code></div><div><i style="background:#5888a8"></i><b>Muted</b><code>#5888A8</code></div><div><i style="background:#A0D8EF"></i><b>Profile</b><code>#A0D8EF</code></div><div><i style="background:#70C0E0"></i><b>Biology</b><code>#70C0E0</code></div><div><i style="background:#5AA0C0"></i><b>Light</b><code>#5AA0C0</code></div></div><h3>Water column legend</h3><div class="ds-key" data-theme="dark" style="--bg:#080e14;--surface:#0e1820;--surface-hover:#14222e;--text:#d8e8f4;--text-secondary:#90b8d4;--text-muted:#5888a8;--border:rgba(160,216,239,0.12);--border-hover:rgba(160,216,239,0.22);--primary:#A0D8EF;--secondary:#70C0E0;--secondary-muted:rgba(112,192,224,0.08);--tertiary:#5AA0C0;--tertiary-muted:rgba(90,160,192,0.06);--tooltip-bg:#d8e8f4;--tooltip-text:#080e14;--dot-color:rgba(160,216,239,0.03)"><div><i style="background:#FFD700"></i><b>Light gradient</b><code>#FFD700</code></div><div><i style="background:transparent; border:1px dashed rgba(255,100,50,0.5); box-sizing:border-box"></i><b>Thermocline</b><code>Dashed line</code></div><div><i style="background:#4ECDC4"></i><b>Currents</b><code>#4ECDC4</code></div><div><i style="background:#00FF88"></i><b>Bioluminescence</b><code>#00FF88</code></div><div><i style="background:rgba(200,220,255,0.6)"></i><b>Marine snow</b><code>rgba(200,220,255,0.6)</code></div><div><i style="background:rgba(20,40,80,0.5)"></i><b>Pressure</b><code>rgba(20,40,80,0.5)</code></div><div><i style="background:rgba(180,140,255,0.6)"></i><b>Migration</b><code>rgba(180,140,255,0.6)</code></div><div><i style="background:rgba(255,200,100,0.6)"></i><b>Sound channel</b><code>rgba(255,200,100,0.6)</code></div><div><i style="background:rgba(74,156,200,0.12); border:0.5px solid rgba(74,156,200,0.2)"></i><b>Zones</b><code>rgba(74,156,200,0.12)</code></div></div>
+</section>
+<section class="ds-section" id="ds-artwork"><header><small>06 &nbsp; / &nbsp; Artwork</small><h2>The collection</h2><p>Select a specimen to bring it into the rotating viewer at the top of this page. Each thumbnail uses the same artwork as the atlas.</p></header>
+<div class="ds-flight"><div class="ds-birds" role="img" aria-label="The three distant gulls above the title"></div>
+<div><h3>Above the surface</h3><p>Three gulls cross a warm sky at different distances. Two wave silhouettes lead into the first water color. The model viewer uses an opaque, shaded surface in Sculpted and fine contour lines in Contour.</p></div></div>
+<div class="ds-grid"><button data-specimen="turtle" data-depth="30" aria-pressed="false"><span style="background-image:var(--plate-turtle)"></span><b>Green sea turtle</b><small>30 m</small></button>
+<button data-specimen="penguin" data-depth="60" aria-pressed="false"><span style="background-image:var(--plate-penguin)"></span><b>Emperor penguin</b><small>60 m</small></button>
+<button data-specimen="tuna" data-depth="90" aria-pressed="false"><span style="background-image:var(--plate-tuna)"></span><b>Yellowfin tuna</b><small>90 m</small></button>
+<button data-specimen="manta" data-depth="150" aria-pressed="true"><span style="background-image:var(--plate-manta)"></span><b>Giant manta ray</b><small>150 m</small></button>
+<button data-specimen="uboat" data-depth="250" aria-pressed="false"><span style="background-image:var(--plate-uboat)"></span><b>WWII submarine</b><small>250 m</small></button>
+<button data-specimen="scuba" data-depth="332" aria-pressed="false"><span style="background-image:var(--plate-scuba)"></span><b>Deepest scuba dive</b><small>332 m</small></button>
+<button data-specimen="narwhal" data-depth="450" aria-pressed="false"><span style="background-image:var(--plate-narwhal)"></span><b>Narwhal</b><small>450 m</small></button>
+<button data-specimen="lantern" data-depth="550" aria-pressed="false"><span style="background-image:var(--plate-lantern)"></span><b>Lanternfish</b><small>550 m</small></button>
+<button data-specimen="vampire" data-depth="750" aria-pressed="false"><span style="background-image:var(--plate-vampire)"></span><b>Vampire squid</b><small>750 m</small></button>
+<button data-specimen="squid" data-depth="800" aria-pressed="false"><span style="background-image:var(--plate-squid)"></span><b>Giant squid</b><small>800 m</small></button>
+<button data-specimen="bathysphere" data-depth="923" aria-pressed="false"><span style="background-image:var(--plate-bathysphere)"></span><b>The Bathysphere</b><small>923 m</small></button>
+<button data-specimen="shark" data-depth="1100" aria-pressed="false"><span style="background-image:var(--plate-shark)"></span><b>Greenland shark</b><small>1,100 m</small></button>
+<button data-specimen="whale" data-depth="1200" aria-pressed="false"><span style="background-image:var(--plate-whale)"></span><b>Sperm whale</b><small>1,200 m</small></button>
+<button data-specimen="jelly" data-depth="1400" aria-pressed="false"><span style="background-image:var(--plate-jelly)"></span><b>Atolla jellyfish</b><small>1,400 m</small></button>
+<button data-specimen="angler" data-depth="2000" aria-pressed="false"><span style="background-image:var(--plate-angler)"></span><b>Humpback anglerfish</b><small>2,000 m</small></button>
+<button data-specimen="worms" data-depth="2500" aria-pressed="false"><span style="background-image:var(--plate-worms)"></span><b>Giant tube worms</b><small>2,500 m</small></button>
+<button data-specimen="gulper" data-depth="2600" aria-pressed="false"><span style="background-image:var(--plate-gulper)"></span><b>Gulper eel</b><small>2,600 m</small></button>
+<button data-specimen="titanic" data-depth="3800" aria-pressed="false"><span style="background-image:var(--plate-titanic)"></span><b>RMS Titanic</b><small>3,800 m</small></button>
+<button data-specimen="dumbo" data-depth="3900" aria-pressed="false"><span style="background-image:var(--plate-dumbo)"></span><b>Dumbo octopus</b><small>3,900 m</small></button>
+<button data-specimen="grenadier" data-depth="4800" aria-pressed="false"><span style="background-image:var(--plate-grenadier)"></span><b>Abyssal grenadier</b><small>4,800 m</small></button>
+<button data-specimen="alvin" data-depth="6500" aria-pressed="false"><span style="background-image:var(--plate-alvin)"></span><b>DSV Alvin</b><small>6,500 m</small></button>
+<button data-specimen="roberts" data-depth="6865" aria-pressed="false"><span style="background-image:var(--plate-roberts)"></span><b>USS Samuel B. Roberts</b><small>6,865 m</small></button>
+<button data-specimen="snail" data-depth="7800" aria-pressed="false"><span style="background-image:var(--plate-snail)"></span><b>Hadal snailfish</b><small>7,800 m</small></button>
+<button data-specimen="amphipod" data-depth="10500" aria-pressed="false"><span style="background-image:var(--plate-amphipod)"></span><b>Trench amphipod</b><small>10,500 m</small></button>
+<button data-specimen="trieste" data-depth="10916" aria-pressed="false"><span style="background-image:var(--plate-trieste)"></span><b>Trieste</b><small>10,916 m</small></button>
+</div>
+</section>
+<footer><a href="#ds-top">Back to top ↑</a><a class="ds-return" href="index.html#design-link">Return to Ocean Depths →</a></footer>
+</div></main>
+<script src="vendor/three-r128.min.js"></script>
+<script src="occlusion.js"></script>
+<script src="specimens.js"></script>
+<script src="software.js"></script>
+<script src="render.js"></script>
+<script src="design.js"></script>
+</body></html>
