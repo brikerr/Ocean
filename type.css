@@ -115,7 +115,8 @@ body:not(.tour-active) .info-blurb { display: none !important; }
 /* Controls and legend: full width of the column, one left edge, one baseline */
 .instruments .controls {
   display: flex; justify-content: flex-start; align-items: flex-end; flex-wrap: wrap;
-  gap: var(--s2) var(--s4); margin: var(--s4) 0 0; padding: var(--s3) 0 0;
+  /* The stage already reserves 28px below the canvas for the rotation hint. */
+  gap: var(--s2) var(--s4); margin: 0; padding: var(--s2) 0 0;
   border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; backdrop-filter: none;
 }
 .instruments .controls::before { display: none; }
